@@ -11,9 +11,18 @@ xrime is an independent Android input method based on [Trime](https://github.com
 
 ## Download and status
 
-The current release is **[v0.1.0-alpha.1](https://github.com/X2M7/xrime/releases/tag/v0.1.0-alpha.1)**, an alpha prerelease for Android 5.0 and later. Choose the ARM64 APK for a compatible phone or the x86_64 APK for a compatible device or emulator. Back up dictionaries and configuration separately before testing.
+**[v1.0.0](https://github.com/X2M7/xrime/releases/tag/v1.0.0)** supports Android 5.0 and later.
 
-Some upstream issues remain open, full lint reports build-plugin upgrade notices, and sound-pack directory scanning can crash with particular filenames and Android runtime conditions. The ARM64 package has not been tested on a physical device. See the [verification record](docs/xrime-verification.md) and [upstream issue checklist](docs/xrime-upstream-issues.md) for the tested scope and outstanding issues.
+> [!WARNING]
+> **Alpha users must back up their data before uninstalling xrime.** The package name remains `com.x2m7.xrime`, but the signing key has changed. Android cannot install v1.0.0 over the Alpha version.
+>
+> 1. Enable a backup keyboard. Export your dictionaries and configuration outside xrime’s app folders and verify the backup.
+> 2. Uninstall the Alpha version only after checking the backup. Uninstalling deletes private app data.
+> 3. Install v1.0.0 and import your backup.
+
+Download the [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-arm64-v8a.apk) for compatible phones and tablets or the [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-x86_64.apk) for compatible devices and emulators.
+
+The ARM64 package has not been tested on a physical device. Some upstream issues remain open, and full lint reports build plugin upgrade notices. See the [verification record](docs/xrime-verification.md) and [upstream issue checklist](docs/xrime-upstream-issues.md).
 
 ## Source and builds
 

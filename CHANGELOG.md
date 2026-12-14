@@ -2,7 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## xrime 0.1.0-alpha.2
+## xrime 1.0.0
+
+**Upgrading from Alpha requires a clean install.** The app ID is still `com.x2m7.xrime`, but the release signing certificate has changed. Keep another keyboard enabled. Export your dictionaries and settings to a separate location and verify the backup before uninstalling Alpha. Install 1.0.0 and import the backup.
 
 - Skip clipboard history for entries with a malformed sensitivity flag on Android 7.0 and later.
 - Handle special filenames in sound packs safely, ignore links and pipes, and show an empty list when app storage is unavailable.
