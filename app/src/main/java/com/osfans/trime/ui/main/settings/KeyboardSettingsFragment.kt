@@ -12,19 +12,11 @@ import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.AppPrefs.Keyboard
 import com.osfans.trime.data.prefs.PreferenceDelegateFragment
-import com.osfans.trime.util.addCategory
 import kotlinx.coroutines.launch
 
-class KeyboardSettingsFragment : PreferenceDelegateFragment(AppPrefs.defaultInstance().keyboard) {
+open class KeyboardSettingsFragment : PreferenceDelegateFragment(AppPrefs.defaultInstance().keyboard) {
     override fun createPreferenceUi(screen: PreferenceScreen) {
-        val controls = AppPrefs.defaultInstance().keyboard.preferenceDelegatesUi
-        controls.groupBy { keyboardCategory(it.key) }.forEach { (title, group) ->
-            screen.addCategory(title) {
-                group.forEach { item ->
-                    addPreference(item.createUi(context).apply { isEnabled = item.isEnabled() })
-                }
-            }
-        }
+        screen.addSettingsSections(::keyboardCategory)
     }
 
     override fun onPreferenceUiCreated(screen: PreferenceScreen) {
@@ -67,11 +59,6 @@ internal fun keyboardCategory(key: String): Int = when (key) {
     Keyboard.DOUBLE_TAP_TIMEOUT,
     Keyboard.SLIDE_STEP_SIZE,
     -> R.string.settings_gestures
-
-    Keyboard.MAX_SPAN_COUNT,
-    Keyboard.MAX_SPAN_COUNT_LANDSCAPE,
-    Keyboard.HORIZONTAL_CANDIDATE_MODE,
-    -> R.string.candidates_window
 
     else -> when {
         key.startsWith("t9_") -> R.string.settings_t9

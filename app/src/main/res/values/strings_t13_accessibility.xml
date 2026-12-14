@@ -43,4 +43,6 @@
     <string name="t13_key_swipe_left">Swipe left</string>
     <string name="t13_key_swipe_right">Swipe right</string>
     <string name="t13_key_lock_shift">Lock uppercase</string>
+    <string name="t9_symbols_to_chinese">Switch to Chinese symbols</string>
+    <string name="t9_symbols_to_english">Switch to English symbols</string>
 </resources>

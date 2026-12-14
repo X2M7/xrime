@@ -95,14 +95,21 @@ open class MainActivity : PublicWindowPilotActivity() {
             installStartupShell()
         }
         lifecycleScope.launch {
-            if (shouldCheckSetup && SetupActivity.shouldShowUp()) {
-                startActivity<SetupActivity>()
-                finish()
-            } else if (!contentCreated) {
+            if (!openSetupIfNeeded() && !contentCreated) {
                 contentRequested = true
                 postContentInflationIfReady()
             }
         }
+    }
+
+    private suspend fun openSetupIfNeeded(): Boolean {
+        if (!shouldCheckSetup || !SetupActivity.shouldShowUp()) return false
+        // A restored launcher intent can overlap the asynchronous startup check.
+        if (!isFinishing && !isDestroyed) {
+            startActivity<SetupActivity>()
+            finish()
+        }
+        return true
     }
 
     private fun installStartupShell() {
@@ -296,9 +303,7 @@ open class MainActivity : PublicWindowPilotActivity() {
     private fun processIntent(intent: Intent?) {
         val action = intent?.action ?: return
         when (action) {
-            Intent.ACTION_MAIN -> lifecycleScope.launch {
-                if (shouldCheckSetup && SetupActivity.shouldShowUp()) startActivity<SetupActivity>()
-            }
+            Intent.ACTION_MAIN -> lifecycleScope.launch { openSetupIfNeeded() }
 
             Intent.ACTION_RUN -> {
                 // This activity is exported for Android's input-method settings. Treat extras

@@ -40,6 +40,7 @@ data class TextKeyboard(
     val keys: List<TextKey> = emptyList(),
     val t9Layout: Boolean = false,
     val t9Sidebar: Boolean = false,
+    val t9NumberKeys: List<TextKey> = emptyList(),
 ) {
     enum class LabelTransform {
         NONE,

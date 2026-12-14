@@ -12,7 +12,7 @@ class KeyboardConfigResolverTest :
     StringSpec({
         val base = ThemeTestSupport.decodeBuiltinTheme("trime.yaml").presetKeyboards.getValue("default")
 
-        "paired numeric page keeps its keys and positions while adopting the T9 style" {
+        "built-in T9 number pages use the same twenty slots as pinyin" {
             for (themeName in listOf("trime.yaml", "tongwenfeng.trime.yaml")) {
                 val presets = ThemeTestSupport.decodeBuiltinTheme(themeName).presetKeyboards
                 val numeric = presets.getValue("number")
@@ -20,11 +20,26 @@ class KeyboardConfigResolverTest :
                 val paired = pairNumberStyle(numeric, t9)
                 paired.horizontalGap shouldBe t9.horizontalGap
                 paired.verticalGap shouldBe t9.verticalGap
-                paired.keys.map { it.click } shouldBe numeric.keys.map { it.click }
-                paired.keys.map { it.width } shouldBe numeric.keys.map { it.width }
-                val firstKey = t9.keys.first { it.click != null }
-                paired.keys.first().keyBackColor shouldBe firstKey.keyBackColor
-                paired.keys.first().keyTextColor shouldBe firstKey.keyTextColor
+                paired.keys.map { it.width to it.height } shouldBe t9.keys.map { it.width to it.height }
+                paired.keys.map {
+                    when (val click = it.click) {
+                        is KeyActionToken.Inline -> click.commit
+                        is KeyActionToken.Plain -> click.token
+                        null -> null
+                    }
+                } shouldBe listOf(
+                    "-", "1", "2", "3", "T9_backspace",
+                    "@", "4", "5", "6", ".",
+                    ":", "7", "8", "9", ",",
+                    "Keyboard_symbols", "Keyboard_return", "0", "T9_space", "T9_enter",
+                )
+                paired.keys[16].label shouldBe "中文"
+                paired.keys[1].keyBackColor shouldBe t9.keys[1].keyBackColor
+                paired.asciiMode shouldBe 1
+                paired.t9Layout shouldBe false
+                paired.t9Sidebar shouldBe false
+                val incomplete = t9.copy(t9NumberKeys = t9.t9NumberKeys.dropLast(1))
+                pairNumberStyle(numeric, incomplete).keys.map { it.click } shouldBe numeric.keys.map { it.click }
             }
         }
 

@@ -9,7 +9,10 @@
     <string name="settings_keyboard_font">Keyboard font</string>
     <string name="settings_output_script">Chinese output</string>
     <string name="settings_input_summary">Full pinyin, nine-key, Chinese script and font</string>
-    <string name="settings_quick_summary">Keyboard height, feedback and fuzzy pinyin</string>
+    <string name="settings_quick_summary">Keyboard layout, spacebar gestures, feedback and fuzzy pinyin</string>
+    <string name="settings_candidates_summary">Candidate size, annotations, layout and predictions</string>
+    <string name="settings_candidate_bar">Candidate bar</string>
+    <string name="settings_candidate_popup">Floating window</string>
     <string name="settings_dictionaries_data">Dictionaries and data</string>
     <string name="settings_dictionary_summary">Import local dictionaries, edit phrases and manage backups</string>
     <string name="settings_profile_summary">Storage, configuration files and sync</string>

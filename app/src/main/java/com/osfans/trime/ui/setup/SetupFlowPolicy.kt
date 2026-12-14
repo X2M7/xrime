@@ -5,6 +5,5 @@ internal fun needsInputSetup(
     started: Boolean,
     freshInputPending: Boolean,
     inputConfirmed: Boolean,
-    trialCompleted: Boolean,
     deferred: Boolean,
-): Boolean = !deferred && (started || freshInputPending) && (!inputConfirmed || !trialCompleted)
+): Boolean = !deferred && (started || freshInputPending) && !inputConfirmed

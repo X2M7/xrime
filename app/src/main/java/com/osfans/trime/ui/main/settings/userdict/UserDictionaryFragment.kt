@@ -6,6 +6,7 @@
 package com.osfans.trime.ui.main.settings.userdict
 
 import android.app.AlertDialog
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -20,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
+import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.data.userdict.CustomPhraseStore
 import com.osfans.trime.data.userdict.DictionaryDocumentStager
 import com.osfans.trime.data.userdict.DictionaryTextFormats
@@ -101,8 +103,7 @@ class UserDictionaryFragment : Fragment() {
                     ui.showSnackBar(getString(R.string.restored_from_x, picked.name))
                 }
             }
-            // Both bundled layouts use this dictionary, even before the first learned word.
-            importButton.setOnClickListener { importDictionary("luna_pinyin") }
+            importButton.setOnClickListener { importDictionary() }
             phraseButton.setOnClickListener { showPhraseActions() }
         }
     }
@@ -129,15 +130,8 @@ class UserDictionaryFragment : Fragment() {
         ui.adapter.submitList(entries)
     }
 
-    private fun importDictionary(dictName: String) = operate {
-        val picked = storageAccess.pickFile(mimeTypes = arrayOf("text/plain", "text/tab-separated-values")) ?: return@operate
-        val count = readDocument(picked.uri) { input ->
-            viewModel.rime.runOnReady {
-                maintainUserDictionaries {
-                    UserDictManager.importUserDict(input, dictName, picked.name).getOrThrow()
-                }
-            }
-        }
+    private fun importDictionary(dictName: String = DEFAULT_USER_DICTIONARY) = operate {
+        val count = storageAccess.pickAndImportDictionary(requireContext(), viewModel.rime, dictName) ?: return@operate
         refreshDictionaries()
         ui.showSnackBar(resources.getQuantityString(R.plurals.import_n_entries, count, count))
     }
@@ -323,5 +317,23 @@ class UserDictionaryFragment : Fragment() {
         }
         dialog.show()
         trackDialog(dialog)
+    }
+}
+
+// Both bundled layouts use this dictionary, even before the first learned word.
+private const val DEFAULT_USER_DICTIONARY = "luna_pinyin"
+
+internal suspend fun StorageAccess.pickAndImportDictionary(
+    context: Context,
+    session: RimeSession,
+    dictName: String = DEFAULT_USER_DICTIONARY,
+): Int? {
+    val picked = pickFile(mimeTypes = arrayOf("text/plain", "text/tab-separated-values")) ?: return null
+    return DictionaryDocumentStager.read(context.applicationContext, picked.uri, DictionaryTextFormats.MAX_IMPORT_BYTES) { input ->
+        session.runOnReady {
+            maintainUserDictionaries {
+                UserDictManager.importUserDict(input, dictName, picked.name).getOrThrow()
+            }
+        }
     }
 }

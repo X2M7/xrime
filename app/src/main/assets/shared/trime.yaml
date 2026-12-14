@@ -1363,6 +1363,27 @@ preset_keyboards:
       - {click: T9_space, width: 22, long_click: VOICE_ASSIST}
       - {click: Keyboard_number, width: 22, label: '123', key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
       - {click: T9_enter, width: 17, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+    t9_number_keys:
+      - {click: {commit: '-', label: '-'}, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: '1', key_text_size: 21}
+      - {click: '2', key_text_size: 21}
+      - {click: '3', key_text_size: 21}
+      - {click: T9_backspace, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: {commit: '@', label: '@'}, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: '4', key_text_size: 21}
+      - {click: '5', key_text_size: 21}
+      - {click: '6', key_text_size: 21}
+      - {click: {commit: '.', label: '.'}, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: {commit: ':', label: ':'}, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: '7', key_text_size: 21}
+      - {click: '8', key_text_size: 21}
+      - {click: '9', key_text_size: 21}
+      - {click: {commit: ',', label: ','}, key_text_size: 21}
+      - {click: Keyboard_symbols, label: '!@#', long_click: Menu, key_text_size: 19, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: Keyboard_return, label: '中文', key_text_size: 18, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: '0', key_text_size: 21}
+      - {click: T9_space}
+      - {click: T9_enter, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
 
   number:
     name: 預設數字

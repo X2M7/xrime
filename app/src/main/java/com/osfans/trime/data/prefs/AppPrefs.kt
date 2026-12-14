@@ -350,7 +350,7 @@ class AppPrefs(
      */
     class Keyboard(
         shared: SharedPreferences,
-    ) : PreferenceDelegateOwner(shared, R.string.virtual_keyboard) {
+    ) : PreferenceDelegateOwner(shared, R.string.quick_settings) {
         companion object {
             const val LANDSCAPE_MODE = "keyboard_landscape_mode"
             const val SPLIT_SPACE_PERCENT = "keyboard_split_space"
@@ -393,10 +393,6 @@ class AppPrefs(
             const val HOOK_SHIFT_SYMBOL = "hook_shift_symbol"
             const val HOOK_SHIFT_ARROW = "hook_shift_arrow"
             const val HOOK_SHIFT_LOCK = "hook_shift_lock"
-
-            const val MAX_SPAN_COUNT = "max_span_count"
-            const val MAX_SPAN_COUNT_LANDSCAPE = "max_span_count_landscape"
-            const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
         }
 
         enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
@@ -406,12 +402,32 @@ class AppPrefs(
             ALWAYS(R.string.always),
         }
 
+        val keyboardHeight = int(
+            R.string.quick_settings_keyboard_height,
+            KEYBOARD_HEIGHT,
+            0,
+            200,
+            480,
+            "dp",
+            10,
+            R.string.quick_settings_theme_default,
+        )
+
         val landscapeMode = enum(R.string.enable_landscape_mode, LANDSCAPE_MODE, LandscapeMode.NEVER)
         enum class OneHandMode(override val stringRes: Int) : PreferenceDelegateEnum {
             OFF(R.string.t9_one_hand_off),
             LEFT(R.string.t9_one_hand_left),
             RIGHT(R.string.t9_one_hand_right),
         }
+
+        val slideStepSize = int(
+            R.string.key_slide_step_size,
+            SLIDE_STEP_SIZE,
+            24,
+            1,
+            100,
+            "dp",
+        )
 
         val t9OneHand = enum(R.string.t9_one_hand, T9_ONE_HAND, OneHandMode.OFF)
 
@@ -426,17 +442,15 @@ class AppPrefs(
                 override fun deserialize(raw: String) = ManualLanguageMode.fromStored(raw)
             },
         ).also { it.register() }
-        val t9KeyHeight = int(R.string.t9_key_height, T9_KEY_HEIGHT, 0, 0, 80, "dp", defaultLabel = R.string.system_default)
-        val keyboardHeight = int(
-            R.string.quick_settings_keyboard_height,
-            KEYBOARD_HEIGHT,
+        val t9KeyHeight = int(
+            R.string.t9_key_height,
+            T9_KEY_HEIGHT,
             0,
-            200,
-            480,
+            0,
+            80,
             "dp",
-            10,
-            R.string.quick_settings_theme_default,
-        )
+            defaultLabel = R.string.system_default,
+        ) { keyboardHeight.getValue() <= 0 }
 
         // Bit order is the T9Assist native protocol; every rule is opt-in.
         val t9AssistOptions = listOf(
@@ -581,15 +595,47 @@ class AppPrefs(
             10,
         )
 
-        val slideStepSize = int(
-            R.string.key_slide_step_size,
-            SLIDE_STEP_SIZE,
-            24,
-            1,
-            100,
-            "dp",
+        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false)
+        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false)
+        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false)
+        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false)
+        val hookShiftSpace = switch(R.string.hook_shift_space, HOOK_SHIFT_SPACE, false)
+        val hookShiftNum = switch(R.string.hook_shift_num, HOOK_SHIFT_NUM, false)
+        val hookShiftSymbol = switch(R.string.hook_shift_symbol, HOOK_SHIFT_SYMBOL, false)
+        val hookShiftArrow = switch(R.string.hook_shift_arrow, HOOK_SHIFT_ARROW, true)
+        val hookShiftLock = switch(
+            R.string.hook_shift_lock,
+            HOOK_SHIFT_LOCK,
+            true,
+            R.string.hook_shift_lock_summary,
         )
+    }
 
+    class Candidates(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.candidates_window) {
+        companion object {
+            const val MODE = "show_candidates_window"
+            const val LAYOUT = "candidates_layout"
+            const val POSITION = "candidates_window_position"
+            const val MAX_SPAN_COUNT = "max_span_count"
+            const val MAX_SPAN_COUNT_LANDSCAPE = "max_span_count_landscape"
+            const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
+            const val NEXT_WORD_PREDICTION = "next_word_prediction"
+            const val TEXT_SIZE = "candidate_text_size_override"
+        }
+
+        val showComments = switch(R.string.candidate_show_comments, "candidate_show_comments", true)
+        val textSize = int(
+            R.string.quick_settings_candidate_size,
+            TEXT_SIZE,
+            0,
+            12,
+            36,
+            "sp",
+            defaultLabel = R.string.quick_settings_theme_default,
+        )
+        val compactCandidateScroll = switch(R.string.candidate_horizontal_scroll, "candidate_horizontal_scroll", false)
         val horizontalCandidateMode = enum(R.string.horizontal_candidate_style, HORIZONTAL_CANDIDATE_MODE, CompactCandidateMode.NEVER_FILL)
 
         val maxSpanCount = int(
@@ -616,53 +662,16 @@ class AppPrefs(
             },
         )
 
-        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false)
-        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false)
-        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false)
-        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false)
-        val hookShiftSpace = switch(R.string.hook_shift_space, HOOK_SHIFT_SPACE, false)
-        val hookShiftNum = switch(R.string.hook_shift_num, HOOK_SHIFT_NUM, false)
-        val hookShiftSymbol = switch(R.string.hook_shift_symbol, HOOK_SHIFT_SYMBOL, false)
-        val hookShiftArrow = switch(R.string.hook_shift_arrow, HOOK_SHIFT_ARROW, true)
-        val hookShiftLock = switch(
-            R.string.hook_shift_lock,
-            HOOK_SHIFT_LOCK,
-            true,
-            R.string.hook_shift_lock_summary,
-        )
-    }
-
-    class Candidates(
-        shared: SharedPreferences,
-    ) : PreferenceDelegateOwner(shared, R.string.candidates_window) {
-        companion object {
-            const val MODE = "show_candidates_window"
-            const val LAYOUT = "candidates_layout"
-            const val POSITION = "candidates_window_position"
-            const val NEXT_WORD_PREDICTION = "next_word_prediction"
-            const val TEXT_SIZE = "candidate_text_size_override"
-        }
-
-        val mode = enum(R.string.show_candidates_window, MODE, PopupCandidatesMode.DISABLED)
-        val layout = enum(R.string.candidates_layout, LAYOUT, PopupCandidatesLayout.AUTOMATIC)
-        val position = enum(R.string.candidates_window_position, POSITION, PopupPosition.BOTTOM_LEFT)
-        val showComments = switch(R.string.candidate_show_comments, "candidate_show_comments", true)
-        val textSize = int(
-            R.string.quick_settings_candidate_size,
-            TEXT_SIZE,
-            0,
-            12,
-            36,
-            "sp",
-            defaultLabel = R.string.quick_settings_theme_default,
-        )
-        val compactCandidateScroll = switch(R.string.candidate_horizontal_scroll, "candidate_horizontal_scroll", false)
         val nextWordPrediction = switch(
             R.string.next_word_prediction,
             NEXT_WORD_PREDICTION,
             false,
             R.string.next_word_prediction_summary,
         )
+
+        val mode = enum(R.string.show_candidates_window, MODE, PopupCandidatesMode.DISABLED)
+        val layout = enum(R.string.candidates_layout, LAYOUT, PopupCandidatesLayout.AUTOMATIC)
+        val position = enum(R.string.candidates_window_position, POSITION, PopupPosition.BOTTOM_LEFT)
     }
 
     /**

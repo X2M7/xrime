@@ -4,11 +4,11 @@ package com.osfans.trime
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.Application
 import android.app.Instrumentation
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.graphics.Region
@@ -20,10 +20,8 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Display
 import android.view.InputDevice
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -31,11 +29,8 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.RadioButton
-import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.widget.Toolbar
 import androidx.core.view.children
-import androidx.navigation.fragment.NavHostFragment
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeDaemon
@@ -51,9 +46,7 @@ import com.osfans.trime.ime.core.InputView
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyboardWindow
 import com.osfans.trime.ui.main.MainActivity
-import com.osfans.trime.ui.main.NavigationRoute
 import com.osfans.trime.ui.setup.SetupActivity
-import com.osfans.trime.ui.setup.SetupAdvancedSettingsActivity
 import com.osfans.trime.ui.setup.SetupFragment
 import com.osfans.trime.ui.setup.SetupPage
 import com.osfans.trime.ui.setup.SetupTrialEditText
@@ -497,11 +490,10 @@ object SetupClosedLoopProbe {
         return service to token
     }
 
-    /** Global system touch must reach Advanced, rather than a footer drawn over its centre. */
-    private fun verifyUnfinishedTrialFooterTouch(
+    /** Check footer geometry and inject real taps on Skip and No before input is confirmed. */
+    private fun verifyInputFooterTouch(
         instrumentation: Instrumentation,
         activity: SetupActivity,
-        trial: SetupTrialEditText,
         session: RimeSession,
         passed: (String) -> Unit,
     ): Bundle {
@@ -528,85 +520,36 @@ object SetupClosedLoopProbe {
             return view.width > 0 && view.height > 0 && view.getLocalVisibleRect(visible) &&
                 visible == Rect(0, 0, view.width, view.height)
         }
-        fun owner(context: Context): Activity? {
-            var current = context
-            val visited = mutableSetOf<Context>()
-            while (visited.add(current)) {
-                if (current is Activity) return current
-                current = (current as? ContextWrapper)?.baseContext ?: return null
-            }
-            return null
-        }
-        var scrolls = 0
-        var backs = 0
-        var geometryChecks = 0
-        var lastPager = Rect()
-        var lastFooterTop = 0
-        var lastAdvanced = Rect()
         val touchDiagnostics = Bundle()
-        var lastTapX = 0
-        var lastTapY = 0
-        var lastScrollY = 0
-        var lastGestureDistance = 0
-        var settledSamples = 0
-        var focusedOwner = ""
-        var route = ""
-        var checkpointEqual = false
-        var inputEqual = false
-        var trialEqual = false
-        fun record(stage: String) {
-            instrumentation.sendStatus(
-                0,
-                Bundle().apply {
-                    putString("setup_footer_touch_stage", stage)
-                    putString("setup_footer_touch_pager_rect", lastPager.flattenToString())
-                    putInt("setup_footer_touch_footer_top", lastFooterTop)
-                    putString("setup_footer_touch_advanced_rect", lastAdvanced.flattenToString())
-                    putInt("setup_footer_touch_tap_x", lastTapX)
-                    putInt("setup_footer_touch_tap_y", lastTapY)
-                    putInt("setup_footer_touch_scroll_y", lastScrollY)
-                    putInt("setup_footer_touch_gesture_distance", lastGestureDistance)
-                    putInt("setup_footer_touch_settled_samples", settledSamples)
-                    putInt("setup_footer_touch_swipes", scrolls)
-                    putInt("setup_footer_touch_backs", backs)
-                    putInt("setup_footer_touch_notification_cancel_touches", 0)
-                    putString("setup_footer_touch_focused_owner", focusedOwner)
-                    putString("setup_footer_touch_route", route)
-                    putBoolean("setup_footer_touch_checkpoint_equal", checkpointEqual)
-                    putBoolean("setup_footer_touch_input_equal", inputEqual)
-                    putBoolean("setup_footer_touch_trial_equal", trialEqual)
-                },
-            )
-        }
+        var geometryChecks = 0
         fun geometry(stage: String) {
-            await("Unfinished Try did not settle for $stage") {
+            await("Input page did not settle for $stage") {
                 main {
                     val pager = activity.findViewById<View>(R.id.viewpager)
                     !activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus() &&
-                        activity.currentSetupPage == SetupPage.Try && pager.isShown && pager.isLaidOut &&
+                        activity.currentSetupPage == SetupPage.Input && pager.isShown && pager.isLaidOut &&
                         !pager.isLayoutRequested && !activity.window.decorView.isLayoutRequested
                 }
             }
             main {
-                check(!activity.isPageDone(SetupPage.Try) && activity.isPageDone(SetupPage.Input))
-                check(activity.findViewById<Button>(R.id.next_button).visibility == View.GONE)
+                check(!activity.isPageDone(SetupPage.Input))
+                check(activity.findViewById<Button>(R.id.next_button).run { isShown && isEnabled })
                 val footer = listOf(R.id.prev_button, R.id.skip_button, R.id.next_button)
                     .map { activity.findViewById<Button>(it) }
                     .filter { it.visibility == View.VISIBLE && it.isShown }
                 check(footer.isNotEmpty())
                 check(activity.findViewById<Button>(R.id.prev_button).isShown)
                 check(activity.findViewById<Button>(R.id.skip_button).isShown)
-                lastPager = bounds(activity.findViewById(R.id.viewpager))
-                lastFooterTop = footer.minOf { bounds(it).top }
+                val lastPager = bounds(activity.findViewById(R.id.viewpager))
+                val lastFooterTop = footer.minOf { bounds(it).top }
                 val visible = Rect()
                 check(activity.findViewById<View>(R.id.viewpager).getGlobalVisibleRect(visible))
                 check(lastPager.height() > 0 && lastPager.width() > 0 && visible == lastPager)
                 check(lastPager.bottom <= lastFooterTop) {
-                    "Unfinished Try content overlaps its visible footer: pager=$lastPager footerTop=$lastFooterTop"
+                    "Input content overlaps its visible footer: pager=$lastPager footerTop=$lastFooterTop"
                 }
             }
             geometryChecks++
-            record(stage)
         }
         fun motion(down: Long, action: Int, x: Float, y: Float) {
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
@@ -624,9 +567,6 @@ object SetupClosedLoopProbe {
                 check(isFullyVisible(view))
                 full.exactCenterX() to full.exactCenterY()
             }
-            lastTapX = position.first.toInt()
-            lastTapY = position.second.toInt()
-            record(stage)
             val target = awaitPublicTouchTarget(instrumentation, deadline, touchDiagnostics, stage) {
                 main {
                     publicTouchTarget(view)?.takeIf { it.x == position.first && it.y == position.second && view.isClickable && isFullyVisible(view) }
@@ -645,14 +585,7 @@ object SetupClosedLoopProbe {
         val beforeInput = runBlocking { session.runOnReady { inspectInputSetup() } }
         val beforeChoice = main { activity.inputChoice }
         val beforeKeepCurrent = main { activity.keepCurrentInput }
-        val originalTrialText = main { trial.text.toString() }
-        check(originalTrialText.isEmpty()) { "The new Try fixture unexpectedly retained trial text" }
-        val fictionalTrialText = "t12 footer draft"
-        main {
-            trial.setText(fictionalTrialText)
-            check(!activity.isPageDone(SetupPage.Try)) { "Programmatic Latin text completed the trial" }
-        }
-        val beforeTrial = main { trial.text.toString().also { check(it == fictionalTrialText) } }
+        geometry("before Skip")
         check(!checkpoints.getBoolean("trial_completed", false) && !checkpoints.getBoolean("deferred", false))
         val beforeSkipPage = main { activity.currentSetupPage }
         val beforeSkipPreferences = AppPrefs.defaultInstance().profile.freshInputSetupPending.sharedPreferences.all.toMap()
@@ -709,7 +642,6 @@ object SetupClosedLoopProbe {
             main { !activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus() }
         }
         check(main { activity.currentSetupPage == beforeSkipPage }) { "Skip No changed the current page" }
-        check(main { trial.text.toString() == beforeTrial }) { "Skip No changed the nonempty trial draft" }
         check(checkpoints.all == beforeCheckpoints) { "Skip No changed setup checkpoints" }
         check(AppPrefs.defaultInstance().profile.freshInputSetupPending.sharedPreferences.all == beforeSkipPreferences) {
             "Skip No changed preference key presence, runtime types or values"
@@ -722,210 +654,23 @@ object SetupClosedLoopProbe {
             "Skip No changed input choices or fresh-setup state"
         }
         instrumentation.sendStatus(0, Bundle().apply { putString("setup_skip_no_stage", "draft-checkpoints-input-page-preserved") })
-        geometry("unfinished-try-before-advanced")
-        passed("unfinished Try keeps its real viewport above every visible navigation button when Next is gone")
-        val advanced = main {
-            activity.supportFragmentManager.fragments.filterIsInstance<SetupFragment>()
-                .first { it.setupPage == SetupPage.Try }.requireView().findViewById<Button>(R.id.advanced_button)
-        }
-        val scroll = main {
-            var parent = advanced.parent
-            while (parent != null && parent !is ScrollView) parent = parent.parent
-            check(parent is ScrollView)
-            parent
-        }
-        val touchSlop = main { ViewConfiguration.get(activity).scaledTouchSlop }
-        val advancedDeadline = SystemClock.uptimeMillis() + 60_000
-        fun settleScroll() {
-            settledSamples = 0
-            var previous: Pair<Int, Rect>? = null
-            while (settledSamples < 4) {
-                check(SystemClock.uptimeMillis() < advancedDeadline) { "Advanced scroll did not settle before its original deadline" }
-                val sample = AtomicReference<Result<Triple<Int, Rect, Boolean>>?>(null)
-                main {
-                    scroll.postOnAnimation {
-                        sample.set(
-                            runCatching {
-                                Triple(
-                                    scroll.scrollY,
-                                    bounds(advanced),
-                                    activity.hasWindowFocus() && scroll.isShown && scroll.isLaidOut && !scroll.isLayoutRequested &&
-                                        advanced.isShown && advanced.isLaidOut && !advanced.isLayoutRequested &&
-                                        !activity.window.decorView.isLayoutRequested,
-                                )
-                            },
-                        )
-                    }
-                }
-                await("Advanced scroll frame did not arrive", advancedDeadline) { sample.get() != null }
-                val observed = checkNotNull(sample.get()).getOrThrow()
-                lastScrollY = observed.first
-                lastAdvanced = observed.second
-                val current = lastScrollY to lastAdvanced
-                settledSamples = if (observed.third) {
-                    if (current == previous) settledSamples + 1 else 1
-                } else {
-                    0
-                }
-                previous = current
-            }
-            record("advanced-scroll-settled")
-        }
-        var fullyVisible = false
-        for (attempt in 0..8) {
-            settleScroll()
-            fullyVisible = main {
-                lastAdvanced = bounds(advanced)
-                val visible = Rect()
-                advanced.isShown && advanced.isLaidOut && !advanced.isLayoutRequested &&
-                    advanced.getGlobalVisibleRect(visible) && visible == lastAdvanced &&
-                    lastPager.contains(lastAdvanced) && lastAdvanced.bottom <= lastFooterTop
-            }
-            if (fullyVisible) break
-            check(attempt < 8) { "Advanced never became fully visible above the actual footer" }
-            val viewport = main {
-                val visible = Rect()
-                check(scroll.getGlobalVisibleRect(visible))
-                visible.top = maxOf(visible.top, lastPager.top)
-                visible.bottom = minOf(visible.bottom, lastPager.bottom, lastFooterTop)
-                check(visible.height() > 64)
-                visible
-            }
-            // Cover only the clipped bottom plus drag slop and a small visible margin.
-            // A full-page swipe can overshoot this short ScrollView and leave its edge effect active.
-            val gap = (lastAdvanced.bottom - viewport.bottom).coerceAtLeast(0)
-            lastGestureDistance = (gap + touchSlop * 2).coerceAtMost((viewport.height() * 0.6f).toInt())
-            check(lastGestureDistance > touchSlop)
-            val x = viewport.exactCenterX()
-            val start = viewport.top + viewport.height() * 0.8f
-            val end = start - lastGestureDistance
-            awaitPublicTouchTarget(instrumentation, advancedDeadline, touchDiagnostics, "actual-scroll-start-$attempt") {
-                main { publicTouchTarget(scroll, x, start) }
-            }
-            check(SystemClock.uptimeMillis() < advancedDeadline) { "Scroll preparation exceeded its original deadline" }
-            val down = SystemClock.uptimeMillis()
-            settledSamples = 0
-            motion(down, MotionEvent.ACTION_DOWN, x, start)
-            for (step in 1..10) {
-                SystemClock.sleep(35)
-                motion(down, MotionEvent.ACTION_MOVE, x, start + (end - start) * step / 10f)
-            }
-            // Keep real stationary MOVE samples for at least 200 ms before releasing;
-            // lifting immediately after the last moving sample can start another fling.
-            val stationaryStart = SystemClock.uptimeMillis()
-            repeat(4) {
-                SystemClock.sleep(50)
-                motion(down, MotionEvent.ACTION_MOVE, x, end)
-            }
-            check(SystemClock.uptimeMillis() - stationaryStart >= 200)
-            motion(down, MotionEvent.ACTION_UP, x, end)
-            scrolls++
-            main {
-                lastScrollY = scroll.scrollY
-                lastAdvanced = bounds(advanced)
-            }
-            record("actual-scroll-to-advanced")
-        }
-        check(fullyVisible)
-        check(SystemClock.uptimeMillis() < advancedDeadline) { "Advanced touch preparation exceeded its original deadline" }
-        val monitor = instrumentation.addMonitor(SetupAdvancedSettingsActivity::class.java.name, null, false)
-        var host: SetupAdvancedSettingsActivity? = null
-        var returnedThroughBack = false
-        try {
-            touch(advanced, "actual-advanced-centre-down-up", advancedDeadline)
-            await("Advanced touch did not open the standard schema settings host and its real toolbar", advancedDeadline) {
-                (monitor.waitForActivityWithTimeout(50) as? SetupAdvancedSettingsActivity)?.let { host = it }
-                main {
-                    val seen = windowRoots().asSequence().filter { it.isShown }
-                        .mapNotNull { owner(it.context) }.filterIsInstance<SetupAdvancedSettingsActivity>().distinct().toList()
-                    check(seen.size <= 1) { "Ambiguous standard advanced settings Activity" }
-                    seen.singleOrNull()?.let { host = it }
-                    val current = host ?: return@main false
-                    check(current.javaClass == SetupAdvancedSettingsActivity::class.java)
-                    check(!activity.isFinishing && !activity.isDestroyed) { "Advanced launch discarded unfinished Setup" }
-                    route = (current.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)
-                        ?.navController?.currentDestination?.route.orEmpty()
-                    route == NavigationRoute.SchemaList.path && descendants(current.window.decorView)
-                        .filterIsInstance<Toolbar>().any { it.menu.findItem(R.id.action_deploy) != null }
-                }
-            }
-            // The wizard shortcuts must not interrupt setup with a notification prompt.
-            await("Schema settings did not take focus without a notification prompt", advancedDeadline) {
-                main {
-                    val current = checkNotNull(host)
-                    route = (current.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)
-                        ?.navController?.currentDestination?.route.orEmpty()
-                    !current.isFinishing && !current.isDestroyed && current.hasWindowFocus() &&
-                        current.window.decorView.hasWindowFocus() && route == NavigationRoute.SchemaList.path
-                }
-            }
-            focusedOwner = main { checkNotNull(host).javaClass.name }
-            record("actual-focused-standard-schema-settings")
-            main {
-                check(windowRoots().none { root ->
-                    root.isShown && owner(root.context) === host && descendants(root).filterIsInstance<TextView>()
-                        .any { it.isShown && it.text.toString() == activity.getString(R.string.notification_permission_title) }
-                })
-            }
-            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            backs++
-            instrumentation.waitForIdleSync()
-            record("actual-back-1")
-            await("One Back key did not return to the unfinished Setup Activity") {
-                main {
-                    !activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus() &&
-                        activity.window.decorView.hasWindowFocus() && activity.currentSetupPage == SetupPage.Try
-                }
-            }
-            checkpointEqual = checkpoints.all == beforeCheckpoints &&
-                AppPrefs.defaultInstance().profile.freshInputSetupPending.getValue() == beforeFreshPending
-            inputEqual = runBlocking { session.runOnReady { inspectInputSetup() } } == beforeInput &&
-                main { activity.inputChoice == beforeChoice && activity.keepCurrentInput == beforeKeepCurrent }
-            trialEqual = main { trial.text.toString() == beforeTrial }
-            check(checkpointEqual && inputEqual && trialEqual) { "Advanced/Back changed unfinished wizard state" }
-            check(!checkpoints.getBoolean("trial_completed", false) && !checkpoints.getBoolean("deferred", false))
-            geometry("unfinished-try-after-real-back")
-            main {
-                trial.setText(originalTrialText)
-                check(trial.text.isNullOrEmpty() && !activity.isPageDone(SetupPage.Try))
-            }
-            focusedOwner = main { activity.javaClass.name }
-            returnedThroughBack = true
-            record("actual-back-checkpoints-input-trial-equal")
-            passed("actual Advanced centre touch opens schema settings and real Back preserves unfinished Setup checkpoints, input and trial text")
-            return Bundle().apply {
-                putInt("setup_footer_touch_checks", 2)
-                putInt("setup_skip_no_checks", 1)
-                putInt("setup_footer_touch_geometry_checks", geometryChecks)
-                putInt("setup_footer_touch_swipes", scrolls)
-                putInt("setup_footer_touch_backs", backs)
-                putInt("setup_footer_touch_notification_cancel_touches", 0)
-                putBoolean("setup_footer_touch_return_verified", returnedThroughBack)
-                putBoolean("setup_footer_touch_checkpoint_equal", checkpointEqual)
-                putBoolean("setup_footer_touch_input_equal", inputEqual)
-                putBoolean("setup_footer_touch_trial_equal", trialEqual)
-                putBoolean("setup_footer_touch_human_PNG_review", false)
-            }
-        } finally {
-            instrumentation.removeMonitor(monitor)
-            // Failed navigation cleanup cannot supply the required real-Back success.
-            if (!returnedThroughBack) {
-                main {
-                    host?.takeIf { !it.isFinishing && !it.isDestroyed }?.finish()
-                }
-            }
+        geometry("after Skip and No")
+        passed("declining Skip preserves the layout draft and stays on the setup page")
+        return Bundle().apply {
+            putInt("setup_footer_touch_checks", 2)
+            putInt("setup_skip_no_checks", 1)
+            putInt("setup_footer_touch_geometry_checks", geometryChecks)
         }
     }
 
-    /** Required owner-destruction boundary; it does not persist private trial text. */
+    /** Recreating the activity closes the confirmation and preserves the input draft. */
     private fun verifySkipDialogOwnerRecreation(
         instrumentation: Instrumentation,
         activity: SetupActivity,
-        trial: SetupTrialEditText,
         session: RimeSession,
         result: Bundle,
         onReplacement: (SetupActivity) -> Unit,
-    ): Pair<SetupActivity, SetupTrialEditText> {
+    ): SetupActivity {
         fun <T> main(block: () -> T): T {
             var outcome: Result<T>? = null
             instrumentation.runOnMainSync { outcome = runCatching(block) }
@@ -971,12 +716,7 @@ object SetupClosedLoopProbe {
         val beforeInput = runBlocking { session.runOnReady { inspectInputSetup() } }
         val choice = main { activity.inputChoice }
         val keepCurrent = main { activity.keepCurrentInput }
-        main {
-            check(activity.currentSetupPage == SetupPage.Try && !activity.isPageDone(SetupPage.Try))
-            check(trial.text.isNullOrEmpty())
-            trial.setText("t12 private recreation draft")
-            check(!activity.isPageDone(SetupPage.Try))
-        }
+        main { check(activity.currentSetupPage == SetupPage.Input && !activity.isPageDone(SetupPage.Input)) }
         val monitor = instrumentation.addMonitor(SetupActivity::class.java.name, null, false)
         try {
             var skipBounds: Rect? = null
@@ -1052,32 +792,22 @@ object SetupClosedLoopProbe {
             }
             val recreated = checkNotNull(replacement)
             onReplacement(recreated)
-            await("Recreation retained an old owned dialog/window or lost the unfinished Try page") {
+            await("Recreation retained an old owned dialog or lost the input page") {
                 main {
                     activity.isDestroyed && !oldDialog.isAttachedToWindow && windowRoots().none(::owns) &&
-                        recreated.hasWindowFocus() && recreated.currentSetupPage == SetupPage.Try && !recreated.isPageDone(SetupPage.Try) &&
-                        recreated.supportFragmentManager.fragments.filterIsInstance<SetupFragment>()
-                            .firstOrNull { it.setupPage == SetupPage.Try }?.trialInput()?.isShown == true
+                        recreated.hasWindowFocus() && recreated.currentSetupPage == SetupPage.Input &&
+                        !recreated.isPageDone(SetupPage.Input) && !recreated.changingInput && recreated.inputState != null
                 }
             }
-            val newTrial = main {
-                check(recreated.inputChoice == choice && recreated.keepCurrentInput == keepCurrent)
-                val input = checkNotNull(
-                    recreated.supportFragmentManager.fragments.filterIsInstance<SetupFragment>()
-                        .first { it.setupPage == SetupPage.Try }.trialInput(),
-                )
-                check(input.text.isNullOrEmpty()) { "Recreation restored private trial text despite its no-save policy" }
-                input
-            }
+            main { check(recreated.inputChoice == choice && recreated.keepCurrentInput == keepCurrent) }
             check(preferences.all == beforePreferences && checkpoints.all == beforeCheckpoints) { "Open-dialog recreation changed input preferences or setup checkpoints" }
             check(runBlocking { session.runOnReady { inspectInputSetup() } } == beforeInput) { "Open-dialog recreation changed active input configuration" }
             result.putBoolean("setup_skip_recreation_old_owner_windows_removed", true)
-            result.putBoolean("setup_skip_recreation_trial_text_cleared", true)
             result.putBoolean("setup_skip_recreation_choice_checkpoints_input_preserved", true)
             result.putBoolean("setup_skip_recreation_completed", true)
             result.putInt("setup_skip_recreation_checks", 1)
-            record("old-owned-dialog-dismissed-new-try-restored")
-            return recreated to newTrial
+            record("old-owned-dialog-dismissed-input-restored")
+            return recreated
         } finally {
             instrumentation.removeMonitor(monitor)
             record(if (result.getBoolean("setup_skip_recreation_completed")) "completed" else "failed")
@@ -1105,7 +835,6 @@ object SetupClosedLoopProbe {
         var passed = false
         var checks = 0
         val activities = mutableListOf<SetupActivity>()
-        val completionActivities = mutableListOf<MainActivity>()
         val context = instrumentation.targetContext
         val checkpoints = context.getSharedPreferences("trime_setup", Context.MODE_PRIVATE)
         val checkpointBackup = checkpoints.all
@@ -1182,8 +911,38 @@ object SetupClosedLoopProbe {
             }
         }
         fun confirmInput(activity: SetupActivity) {
-            main { check(fragment(activity, SetupPage.Input).requireView().findViewById<Button>(R.id.action_button).performClick()) }
-            await("Applying the selected input scheme failed") { main { activity.isPageDone(SetupPage.Input) && !activity.changingInput } }
+            main {
+                check(activity.currentSetupPage == SetupPage.Input)
+                check(activity.findViewById<Button>(R.id.next_button).run { isShown && isEnabled && performClick() })
+            }
+            await("Applying the input choice did not open the optional trial") {
+                main {
+                    activity.isPageDone(SetupPage.Input) && !activity.changingInput && activity.currentSetupPage == SetupPage.Try &&
+                        activity.findViewById<Button>(R.id.next_button).isEnabled &&
+                        activity.supportFragmentManager.fragments.filterIsInstance<SetupFragment>()
+                            .firstOrNull { it.setupPage == SetupPage.Try }?.trialInput()?.isShown == true
+                }
+            }
+            main {
+                check(!activity.findViewById<Button>(R.id.skip_button).isShown)
+                check(!activity.isPageDone(SetupPage.Try))
+            }
+            check(!SetupPage.hasUndonePage()) { "An optional trial must not reopen the wizard" }
+        }
+        fun finishWithoutSettings(activity: SetupActivity) {
+            val monitor = instrumentation.addMonitor(MainActivity::class.java.name, null, false)
+            try {
+                main {
+                    val done = activity.findViewById<Button>(R.id.next_button)
+                    check(done.isShown && done.isEnabled && done.text == activity.getString(R.string.done) && done.performClick())
+                }
+                await("The completed wizard was not destroyed after Done") { main { activity.isDestroyed } }
+                instrumentation.waitForIdleSync()
+                check(monitor.hits == 0) { "Done unexpectedly launched settings" }
+                check(!SetupPage.hasUndonePage())
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
         }
 
         try {
@@ -1228,7 +987,7 @@ object SetupClosedLoopProbe {
                     check(view.findViewById<Button>(R.id.keyboard_font_button).run { isShown && isEnabled && hasOnClickListeners() })
                     check(view.findViewById<Button>(R.id.dictionary_button).run { isShown && isEnabled && hasOnClickListeners() })
                     check(!fresh.isPageDone(SetupPage.Input))
-                    check(!fresh.findViewById<Button>(R.id.next_button).isEnabled)
+                    check(fresh.findViewById<Button>(R.id.next_button).isEnabled)
                 }
                 passed("fresh wizard recommends full pinyin and simplified Chinese without pretending activation finished")
                 check(runBlocking { session.runOnReady { selectedSchemaId() } } == originalSchema)
@@ -1238,26 +997,20 @@ object SetupClosedLoopProbe {
             }
             val fresh = verifyFreshWizardRecommendation()
             fun verifyDictionaryShortcut() {
-                val monitor = instrumentation.addMonitor(SetupAdvancedSettingsActivity::class.java.name, null, false)
+                val picker = IntentFilter().apply {
+                    addAction(Intent.ACTION_OPEN_DOCUMENT)
+                    addAction(Intent.ACTION_GET_CONTENT)
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    addDataType("*/*")
+                }
+                val monitor = instrumentation.addMonitor(picker, Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true)
                 try {
                     main {
                         val view = fragment(fresh, SetupPage.Input).requireView()
                         view.findViewById<RadioButton>(R.id.nine_key_option).isChecked = true
                         check(view.findViewById<Button>(R.id.dictionary_button).performClick())
                     }
-                    val host = checkNotNull(monitor.waitForActivityWithTimeout(30_000) as? SetupAdvancedSettingsActivity)
-                    await("The setup shortcut did not open local dictionary import") {
-                        main {
-                            host.hasWindowFocus() &&
-                                descendants(host.window.decorView).filterIsInstance<Button>().any {
-                                    it.isShown && it.isEnabled && it.text == host.getString(R.string.settings_import_dictionary)
-                                }
-                        }
-                    }
-                    instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-                    await("Back from dictionary import did not return to setup") {
-                        main { host.isDestroyed && fresh.hasWindowFocus() }
-                    }
+                    await("Dictionary import did not open a file picker directly in setup") { monitor.hits == 1 }
                     inputReady(fresh)
                     main {
                         val view = fragment(fresh, SetupPage.Input).requireView()
@@ -1265,33 +1018,26 @@ object SetupClosedLoopProbe {
                         view.findViewById<RadioButton>(R.id.full_pinyin_option).isChecked = true
                         check(fresh.inputChoice.layout == InputLayout.FULL_PINYIN)
                     }
-                    passed("dictionary shortcut and one Back preserve the unconfirmed layout")
+                    passed("canceling the file picker preserves the unconfirmed layout")
                 } finally {
                     instrumentation.removeMonitor(monitor)
                 }
             }
             verifyDictionaryShortcut()
             fun verifyFreshTrialAndRecreation(initialFresh: SetupActivity) {
-                var fresh = initialFresh
+                result.putAll(verifyInputFooterTouch(instrumentation, initialFresh, session, ::passed))
+                val fresh = verifySkipDialogOwnerRecreation(instrumentation, initialFresh, session, result) { activities += it }
+                check(
+                    result.getBoolean("setup_skip_recreation_mandatory") && result.getBoolean("setup_skip_recreation_completed") &&
+                        result.getInt("setup_skip_recreation_checks") == 1,
+                )
                 confirmInput(fresh)
                 val applied = runBlocking { session.runOnReady { inspectInputSetup() } }
                 check(applied.schemaId in setOf("luna_pinyin", "luna_pinyin_simp"))
                 check(applied.selection == InputSetupSelection(InputLayout.FULL_PINYIN, ChineseVariant.SIMPLIFIED))
                 check(!profile.freshInputSetupPending.getValue())
                 passed("applying the actual wizard button confirms the shared simplified full-pinyin configuration")
-                main { check(fresh.findViewById<Button>(R.id.next_button).performClick()) }
-                await("The actual trial editor was not shown") {
-                    main { fresh.currentSetupPage == SetupPage.Try && fragment(fresh, SetupPage.Try).trialInput()?.isShown == true }
-                }
-                var trial = main { fragment(fresh, SetupPage.Try).requireView().findViewById<SetupTrialEditText>(R.id.trial_input) }
-                result.putAll(verifyUnfinishedTrialFooterTouch(instrumentation, fresh, trial, session, ::passed))
-                val restored = verifySkipDialogOwnerRecreation(instrumentation, fresh, trial, session, result) { activities += it }
-                fresh = restored.first
-                trial = restored.second
-                check(
-                    result.getBoolean("setup_skip_recreation_mandatory") && result.getBoolean("setup_skip_recreation_completed") &&
-                        result.getInt("setup_skip_recreation_checks") == 1,
-                )
+                val trial = main { fragment(fresh, SetupPage.Try).requireView().findViewById<SetupTrialEditText>(R.id.trial_input) }
                 val (service, trialToken) = verifyAppearanceDuringComposition(instrumentation, fresh, trial, session, deployments, ::passed)
                 fun checkTrialEditor() {
                     check(trial.hasFocus() && service.editorToken == trialToken && service.isCurrentEditor(trialToken))
@@ -1403,46 +1149,7 @@ object SetupClosedLoopProbe {
                     }
                     result.putBoolean("setup_trial_focus_recreation_restored", restoreTrialFocus)
                     passed("recreation keeps completion checkpoints without restoring trial text")
-                    val completionTaskId = main { recreated.taskId }
-                    val createdDestinations = mutableListOf<MainActivity>()
-                    val application = context.applicationContext as Application
-                    val completionCallbacks = object : Application.ActivityLifecycleCallbacks {
-                        override fun onActivityCreated(activity: Activity, state: Bundle?) {
-                            // Existing activities and activities in another application are not captured.
-                            if (activity is MainActivity) createdDestinations += activity
-                        }
-
-                        override fun onActivityStarted(activity: Activity) = Unit
-                        override fun onActivityResumed(activity: Activity) = Unit
-                        override fun onActivityPaused(activity: Activity) = Unit
-                        override fun onActivityStopped(activity: Activity) = Unit
-                        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-                        override fun onActivityDestroyed(activity: Activity) = Unit
-                    }
-                    main { application.registerActivityLifecycleCallbacks(completionCallbacks) }
-                    try {
-                        main {
-                            val done = recreated.findViewById<Button>(R.id.next_button)
-                            check(done.isShown && done.isEnabled && done.performClick())
-                        }
-                        await("The completed wizard was not destroyed after its Done button") {
-                            main { recreated.isDestroyed }
-                        }
-                    } finally {
-                        main {
-                            application.unregisterActivityLifecycleCallbacks(completionCallbacks)
-                            val destination = createdDestinations.singleOrNull()
-                            val owned = completionTaskId >= 0 && destination?.taskId == completionTaskId
-                            if (owned) completionActivities += checkNotNull(destination)
-                            result.putInt("setup_completion_expected_task", completionTaskId)
-                            result.putIntArray("setup_completion_created_tasks", createdDestinations.map { it.taskId }.toIntArray())
-                            result.putBoolean("setup_completion_destination_owned", owned)
-                        }
-                    }
-                    check(result.getBoolean("setup_completion_destination_owned")) {
-                        "Done did not create exactly one MainActivity in the probe's setup task; unowned destinations are not closed"
-                    }
-                    check(!SetupPage.hasUndonePage())
+                    finishWithoutSettings(recreated)
                     check(runBlocking { session.runOnReady { inspectInputSetup() } } == applied)
                     passed("the real Done button exits the completed wizard and preserves the applied input selection")
                 } finally {
@@ -1450,7 +1157,7 @@ object SetupClosedLoopProbe {
                 }
             }
             verifyFreshTrialAndRecreation(fresh)
-            fun verifyExistingInputAndDeferredTrial() {
+            fun verifyExistingInputWithoutTrial() {
                 runBlocking {
                     session.runOnReady {
                         configureInput(InputSetupSelection(InputLayout.T9, ChineseVariant.TRADITIONAL))
@@ -1471,17 +1178,13 @@ object SetupClosedLoopProbe {
                 val retained = runBlocking { session.runOnReady { inspectInputSetup() } }
                 check(retained.schemaId == previous.schemaId && retained.selection == previous.selection)
                 passed("existing traditional nine-key input stays unchanged when keeping the current scheme")
-                main { check(existing.findViewById<Button>(R.id.next_button).performClick()) }
-                await("Existing user could not open the trial page") { main { existing.currentSetupPage == SetupPage.Try } }
-                main { check(fragment(existing, SetupPage.Try).requireView().findViewById<Button>(R.id.trial_later_button).performClick()) }
-                await("Explicitly deferring the trial was not accepted") { main { existing.isPageDone(SetupPage.Try) } }
-                check(checkpoints.getBoolean("deferred", false) && !checkpoints.getBoolean("trial_completed", false))
-                check(!SetupPage.hasUndonePage())
-                passed("trying later is explicit, does not fake a successful trial, and does not reopen completed system steps")
+                finishWithoutSettings(existing)
+                check(!checkpoints.getBoolean("deferred", false) && !checkpoints.getBoolean("trial_completed", false))
+                passed("Done without a trial closes setup directly and does not record a trial or skipped setup")
                 check(deployments.get() == 0) { "Layout/charset selection unexpectedly started deployment" }
                 passed("wizard schema and charset choices do not trigger unrelated deployment")
             }
-            verifyExistingInputAndDeferredTrial()
+            verifyExistingInputWithoutTrial()
             cachedKeyboard = main {
                 val input = windowRoots().asSequence().flatMap(::descendants).filterIsInstance<InputView>().first()
                 RimeCachedReadTeardownAssertions.capture(input)
@@ -1493,11 +1196,10 @@ object SetupClosedLoopProbe {
         } finally {
             main {
                 activities.asReversed().forEach { if (!it.isDestroyed && !it.isFinishing) it.finish() }
-                completionActivities.asReversed().forEach { if (!it.isDestroyed && !it.isFinishing) it.finish() }
             }
             runCatching {
                 await("Setup probe Activity cleanup did not finish") {
-                    main { activities.all { it.isDestroyed } && completionActivities.all { it.isDestroyed } }
+                    main { activities.all { it.isDestroyed } }
                 }
                 runBlocking {
                     observer?.cancelAndJoin()

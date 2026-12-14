@@ -47,7 +47,6 @@ class SetupFragment : Fragment() {
             inputOptions.isVisible = page == SetupPage.Input
             trialOptions.isVisible = page == SetupPage.Try
             dictionaryButton.isVisible = page == SetupPage.Input
-            advancedButton.isVisible = page == SetupPage.Input || page == SetupPage.Try
             storageModeOptions.setOnCheckedChangeListener { _, checkedId ->
                 if (rendering) return@setOnCheckedChangeListener
                 val newMode = when (checkedId) {
@@ -88,8 +87,6 @@ class SetupFragment : Fragment() {
             }
             dictionaryButton.setOnClickListener { (requireActivity() as SetupActivity).openDictionaryImport() }
             trialInput.onChineseCommitted = { (requireActivity() as SetupActivity).recordChineseCommit() }
-            trialLaterButton.setOnClickListener { (requireActivity() as SetupActivity).deferTrial() }
-            advancedButton.setOnClickListener { (requireActivity() as SetupActivity).openAdvancedSettings() }
             actionButton.text = page.getButtonText(requireContext())
             actionButton.setOnClickListener { page.getButtonAction(requireActivity()) }
         }
@@ -109,25 +106,12 @@ class SetupFragment : Fragment() {
                 SetupPage.Input -> syncInput(activity, available)
                 SetupPage.Try -> {
                     trialInput.isEnabled = activity.isPageDone(SetupPage.Input) && selected
-                    trialLaterButton.isEnabled = activity.isPageDone(SetupPage.Input)
-                    trialLaterButton.isVisible = !done
-                    trialStatus.text = when {
-                        SetupProgress.trialCompleted -> getString(R.string.setup__trial_done)
-                        SetupProgress.deferred -> getString(R.string.setup__trial_deferred)
-                        else -> ""
-                    }
-                    trialStatus.isVisible = trialStatus.text.isNotEmpty()
+                    trialStatus.isVisible = done
                 }
                 SetupPage.Enable, SetupPage.Select -> Unit
             }
-            advancedButton.isEnabled = available
-            actionButton.isVisible = (page == SetupPage.Input || page == SetupPage.Try || !done) && page.showActionButton()
-            actionButton.isEnabled = available &&
-                when (page) {
-                    SetupPage.Input -> selected
-                    SetupPage.Try -> activity.isPageDone(SetupPage.Input) && selected
-                    else -> true
-                }
+            actionButton.isVisible = (page == SetupPage.Try || !done) && page.showActionButton()
+            actionButton.isEnabled = available && (page != SetupPage.Try || trialInput.isEnabled)
             doneRow.isVisible = done && page != SetupPage.Input && page != SetupPage.Try
         }
     }
@@ -180,7 +164,6 @@ class SetupFragment : Fragment() {
         dictionaryButton.isEnabled = available && activity.inputState != null
         inputStatus.text = activity.inputStatus.orEmpty()
         inputStatus.isVisible = inputStatus.text.isNotEmpty()
-        actionButton.text = getString(if (choice == null) R.string.setup_use_existing else R.string.setup__apply_input)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

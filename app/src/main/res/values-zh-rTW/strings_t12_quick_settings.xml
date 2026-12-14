@@ -9,14 +9,11 @@
     <string name="quick_settings_variant">簡繁選擇</string>
     <string name="quick_settings_simplified">簡體中文</string>
     <string name="quick_settings_traditional">繁體中文</string>
-    <string name="quick_settings_appearance">候選與鍵盤</string>
+    <string name="quick_settings_appearance">候選與樣式</string>
     <string name="quick_settings_candidate_size">候選字號</string>
     <string name="quick_settings_keyboard_height">鍵盤高度</string>
     <string name="quick_settings_theme_default">使用主題尺寸</string>
     <string name="quick_settings_feedback">觸感與聲音</string>
-    <string name="quick_settings_fuzzy">九鍵模糊音</string>
-    <string name="quick_settings_fuzzy_hint">以下規則僅用於九鍵拼音，預設關閉。全拼及自訂方案保留各自的拼寫規則。</string>
-    <string name="quick_settings_dictionary">詞庫與短語</string>
     <string name="quick_settings_loading">正在讀取目前方案…</string>
     <string name="quick_settings_read_failed">無法讀取目前方案，請重新開啟此頁面重試。</string>
     <string name="quick_settings_keep_custom">保留目前自訂方案。選擇拼音佈局後可使用內建簡繁選項。</string>

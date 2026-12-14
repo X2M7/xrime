@@ -15,6 +15,7 @@ import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeKeyEvent
+import com.osfans.trime.core.RimeKeyMapping
 import com.osfans.trime.core.RimeUnavailableException
 import com.osfans.trime.core.T9Action
 import com.osfans.trime.daemon.RimeSession
@@ -160,6 +161,17 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     return
                 }
                 val shouldHandle = when {
+                    action.commit.isNotEmpty() && keyboardWindow.currentKeyboard.t9SymbolPage != null -> {
+                        // Keep a literal (including braces) ordered after any pending T9 composition.
+                        val editor = service.editorToken
+                        service.postRimeJob {
+                            if (!service.isCurrentEditor(editor)) return@postRimeJob
+                            if ((statusCached.isComposing || t9Cached.input.isNotEmpty()) && !commitComposition()) return@postRimeJob
+                            if (service.isCurrentEditor(editor)) emitLiteralMacroText(action.commit)
+                        }
+                        false
+                    }
+
                     action.commit.isNotEmpty() -> {
                         service.commitText(action.commit)
                         false
@@ -460,6 +472,27 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 if (!service.allowInputAction()) return
                 if (service.isClipboardSearchEditing && !service.isClipboardSearchKeyAllowed(keyEventCode, metaState)) return
                 enqueueKey(keyEventCode, metaState)
+            }
+
+            override fun onCursorSlide(arrow: Int, steps: Int) {
+                if (!service.allowInputAction()) return
+                if (service.isClipboardSearchEditing && !searchKeyAllowed(arrow)) return
+                val editor = service.editorToken
+                // Stay ordered with pending taps and commits, but queue only one job per move.
+                service.postRimeJob {
+                    if (candidateSnapshotCached.isPrediction) clearPredictionContext()
+                    val value = RimeKeyMapping.keyCodeToVal(arrow)
+                    repeat(steps) {
+                        if (!service.isCurrentEditor(editor)) return@postRimeJob
+                        if (statusCached.isComposing || t9Cached.input.isNotEmpty()) {
+                            processKey(value)
+                        } else {
+                            // Let the editor handle selection, grapheme clusters and bidi text
+                            // without fetching its contents or rebuilding the candidate list.
+                            service.sendDownUpKeyEvent(arrow)
+                        }
+                    }
+                }
             }
 
             private fun enqueueKey(

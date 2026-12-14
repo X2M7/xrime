@@ -24,6 +24,23 @@ class CursorSlideTest :
             slide.move(80f, 4f) shouldBe 0
         }
 
+        "a slow drag can take over after the finger initially drifts vertically" {
+            val slide = CursorSlide(8f, 24f)
+            slide.move(-2f, 12f) shouldBe 0
+            repeat(60) { slide.move(-6f, 11f) shouldBe 0 }
+            slide.active shouldBe false
+            slide.move(-12f, 11f) shouldBe -1
+            slide.move(-32f, 40f) shouldBe -1
+            slide.move(-56f, 60f) shouldBe -1
+        }
+
+        "a batched drag returning to the touch point still consumes the space tap" {
+            val slide = CursorSlide(8f, 24f)
+            val offsets = listOf(0f, -33f, -9f, 0f)
+            offsets.sumOf { slide.move(it, 0f) } shouldBe 0
+            slide.active shouldBe true
+        }
+
         "sparse events and small increments cover the same distance in either direction" {
             for (direction in listOf(-1, 1)) {
                 val slide = CursorSlide(8f, 24f)

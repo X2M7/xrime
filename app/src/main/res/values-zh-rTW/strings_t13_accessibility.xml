@@ -43,4 +43,6 @@
     <string name="t13_key_swipe_left">向左滑動</string>
     <string name="t13_key_swipe_right">向右滑動</string>
     <string name="t13_key_lock_shift">鎖定大寫</string>
+    <string name="t9_symbols_to_chinese">切換至中文符號</string>
+    <string name="t9_symbols_to_english">切換至英文符號</string>
 </resources>

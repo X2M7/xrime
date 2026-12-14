@@ -9,7 +9,10 @@
     <string name="settings_keyboard_font">键盘字体</string>
     <string name="settings_output_script">中文输出</string>
     <string name="settings_input_summary">全拼、九键、简繁选择与字体</string>
-    <string name="settings_quick_summary">键盘高度、按键反馈与模糊音</string>
+    <string name="settings_quick_summary">键盘布局、空格滑动、按键反馈与模糊音</string>
+    <string name="settings_candidates_summary">候选字号、注音、排列与联想</string>
+    <string name="settings_candidate_bar">候选栏</string>
+    <string name="settings_candidate_popup">悬浮窗口</string>
     <string name="settings_dictionaries_data">词库与数据</string>
     <string name="settings_dictionary_summary">导入本地词库、编辑短语与管理备份</string>
     <string name="settings_profile_summary">存储位置、配置导入导出与同步</string>

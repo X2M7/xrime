@@ -108,14 +108,9 @@
                 android:background="@drawable/setup_section" android:padding="12dp"
                 android:imeOptions="flagNoExtractUi|flagNoPersonalizedLearning"
                 android:saveEnabled="false" android:hint="@string/setup__trial_hint" />
-            <TextView android:id="@+id/trial_status"
+            <TextView android:id="@+id/trial_status" android:text="@string/setup__trial_done"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
-            <Button android:id="@+id/trial_later_button"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:minHeight="48dp" android:textAllCaps="false"
-                android:background="?android:attr/selectableItemBackground"
-                android:text="@string/setup__trial_later" />
         </LinearLayout>
 
         <Button android:id="@+id/action_button"
@@ -138,8 +133,5 @@
             style="@style/SetupRow" android:layout_marginTop="12dp" android:visibility="gone"
             android:text="@string/settings_import_dictionary"
             app:drawableStartCompat="@drawable/ic_baseline_book_24" app:drawableTint="@color/setup_accent" />
-        <androidx.appcompat.widget.AppCompatButton android:id="@+id/advanced_button"
-            style="@style/SetupRow" android:text="@string/setup__advanced" android:visibility="gone"
-            app:drawableStartCompat="@drawable/ic_baseline_settings_24" app:drawableTint="@color/setup_accent" />
     </LinearLayout>
 </ScrollView>

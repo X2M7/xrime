@@ -210,7 +210,7 @@
     <string name="forget_this_word">Forget this word</string>
     <string name="synchronization">Synchronization</string>
     <string name="periodic_background_sync_interval">Interval of background syncing (in minutes)</string>
-    <string name="candidates_window">Candidates Window</string>
+    <string name="candidates_window">Candidate settings</string>
     <string name="show_candidates_window">Show candidates window</string>
     <string name="general">General</string>
     <string name="composing_text">Composing text</string>
@@ -253,7 +253,7 @@
     <string name="vertical_reverse">Vertical reverse</string>
     <string name="ascii_switch_tips">Show tips when switching ASCII mode</string>
     <string name="key_double_tap_timeout">Key double tap timeout</string>
-    <string name="key_slide_step_size">Step size for key sliding</string>
+    <string name="key_slide_step_size">Step size for spacebar cursor movement and swipe deletion</string>
     <string name="horizontal_candidate_style">Horizontal candidate style</string>
     <string name="horizontal_candidate_never_fill">Never fill width</string>
     <string name="horizontal_candidate_auto_fill">Fill width on demand</string>
@@ -301,7 +301,7 @@
     <string name="t9_locked_syllable">Locked syllable: %1$s</string>
     <string name="t9_input_segment">Input segment: %1$s</string>
     <string name="t9_completion">%1$s (complete)</string>
-    <string name="t9_key_height">T9 key height (minimum 48 dp)</string>
+    <string name="t9_key_height">T9 key height (theme size only, minimum 48 dp)</string>
     <string name="t9_one_hand">T9 one-handed layout</string>
     <string name="t9_one_hand_off">Full width</string>
     <string name="t9_one_hand_left">Left hand</string>

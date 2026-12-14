@@ -70,7 +70,7 @@ class SwitchOptionWindow(di: DI) :
             SwitchOptionEntry.Static.Type.UpdateConfig,
         ),
         SwitchOptionEntry.Static(
-            context.getString(R.string.virtual_keyboard),
+            context.getString(R.string.quick_settings),
             R.drawable.ic_baseline_keyboard_24,
             SwitchOptionEntry.Static.Type.Keyboard,
         ),

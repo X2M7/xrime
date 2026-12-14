@@ -59,24 +59,22 @@ enum class SetupPage {
         }
     }
 
-    fun showActionButton(): Boolean = this != Mode || UserDataManager.usesExternalSync()
+    fun showActionButton(): Boolean = when (this) {
+        Mode -> UserDataManager.usesExternalSync()
+        Input -> false
+        else -> true
+    }
 
     fun isDone() = when (this) {
         Mode -> UserDataManager.isStorageChoiceDone()
         Enable -> InputMethodUtils.checkIsTrimeEnabled()
         Select -> InputMethodUtils.checkIsTrimeSelected()
         Input -> SetupProgress.inputConfirmed
-        Try -> SetupProgress.trialCompleted || SetupProgress.deferred
+        Try -> SetupProgress.trialCompleted
     }
 
     companion object {
-        fun SetupPage.isLastPage() = this == entries.last()
-
-        fun Int.isLastPage() = this == entries.size - 1
-
-        // Upgrading users who already enabled and selected Trime do not acquire a new wizard.
+        // Upgrades keep the existing input configuration.
         fun hasUndonePage() = listOf(Mode, Enable, Select).any { !it.isDone() } || SetupProgress.needsInputSteps()
-
-        fun firstUndonePage() = entries.firstOrNull { !it.isDone() }
     }
 }

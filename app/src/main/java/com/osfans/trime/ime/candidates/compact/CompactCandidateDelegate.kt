@@ -60,11 +60,11 @@ class CompactCandidateDelegate(override val di: DI) :
     private val theme: Theme
         get() = scope.theme
 
-    private val fillStyle by AppPrefs.defaultInstance().keyboard.horizontalCandidateMode
+    private val fillStyle by AppPrefs.defaultInstance().candidates.horizontalCandidateMode
     private val horizontalScroll by AppPrefs.defaultInstance().candidates.compactCandidateScroll
 
     private val maxSpanCountPref by lazy {
-        AppPrefs.defaultInstance().keyboard.run {
+        AppPrefs.defaultInstance().candidates.run {
             if (context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
                 maxSpanCount
             } else {
