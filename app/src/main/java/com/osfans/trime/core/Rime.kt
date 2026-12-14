@@ -21,6 +21,7 @@ import com.osfans.trime.data.prefs.InputSetupController
 import com.osfans.trime.data.prefs.InputSetupSelection
 import com.osfans.trime.data.prefs.InputSetupState
 import com.osfans.trime.data.prefs.RimeInputSetupEngine
+import com.osfans.trime.data.prefs.readInputSchemaState
 import com.osfans.trime.data.theme.ThemeLoader
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
@@ -448,7 +449,10 @@ class Rime :
     }
 
     override suspend fun configureInput(selection: InputSetupSelection): InputSetupState = RimeMaintenanceMutex.withLock {
-        withRimeContext { InputSetupController.apply(RimeInputSetupEngine(this@Rime), selection) }
+        withRimeContext {
+            InputSetupController.apply(RimeInputSetupEngine(this@Rime), selection)
+                .also(InputSetupController::rememberVariant)
+        }
     }
 
     private data class ImportRuntime(
@@ -911,6 +915,13 @@ class Rime :
             }
             setRimePrivacyMode(editorToken != 0L && privacyMode)
             applyPredictionOptions()
+            val variant = AppPrefs.defaultInstance().general.pinyinVariant.getValue()
+            if (variant.isNotEmpty() && !restoreOnly) {
+                val state = readInputSchemaState(RimeSchema(getCurrentRimeSchema()))
+                InputSetupController.restoredVariant(state, variant)?.let { (option, enabled) ->
+                    if (getRimeOption(option) != enabled) setRimeOption(option, enabled)
+                }
+            }
             if (deployFailed.get() || resourceFailure != null) {
                 check(hasUsableRimeDictionary()) { "Rime configuration deployment failed; no usable current dictionary" }
                 usingExistingResources = true

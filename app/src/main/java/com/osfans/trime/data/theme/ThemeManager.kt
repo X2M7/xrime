@@ -7,6 +7,7 @@ package com.osfans.trime.data.theme
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -66,6 +67,20 @@ object ThemeManager {
     }
 
     val prefs = AppPrefs.defaultInstance().registerProvider(::ThemePrefs)
+
+    // The candidate list also reads this during rebinding on every keystroke.
+    var keyboardFont = prefs.keyboardFont.getValue()
+        private set
+
+    @MainThread
+    fun selectKeyboardFont(font: ThemePrefs.KeyboardFont) {
+        if (keyboardFont == font) return
+        prefs.keyboardFont.setValue(font)
+        keyboardFont = font
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) syncToDeviceEncryptedStorage()
+        // The wizard may be running before the engine has loaded a theme.
+        if (_activeTheme != null) fireChange()
+    }
 
     private data class ResolvedTheme(
         val configId: String,

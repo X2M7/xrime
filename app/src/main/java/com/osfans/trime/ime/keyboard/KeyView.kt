@@ -169,8 +169,10 @@ class KeyView(
 
         onSlide = slide@{ delta, _, _ ->
             if (isSlideCursor) {
-                repeat(kotlin.math.abs(delta).coerceAtMost(64)) {
-                    dispatchInput { keyboardActionListener.onAction(theme.resolveAction(if (delta > 0) "Right" else "Left")) }
+                if (delta == 0) return@slide
+                val arrow = theme.resolveAction(if (delta > 0) "Right" else "Left")
+                dispatchInput {
+                    repeat(kotlin.math.abs(delta).coerceAtMost(64)) { keyboardActionListener.onAction(arrow) }
                 }
             } else if (isSlideDelete) {
                 // Sliding owns a text undo buffer; never retain a search query in it.
@@ -359,7 +361,13 @@ class KeyView(
             KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_META_RIGHT -> context.getString(R.string.t13_key_meta)
             KeyEvent.KEYCODE_SYM -> context.getString(R.string.t13_key_symbols)
             KeyEvent.KEYCODE_SWITCH_CHARSET, KeyEvent.KEYCODE_LANGUAGE_SWITCH -> context.getString(R.string.t13_key_switch_language)
-            KeyEvent.KEYCODE_EISU -> context.getString(R.string.t13_key_switch_keyboard)
+            KeyEvent.KEYCODE_EISU -> context.getString(
+                when (action.select) {
+                    ".ascii", ".native" -> R.string.t13_key_switch_language
+                    ".return", ".default", ".last_lock" -> R.string.a11y_back_to_keyboard
+                    else -> R.string.t13_key_switch_keyboard
+                },
+            )
             KeyEvent.KEYCODE_ESCAPE -> context.getString(R.string.t13_key_escape)
             KeyEvent.KEYCODE_TAB -> context.getString(R.string.t13_key_tab)
             KeyEvent.KEYCODE_DPAD_LEFT -> context.getString(R.string.t13_key_left)
@@ -485,7 +493,15 @@ class KeyView(
         val fonts = keyboardView.fonts()
         visualContentLayout(fonts).forEach { content ->
             val color = if (content.isMain) key.getTextColor() else key.getSymbolColor()
-            if (content.icon) {
+            if (content.icon && content.original == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
+                val box = content.bounds
+                symbolPaint.color = color
+                symbolPaint.strokeWidth = dp(1.5f)
+                symbolPaint.strokeCap = Paint.Cap.ROUND
+                canvas.drawLine(box.left, box.top, box.left, box.bottom, symbolPaint)
+                canvas.drawLine(box.left, box.bottom, box.right, box.bottom, symbolPaint)
+                canvas.drawLine(box.right, box.bottom, box.right, box.top, symbolPaint)
+            } else if (content.icon) {
                 drawIcon(canvas, content.original, content.bounds, color)
             } else {
                 val paint = if (content.isMain) textPaint else symbolPaint
@@ -545,9 +561,9 @@ class KeyView(
         )
         val bands = KeyContentLayout.bands(content, symbol.isNotEmpty(), hint.isNotEmpty(), dp(14).toFloat(), dp(1).toFloat())
         val result = ArrayList<VisualContent>(3)
-        fun add(text: String, main: Boolean, area: KeyContentLayout.Box?, offsetX: Float, offsetY: Float) {
+        fun add(text: String, main: Boolean, area: KeyContentLayout.Box?, offsetX: Float, offsetY: Float, sizePx: Float? = null) {
             if (text.isEmpty() || area == null || area.width <= 0f || area.height <= 0f) return
-            val preferred = if (main) {
+            val preferred = sizePx ?: if (main) {
                 sp(key.keyTextSize.takeIf { it > 0 } ?: if (text.length > 1 && !text.isIconFont) keyboardView.keyLongTextSize else keyboardView.keyTextSize)
             } else {
                 minOf(sp(key.symbolTextSize.takeIf { it > 0f } ?: keyboardView.symbolTextSize), dp(12).toFloat())
@@ -583,6 +599,34 @@ class KeyView(
                     layout,
                 ),
             )
+        }
+        fun corner(text: String) {
+            val edge = minOf(dp(13).toFloat(), content.height * 0.29f, content.width * 0.3f)
+            val box = content.copy(left = content.right - edge, bottom = content.top + edge)
+            add(text, false, box, 0f, 0f, minOf(sp(12f), edge))
+        }
+        if (label == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
+            val language = if (RimeDaemon.readCached { statusCached.isAsciiMode } == true) "EN" else "中文"
+            val caption = content.copy(top = content.top + content.height * 0.18f, bottom = content.bottom - content.height * 0.28f)
+            add(language, true, caption, 0f, 0f, sp(12f))
+            if (!keyboardView.hideKeySymbol && key.longClick?.code == KeyEvent.KEYCODE_VOICE_ASSIST) {
+                corner("ic@microphone")
+            }
+            val bar = KeyContentLayout.place(
+                content.copy(top = caption.bottom, bottom = content.bottom - content.height * 0.06f),
+                minOf(dp(32).toFloat(), content.width * 0.58f),
+                minOf(dp(6).toFloat(), content.height * 0.13f),
+                0f,
+                0f,
+            )
+            result.add(VisualContent(label, true, true, bar, bar, KeyContentLayout.Text(emptyList(), bar.height, bar.width, 0f, bar.height)))
+            return result
+        }
+        if (keyboard.hasT9Sidebar) {
+            val main = if (hint.isEmpty()) content else content.copy(top = content.top + content.height * 0.10f)
+            add(label, true, main, key.keyTextOffsetX, key.keyTextOffsetY)
+            if (hint.isNotEmpty()) corner(hint)
+            return result
         }
         add(label, true, bands.main, key.keyTextOffsetX, key.keyTextOffsetY)
         add(symbol, false, bands.top, key.keySymbolOffsetX, key.keySymbolOffsetY)

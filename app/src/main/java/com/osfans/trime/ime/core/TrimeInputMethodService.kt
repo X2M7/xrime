@@ -1566,7 +1566,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             clipboardSearch.phase == ClipboardSearchSession.Phase.RESTORING
         ) return
         cursorUpdateIndex += 1
-        handleCursorUpdate(newSelStart, newSelEnd, candidatesStart, candidatesEnd, cursorUpdateIndex)
+        handleCursorUpdate(
+            newSelStart, newSelEnd, candidatesStart, candidatesEnd, cursorUpdateIndex,
+            selectionChanged = oldSelStart != newSelStart || oldSelEnd != newSelEnd,
+        )
         inputView?.updateSelection(newSelStart, newSelEnd)
     }
 
@@ -1576,9 +1579,24 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         candidatesStart: Int,
         candidatesEnd: Int,
         updateIndex: Int,
+        selectionChanged: Boolean,
     ) {
-        if (composingText.isEmpty()) return
         if (newSelStart < 0 || newSelEnd < 0) return
+        if (composingText.isEmpty()) {
+            // Removing visible pinyin when more T9 keys arrive also moves the
+            // editor caret. Only a separate selection change cancels the input.
+            val removedAt = composingStart
+            composingStart = null
+            if (!selectionChanged || candidatesStart >= 0 || (newSelStart == removedAt && newSelEnd == removedAt)) return
+            if (!::rime.isInitialized) return
+            val pending = rime.run { t9Cached }
+            if (pending.input.isNotEmpty()) {
+                postRimeJob {
+                    if (updateIndex == cursorUpdateIndex && pending.revision == t9Cached.revision) clearComposition()
+                }
+            }
+            return
+        }
         if (candidatesStart < 0 || candidatesEnd - candidatesStart != composingText.length) return
         composingStart = candidatesStart
         if (newSelStart in candidatesStart..candidatesEnd && newSelEnd in candidatesStart..candidatesEnd) {
@@ -2426,7 +2444,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                 // Replace the composing range without attaching spans to empty text.
                 ic.commitText("", 1)
                 ic.finishComposingText()
-                composingStart = null
+                // Keep the old range start until the editor acknowledges removal.
                 selectionAfterCancel?.let { ic.setSelection(it.first, it.second) }
                 selectionAfterCancel = null
             } else {

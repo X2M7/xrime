@@ -145,7 +145,7 @@ class TextKeyboardTest :
             }
         }
 
-        Given("a keyboard carrying the fork's T9 layout marker") {
+        Given("a keyboard carrying the T9 layout marker") {
             val keyboard = ThemeTestSupport.yaml.decodeFromYamlNode<TextKeyboard>(
                 yamlMapOf("t9_layout" to yamlScalarOf("true")),
             )
@@ -153,6 +153,14 @@ class TextKeyboardTest :
             Then("the marker survives decoding and copies used by layout resolution") {
                 keyboard.t9Layout shouldBe true
                 keyboard.copy(name = "compatible_t9").t9Layout shouldBe true
+            }
+
+            Then("the sidebar is opt-in so existing T9 layouts keep their full width") {
+                keyboard.t9Sidebar shouldBe false
+                val withSidebar = ThemeTestSupport.yaml.decodeFromYamlNode<TextKeyboard>(
+                    yamlMapOf("t9_layout" to yamlScalarOf("true"), "t9_sidebar" to yamlScalarOf("true")),
+                )
+                withSidebar.copy(name = "compatible_t9").t9Sidebar shouldBe true
             }
 
             Then("ordinary keyboard defaults remain non-T9") {

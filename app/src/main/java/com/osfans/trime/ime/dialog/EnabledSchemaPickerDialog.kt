@@ -27,7 +27,9 @@ object EnabledSchemaPickerDialog {
         extensions: (AlertDialog.Builder.() -> AlertDialog.Builder)? = null,
     ): AlertDialog {
         val selectedSchemaId = rime.selectedSchemaId()
-        val all = rime.selectedSchemata().toList()
+        val all = rime.selectedSchemata().filter {
+            it.id == "luna_pinyin" || it.id == "luna_pinyin_simp" || it.id == "luna_pinyin_t9"
+        }
         val hasBothFullPinyin = all.any { it.id == "luna_pinyin" } && all.any { it.id == "luna_pinyin_simp" }
         val selecteds = if (hasBothFullPinyin) {
             val keep = if (selectedSchemaId == "luna_pinyin_simp") "luna_pinyin_simp" else "luna_pinyin"
@@ -36,7 +38,7 @@ object EnabledSchemaPickerDialog {
             all
         }
         val selectedNames = selecteds.map {
-            if (it.id == "luna_pinyin" || it.id == "luna_pinyin_simp") context.getString(R.string.quick_settings_full_pinyin) else it.name
+            context.getString(if (it.id == "luna_pinyin_t9") R.string.quick_settings_t9 else R.string.quick_settings_full_pinyin)
         }
         val selectedIds = selecteds.map { it.id }
         val selectedIndex = selecteds.indexOfFirst { it.id == selectedSchemaId }

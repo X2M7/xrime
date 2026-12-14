@@ -31,6 +31,10 @@ abstract class PreferenceDelegateFragment(
 
     open fun onPreferenceUiCreated(screen: PreferenceScreen) {}
 
+    protected open fun createPreferenceUi(screen: PreferenceScreen) {
+        preferenceProvider.createUi(screen)
+    }
+
     @CallSuper
     override fun onCreatePreferences(
         savedInstanceState: Bundle?,
@@ -39,7 +43,7 @@ abstract class PreferenceDelegateFragment(
         evaluateVisibility()
         preferenceScreen =
             preferenceManager.createPreferenceScreen(preferenceManager.context).also { screen ->
-                preferenceProvider.createUi(screen)
+                createPreferenceUi(screen)
                 onPreferenceUiCreated(screen)
             }
     }

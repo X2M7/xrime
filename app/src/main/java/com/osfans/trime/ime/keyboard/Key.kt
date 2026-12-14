@@ -285,7 +285,7 @@ class Key(
         val action = keyAction
         val ascii = RimeDaemon.readCached { statusCached.let { it.isAsciiMode || it.isAsciiPunct } } ?: true
         return when {
-            label.isNotEmpty() && action == click && !keyActions.containsKey(KeyBehavior.ASCII) && !ascii -> label
+            label.isNotEmpty() && action == click && !keyActions.containsKey(KeyBehavior.ASCII) && (!ascii || parent.isT9Layout) -> label
             else -> action?.getLabel(parent).orEmpty() // 中文狀態顯示標籤
         }
     }

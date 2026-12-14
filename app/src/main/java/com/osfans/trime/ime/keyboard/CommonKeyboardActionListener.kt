@@ -16,6 +16,7 @@ import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeKeyEvent
 import com.osfans.trime.core.RimeUnavailableException
+import com.osfans.trime.core.T9Action
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
@@ -222,6 +223,13 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 }
 
                 when (action.command) {
+                    "t9_cancel" -> service.postRimeJob {
+                        val current = t9Cached
+                        if (current.enabled && current.input.isNotEmpty()) {
+                            t9Action(current.revision, T9Action.Cancel)
+                        }
+                    }
+
                     "t9_digit" -> arg.singleOrNull()?.takeIf { it in '0'..'9' }?.let { digit ->
                         service.postRimeJob { commitT9Digit(digit) }
                     }

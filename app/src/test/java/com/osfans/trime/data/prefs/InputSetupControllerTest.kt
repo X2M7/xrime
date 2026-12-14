@@ -9,6 +9,19 @@ import kotlinx.coroutines.CancellationException
 
 class InputSetupControllerTest :
     StringSpec({
+        "cold start restores only a confirmed variant for compatible pinyin schemas" {
+            val t9 = SetupEngine("luna_pinyin_t9").state()
+            val full = SetupEngine().state()
+            val legacy = SetupEngine("luna_pinyin_simp").state()
+            InputSetupController.restoredVariant(t9, "SIMPLIFIED") shouldBe ("simplification" to true)
+            InputSetupController.restoredVariant(full, "TRADITIONAL") shouldBe ("simplification" to false)
+            InputSetupController.restoredVariant(legacy, "TRADITIONAL") shouldBe ("zh_simp" to false)
+            InputSetupController.restoredVariant(t9, "") shouldBe null
+            InputSetupController.restoredVariant(full, "unknown") shouldBe null
+            InputSetupController.restoredVariant(SetupEngine("my_custom").state(), "SIMPLIFIED") shouldBe null
+            InputSetupController.restoredVariant(t9.copy(simplifierOption = null), "SIMPLIFIED") shouldBe null
+        }
+
         "full-pinyin simplified changes its switch without selecting a different scheme" {
             val engine = SetupEngine()
             val chosen = InputSetupSelection(InputLayout.FULL_PINYIN, ChineseVariant.SIMPLIFIED)

@@ -34,8 +34,9 @@ class MainFragment : PaddingPreferenceFragment() {
         @StringRes title: Int,
         @DrawableRes icon: Int,
         route: NavigationRoute,
+        @StringRes summary: Int? = null,
     ) {
-        addPreference(title, icon = icon) {
+        addPreference(title, summary, icon = icon) {
             findNavController().navigateWithAnim(route)
         }
     }
@@ -45,33 +46,35 @@ class MainFragment : PaddingPreferenceFragment() {
         rootKey: String?,
     ) {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext()).apply {
-            addDestinationPreference(
-                R.string.quick_settings,
-                R.drawable.ic_baseline_tune_24,
-                NavigationRoute.QuickSettings,
-            )
-            addDestinationPreference(
-                R.string.schemata,
-                R.drawable.ic_round_view_list_24,
-                NavigationRoute.SchemaList,
-            )
-            addDestinationPreference(
-                R.string.user_dictionary,
-                R.drawable.ic_baseline_book_24,
-                NavigationRoute.UserDict,
-            )
-            addDestinationPreference(
-                R.string.profile,
-                R.drawable.ic_baseline_snippet_folder_24,
-                NavigationRoute.Profile,
-            )
-            addCategory("") {
-                isIconSpaceReserved = false
+            addCategory(R.string.quick_settings_input) {
                 addDestinationPreference(
-                    R.string.general,
-                    R.drawable.ic_baseline_tune_24,
-                    NavigationRoute.General,
+                    R.string.schemata,
+                    R.drawable.ic_baseline_text_fields_24,
+                    NavigationRoute.SchemaList,
+                    R.string.settings_input_summary,
                 )
+                addDestinationPreference(
+                    R.string.quick_settings,
+                    R.drawable.ic_baseline_tune_24,
+                    NavigationRoute.QuickSettings,
+                    R.string.settings_quick_summary,
+                )
+            }
+            addCategory(R.string.settings_dictionaries_data) {
+                addDestinationPreference(
+                    R.string.user_dictionary,
+                    R.drawable.ic_baseline_book_24,
+                    NavigationRoute.UserDict,
+                    R.string.settings_dictionary_summary,
+                )
+                addDestinationPreference(
+                    R.string.profile,
+                    R.drawable.ic_baseline_snippet_folder_24,
+                    NavigationRoute.Profile,
+                    R.string.settings_profile_summary,
+                )
+            }
+            addCategory(R.string.quick_settings_appearance) {
                 addDestinationPreference(
                     R.string.virtual_keyboard,
                     R.drawable.ic_baseline_keyboard_24,
@@ -86,6 +89,14 @@ class MainFragment : PaddingPreferenceFragment() {
                     R.string.theme,
                     R.drawable.ic_baseline_color_lens_24,
                     NavigationRoute.Theme,
+                )
+            }
+            addCategory(R.string.settings_privacy_system) {
+                addDestinationPreference(
+                    R.string.general,
+                    R.drawable.ic_baseline_settings_24,
+                    NavigationRoute.General,
+                    R.string.settings_general_summary,
                 )
                 addDestinationPreference(
                     R.string.clipboard,

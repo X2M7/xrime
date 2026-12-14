@@ -17,18 +17,21 @@ internal fun editorPreeditResponse(
     t9: Boolean,
     isPrediction: Boolean,
 ): EditorPreeditResponse {
-    val readable = compositionForEditor(composition, isPrediction)
-    if (isPrediction) return EditorPreeditResponse(InlinePreeditProto(""), readable)
+    // T9 digits are pending key codes. Keep them in the engine, out of both
+    // the editor's composing range and the floating preedit.
+    if (isPrediction || (t9 && composition.preedit.orEmpty().any(Char::isDigit))) {
+        return EditorPreeditResponse(InlinePreeditProto(""), CompositionProto())
+    }
     val inline = when {
         mode == InlinePreeditMode.DISABLE -> InlinePreeditProto("")
 
         mode == InlinePreeditMode.COMPOSING_TEXT || t9 ->
-            InlinePreeditProto(readable.preedit ?: "", readable.cursorPos)
+            InlinePreeditProto(composition.preedit ?: "", composition.cursorPos)
 
-        else -> InlinePreeditProto(readable.commitTextPreview ?: "")
+        else -> InlinePreeditProto(composition.commitTextPreview ?: "")
     }
     return EditorPreeditResponse(
         inline,
-        if (mode == InlinePreeditMode.COMPOSING_TEXT) CompositionProto() else readable,
+        if (mode == InlinePreeditMode.COMPOSING_TEXT) CompositionProto() else composition,
     )
 }

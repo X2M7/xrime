@@ -36,8 +36,6 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.children
 import androidx.navigation.fragment.NavHostFragment
-import com.hjq.permissions.Permission
-import com.hjq.permissions.XXPermissions
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeDaemon
@@ -541,7 +539,6 @@ object SetupClosedLoopProbe {
         }
         var scrolls = 0
         var backs = 0
-        var notificationCancels = 0
         var geometryChecks = 0
         var lastPager = Rect()
         var lastFooterTop = 0
@@ -572,7 +569,7 @@ object SetupClosedLoopProbe {
                     putInt("setup_footer_touch_settled_samples", settledSamples)
                     putInt("setup_footer_touch_swipes", scrolls)
                     putInt("setup_footer_touch_backs", backs)
-                    putInt("setup_footer_touch_notification_cancel_touches", notificationCancels)
+                    putInt("setup_footer_touch_notification_cancel_touches", 0)
                     putString("setup_footer_touch_focused_owner", focusedOwner)
                     putString("setup_footer_touch_route", route)
                     putBoolean("setup_footer_touch_checkpoint_equal", checkpointEqual)
@@ -852,65 +849,8 @@ object SetupClosedLoopProbe {
                         .filterIsInstance<Toolbar>().any { it.menu.findItem(R.id.action_deploy) != null }
                 }
             }
-            // Dialog.show() adds the prompt during menu installation, but its
-            // first layout and window focus arrive asynchronously. A prompt
-            // without focus yet must not be mistaken for an absent prompt.
-            val promptAndFocusDeadline = SystemClock.uptimeMillis() + 60_000
-            val expectsNotificationPrompt = main {
-                !XXPermissions.isGranted(checkNotNull(host), Permission.POST_NOTIFICATIONS)
-            }
-            if (expectsNotificationPrompt) {
-                var notificationRoot: View? = null
-                await("The required exact notification-permission prompt did not appear", promptAndFocusDeadline) {
-                    main {
-                        val matches = windowRoots().filter { root ->
-                            root.isShown && owner(root.context) === host &&
-                                descendants(root).filterIsInstance<TextView>()
-                                    .any { it.isShown && it.text.toString() == activity.getString(R.string.notification_permission_title) }
-                        }
-                        check(matches.size <= 1) { "Ambiguous notification-permission prompt" }
-                        notificationRoot = matches.singleOrNull()
-                        notificationRoot != null
-                    }
-                }
-                val prompt = checkNotNull(notificationRoot)
-                val cancel = main {
-                    val matches = descendants(prompt).filterIsInstance<Button>()
-                        .filter {
-                            it.id == android.R.id.button2 && it.isShown && it.isEnabled &&
-                                it.text.toString().equals(activity.getString(android.R.string.cancel), ignoreCase = true)
-                        }
-                        .toList()
-                    check(matches.size == 1) { "The exact notification-permission Cancel button is missing" }
-                    matches.single()
-                }
-                try {
-                    await("The exact notification-permission Cancel button did not become focused and fully visible", promptAndFocusDeadline) {
-                        main {
-                            prompt.isShown && prompt.hasWindowFocus() && cancel.isShown && cancel.isEnabled &&
-                                cancel.isLaidOut && !cancel.isLayoutRequested && isFullyVisible(cancel)
-                        }
-                    }
-                } finally {
-                    val geometry = main {
-                        val local = Rect()
-                        val global = Rect()
-                        Bundle().apply {
-                            putBoolean("setup_notification_prompt_window_focus", prompt.hasWindowFocus())
-                            putBoolean("setup_notification_cancel_local_visible", cancel.getLocalVisibleRect(local))
-                            putBoolean("setup_notification_cancel_global_visible", cancel.getGlobalVisibleRect(global))
-                            putString("setup_notification_cancel_local_rect", local.flattenToString())
-                            putString("setup_notification_cancel_global_rect", global.flattenToString())
-                            putString("setup_notification_cancel_screen_rect", bounds(cancel).flattenToString())
-                            putString("setup_notification_root_screen_rect", bounds(prompt).flattenToString())
-                        }
-                    }
-                    instrumentation.sendStatus(0, geometry)
-                }
-                touch(cancel, "actual-notification-permission-cancel-centre-down-up", promptAndFocusDeadline)
-                notificationCancels++
-            }
-            await("Schema settings did not own a focused window after settling the notification prompt", promptAndFocusDeadline) {
+            // The wizard shortcuts must not interrupt setup with a notification prompt.
+            await("Schema settings did not take focus without a notification prompt", advancedDeadline) {
                 main {
                     val current = checkNotNull(host)
                     route = (current.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)
@@ -921,19 +861,17 @@ object SetupClosedLoopProbe {
             }
             focusedOwner = main { checkNotNull(host).javaClass.name }
             record("actual-focused-standard-schema-settings")
-            for (attempt in 1..2) {
-                if (main { activity.hasWindowFocus() && !activity.isFinishing && !activity.isDestroyed }) break
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-                backs++
-                instrumentation.waitForIdleSync()
-                await("Actual Back did not settle the settings stack") {
-                    main {
-                        activity.hasWindowFocus() || host?.let { !it.isDestroyed && it.hasWindowFocus() } == true
-                    }
-                }
-                record("actual-back-$attempt")
+            main {
+                check(windowRoots().none { root ->
+                    root.isShown && owner(root.context) === host && descendants(root).filterIsInstance<TextView>()
+                        .any { it.isShown && it.text.toString() == activity.getString(R.string.notification_permission_title) }
+                })
             }
-            await("Two actual Back keys did not return the same unfinished Setup Activity") {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            backs++
+            instrumentation.waitForIdleSync()
+            record("actual-back-1")
+            await("One Back key did not return to the unfinished Setup Activity") {
                 main {
                     !activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus() &&
                         activity.window.decorView.hasWindowFocus() && activity.currentSetupPage == SetupPage.Try
@@ -961,7 +899,7 @@ object SetupClosedLoopProbe {
                 putInt("setup_footer_touch_geometry_checks", geometryChecks)
                 putInt("setup_footer_touch_swipes", scrolls)
                 putInt("setup_footer_touch_backs", backs)
-                putInt("setup_footer_touch_notification_cancel_touches", notificationCancels)
+                putInt("setup_footer_touch_notification_cancel_touches", 0)
                 putBoolean("setup_footer_touch_return_verified", returnedThroughBack)
                 putBoolean("setup_footer_touch_checkpoint_equal", checkpointEqual)
                 putBoolean("setup_footer_touch_input_equal", inputEqual)
@@ -1173,6 +1111,8 @@ object SetupClosedLoopProbe {
         val checkpointBackup = checkpoints.all
         val profile = AppPrefs.defaultInstance().profile
         val freshBackup = profile.freshInputSetupPending.getValue()
+        val variantPreference = AppPrefs.defaultInstance().general.pinyinVariant
+        val variantBackup = variantPreference.getValue()
         val cacheEntryHadNoSession = RimeDaemon.readCached { true } == null
         var cachedKeyboard: RimeCachedReadTeardownAssertions.CachedKeyboard? = null
         val owner = "setup-closed-loop-${UUID.randomUUID()}"
@@ -1281,8 +1221,12 @@ object SetupClosedLoopProbe {
                 inputReady(fresh)
                 main {
                     val view = fragment(fresh, SetupPage.Input).requireView()
+                    check(view.findViewById<ViewGroup>(R.id.input_layout_options).childCount == 2)
+                    check(view.findViewById<ViewGroup>(R.id.charset_options).childCount == 2)
                     check(view.findViewById<RadioButton>(R.id.full_pinyin_option).isChecked)
                     check(view.findViewById<RadioButton>(R.id.simplified_option).isChecked)
+                    check(view.findViewById<Button>(R.id.keyboard_font_button).run { isShown && isEnabled && hasOnClickListeners() })
+                    check(view.findViewById<Button>(R.id.dictionary_button).run { isShown && isEnabled && hasOnClickListeners() })
                     check(!fresh.isPageDone(SetupPage.Input))
                     check(!fresh.findViewById<Button>(R.id.next_button).isEnabled)
                 }
@@ -1293,6 +1237,40 @@ object SetupClosedLoopProbe {
                 return fresh
             }
             val fresh = verifyFreshWizardRecommendation()
+            fun verifyDictionaryShortcut() {
+                val monitor = instrumentation.addMonitor(SetupAdvancedSettingsActivity::class.java.name, null, false)
+                try {
+                    main {
+                        val view = fragment(fresh, SetupPage.Input).requireView()
+                        view.findViewById<RadioButton>(R.id.nine_key_option).isChecked = true
+                        check(view.findViewById<Button>(R.id.dictionary_button).performClick())
+                    }
+                    val host = checkNotNull(monitor.waitForActivityWithTimeout(30_000) as? SetupAdvancedSettingsActivity)
+                    await("The setup shortcut did not open local dictionary import") {
+                        main {
+                            host.hasWindowFocus() &&
+                                descendants(host.window.decorView).filterIsInstance<Button>().any {
+                                    it.isShown && it.isEnabled && it.text == host.getString(R.string.settings_import_dictionary)
+                                }
+                        }
+                    }
+                    instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                    await("Back from dictionary import did not return to setup") {
+                        main { host.isDestroyed && fresh.hasWindowFocus() }
+                    }
+                    inputReady(fresh)
+                    main {
+                        val view = fragment(fresh, SetupPage.Input).requireView()
+                        check(view.findViewById<RadioButton>(R.id.nine_key_option).isChecked)
+                        view.findViewById<RadioButton>(R.id.full_pinyin_option).isChecked = true
+                        check(fresh.inputChoice.layout == InputLayout.FULL_PINYIN)
+                    }
+                    passed("dictionary shortcut and one Back preserve the unconfirmed layout")
+                } finally {
+                    instrumentation.removeMonitor(monitor)
+                }
+            }
+            verifyDictionaryShortcut()
             fun verifyFreshTrialAndRecreation(initialFresh: SetupActivity) {
                 var fresh = initialFresh
                 confirmInput(fresh)
@@ -1483,7 +1461,12 @@ object SetupClosedLoopProbe {
                 val previous = runBlocking { session.runOnReady { inspectInputSetup() } }
                 val existing = launch()
                 inputReady(existing)
-                main { check(fragment(existing, SetupPage.Input).requireView().findViewById<RadioButton>(R.id.keep_current_input_option).isChecked) }
+                main {
+                    val view = fragment(existing, SetupPage.Input).requireView()
+                    check(view.findViewById<RadioButton>(R.id.nine_key_option).isChecked)
+                    check(view.findViewById<RadioButton>(R.id.traditional_option).isChecked)
+                    check(view.findViewById<RadioButton>(R.id.simplified_option).isEnabled)
+                }
                 confirmInput(existing)
                 val retained = runBlocking { session.runOnReady { inspectInputSetup() } }
                 check(retained.schemaId == previous.schemaId && retained.selection == previous.selection)
@@ -1526,6 +1509,7 @@ object SetupClosedLoopProbe {
                 }
                 restore(checkpoints, checkpointBackup)
                 profile.freshInputSetupPending.setValue(freshBackup)
+                variantPreference.setValue(variantBackup)
             }.onFailure {
                 passed = false
                 result.putString("stream", result.getString("stream", "") + "FAIL cleanup: ${it.stackTraceToString()}\n")

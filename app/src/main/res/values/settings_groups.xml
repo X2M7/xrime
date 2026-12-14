@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_font_theme">Follow theme</string>
+    <string name="settings_font_system">System default</string>
+    <string name="settings_font_bold">Bold</string>
+    <string name="settings_font_serif">Serif</string>
+    <string name="settings_font_monospace">Monospace</string>
+    <string name="settings_keyboard_font">Keyboard font</string>
+    <string name="settings_output_script">Chinese output</string>
+    <string name="settings_input_summary">Full pinyin, nine-key, Chinese script and font</string>
+    <string name="settings_quick_summary">Keyboard height, feedback and fuzzy pinyin</string>
+    <string name="settings_dictionaries_data">Dictionaries and data</string>
+    <string name="settings_dictionary_summary">Import local dictionaries, edit phrases and manage backups</string>
+    <string name="settings_profile_summary">Storage, configuration files and sync</string>
+    <string name="settings_privacy_system">Privacy and system</string>
+    <string name="settings_general_summary">Privacy mode, inline suggestions and voice input</string>
+    <string name="settings_import_dictionary">Import local dictionary</string>
+    <string name="settings_dictionary_format">Full pinyin and nine-key share this dictionary. Use UTF-8 text up to 32 MiB. Separate the phrase, pinyin and optional nonnegative count with tabs. Use spaces between syllables, as in “ce shi”.</string>
+    <string name="settings_gestures">Gestures and timing</string>
+    <string name="settings_shortcuts">Key behavior</string>
+    <string name="settings_layout">Layout and display</string>
+    <string name="settings_t9">Nine-key pinyin and spelling</string>
+</resources>

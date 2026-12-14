@@ -132,6 +132,14 @@ object T9EditingProbe {
                         }
                         check(matched == true) { "Expected editor text <$expected>, got <${main { field.text.toString() }}>" }
                     }
+                    suspend fun pending(raw: String, prefix: String = "P:", locked: Boolean = false) {
+                        api {
+                            check(getRawInput() == raw) { "Pending composition differs from $raw" }
+                            check(t9Cached.segments.any { it.locked } == locked)
+                            check(compositionCached.preedit.isNullOrEmpty())
+                        }
+                        text(prefix)
+                    }
                     suspend fun key(value: Int) = api { processKey(value) }
                     suspend fun type(value: String) {
                         value.forEach { key(it.code) }
@@ -173,55 +181,53 @@ object T9EditingProbe {
                             type("64")
                             api { moveCursorPos(0, "6") }
                             type("4")
-                            text("P:644")
+                            pending("644")
                             action(T9Action.Cancel)
                             text("P:")
                             phase("Stale preedit taps cannot move a newer composition")
+                            type("64")
+                            lock("ni")
+                            text("P:ni")
+                            type("426")
+                            pending("64426", locked = true)
+                            action(T9Action.Cancel)
+                            phase("Appending keys to a locked syllable keeps the composition active")
                             type("64426")
-                            text("P:64426")
+                            pending("64426")
                             main { listener.onKey(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) }
-                            text("P:6442")
+                            pending("6442")
                             main { listener.onKey(KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON) }
                             delay(300)
-                            text("P:6442")
+                            pending("6442")
                             type("6")
                             lock("ni")
-                            text("P:ni 426")
-                            main { field.setSelection(2) }
-                            delay(300)
-                            main { field.setSelection(3) }
-                            withTimeout(10_000) {
-                                while (main { field.selectionStart } != 2) delay(50)
-                            }
+                            pending("64426", locked = true)
+                            api { moveCursorPos(0, "ni 426") }
                             main {
                                 val bar = descendants(view).filterIsInstance<T9DisambiguationView>().single()
                                 descendants(bar).filterIsInstance<TextView>().first { it.text.toString() == "ni" }.performClick()
                             }
                             delay(300)
-                            api { check(main { field.selectionStart } == 2 + compositionCached.cursorPos) }
+                            check(main { field.selectionStart == 2 })
                             key(0xff08)
-                            text("P:64426")
+                            pending("64426")
                             key(0xff08)
-                            text("P:6426")
+                            pending("6426")
                             action(T9Action.Undo)
-                            text("P:64426")
+                            pending("64426")
                             action(T9Action.Undo)
-                            text("P:ni 426")
+                            pending("64426", locked = true)
                             phase("Syllable tap, caret, unlock boundary and editing undo")
-                            main { field.setSelection(6) }
-                            delay(300)
+                            api { moveCursorPos(4, "ni 426") }
                             key('2'.code)
                             api { check(getRawInput() == "644226") }
                             key(0xff08)
-                            text("P:ni 426")
-                            main { field.setSelection(field.length()) }
-                            delay(300)
+                            pending("64426", locked = true)
+                            key(0xff57)
                             key('7'.code)
                             api { check(getRawInput() == "644267") }
                             key(0xff08)
-                            main { field.setSelection(5, 6) }
-                            delay(300)
-                            check(main { field.selectionStart == field.selectionEnd })
+                            check(main { field.selectionStart == 2 && field.selectionEnd == 2 })
                             key(0xff57)
                             val beforeSymbols = main { field.text.toString() }
                             val nineKeys = main { view.di.direct.instance<KeyboardWindow>().currentKeyboard.keys.map { it.click?.code } }
@@ -241,7 +247,7 @@ object T9EditingProbe {
                                     "Returning from symbols lost the T9 composition"
                                 }
                             }
-                            phase("Editor middle/end/range selection and symbol-page round trip")
+                            phase("Middle/end caret, stable editor selection and symbol-page round trip")
                             api {
                                 val index = getCandidates(0, 100).indexOfFirst { it.text == "你好" }
                                 check(index >= 0 && selectCandidate(index, true))
@@ -260,6 +266,10 @@ object T9EditingProbe {
                             text("P:你好")
                             type("64")
                             main { field.setSelection(0) }
+                            withTimeout(10_000) {
+                                var pending = true
+                                while (pending) api { pending = getRawInput().isNotEmpty() }
+                            }
                             text("P:你好")
                             check(main { field.selectionStart == 0 }) { "Cancelling outside composition moved the editor caret" }
                             main { field.setSelection(field.length()) }
@@ -268,19 +278,15 @@ object T9EditingProbe {
                             text("P:你")
                             phase("Hanzi commits once; cancel differs from editor backspace")
                             type("64")
-                            text("P:你64")
-                            main { field.setSelection(field.length() - 1) }
-                            withTimeout(10_000) {
-                                var cursor = -1
-                                while (cursor != 1) api { cursor = compositionCached.cursorPos }
-                            }
+                            pending("64", "P:你")
+                            key(0xff51)
                             key(0xff0d)
                             text("P:你64")
                             withTimeout(10_000) {
                                 while (!main { field.selectionStart == field.length() }) delay(50)
                             }
                             type("6")
-                            text("P:你646")
+                            pending("6", "P:你64")
                             action(T9Action.Cancel)
                             text("P:你64")
                             phase("Raw commit after middle correction moves to the committed text end")
@@ -301,6 +307,12 @@ object T9EditingProbe {
                                     event.recycle()
                                 }
                             }
+                            suspend fun editingState(): Pair<String, String> {
+                                var raw = ""
+                                api { raw = getRawInput() }
+                                return raw to main { field.text.toString() }
+                            }
+                            val beforeRepeat = editingState()
                             val barrier = CompletableDeferred<Unit>()
                             val entered = CompletableDeferred<Unit>()
                             val blocked = service.postRimeJob {
@@ -308,7 +320,6 @@ object T9EditingProbe {
                                 barrier.await()
                             }
                             entered.await()
-                            val beforeRepeat = main { field.text.toString() }
                             val down = SystemClock.uptimeMillis()
                             try {
                                 touch(MotionEvent.ACTION_DOWN, down)
@@ -318,18 +329,16 @@ object T9EditingProbe {
                                 barrier.complete(Unit)
                                 blocked.join()
                             }
-                            api { }
-                            check(main { field.text.toString() } == beforeRepeat) { "Queued repeat survived release" }
+                            check(editingState() == beforeRepeat) { "Queued repeat survived release" }
                             val nextDown = SystemClock.uptimeMillis()
                             touch(MotionEvent.ACTION_DOWN, nextDown)
                             delay(AppPrefs.defaultInstance().keyboard.longPressTimeout.getValue().toLong() + 300)
                             touch(MotionEvent.ACTION_UP, nextDown)
                             // Let a native deletion already running at release finish before measuring stability.
-                            api { }
-                            val stopped = main { field.text.toString() }
+                            val stopped = editingState()
                             check(stopped != beforeRepeat) { "Held backspace did not repeat" }
                             delay(600)
-                            check(main { field.text.toString() } == stopped) { "Backspace continued after release" }
+                            check(editingState() == stopped) { "Backspace continued after release" }
                             phase("Repeat works and pending backspace stops on release")
                             instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
                                 try {

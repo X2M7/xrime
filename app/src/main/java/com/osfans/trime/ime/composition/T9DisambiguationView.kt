@@ -5,6 +5,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
@@ -18,7 +20,9 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -41,6 +45,7 @@ import splitties.dimensions.dp
 class T9DisambiguationView(
     context: Context,
     private val scope: ThemeScope,
+    private val punctuation: (String) -> Unit = {},
     private val action: (Int, T9Action, Int, Int, String) -> Unit,
 ) : LinearLayout(context) {
     private var state = T9StateProto()
@@ -58,8 +63,14 @@ class T9DisambiguationView(
     private var compositionPanelActive = false
     private var sideMode = false
     private var fullSidebar = false
+    private var embedded = false
     val sidebar = FrameLayout(context).apply { id = View.generateViewId() }
     private val sideContent = LinearLayout(context).apply { orientation = VERTICAL }
+    private val marks = LinearLayout(context).apply {
+        orientation = VERTICAL
+        showDividers = SHOW_DIVIDER_MIDDLE
+    }
+    private val separators = DividerItemDecoration(labelContext, VERTICAL)
     private val segmentRow = LinearLayout(context).apply { orientation = HORIZONTAL }
     private val actions = LinearLayout(context).apply { orientation = HORIZONTAL }
     private val undo = icon("cmd_undo", R.string.undo)
@@ -88,6 +99,14 @@ class T9DisambiguationView(
             (if (segmentRow.isVisible) segmentRow.layoutParams.height else 0) +
                 (if (!sideMode && choices.isVisible) choices.layoutParams.height else 0)
         }
+    private val choiceHeight: Int
+        get() {
+            if (!embedded) return singleRowHeight
+            // Fit four spellings in the same space as the punctuation column.
+            val quarter = ((sidebar.height - 3) / 4).coerceAtLeast(0)
+            return maxOf(dp(42), (singleRowHeight - dp(6)), quarter.coerceAtMost(dp(56)))
+        }
+
     private val choices = RecyclerView(context).apply {
         layoutManager = LinearLayoutManager(context, RecyclerView.HORIZONTAL, false)
         adapter = this@T9DisambiguationView.adapter
@@ -109,16 +128,66 @@ class T9DisambiguationView(
         addView(segmentRow, LayoutParams(LayoutParams.MATCH_PARENT, singleRowHeight))
         addView(choices, LayoutParams(LayoutParams.MATCH_PARENT, rowHeight))
         sidebar.addView(sideContent, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        sidebar.addView(marks, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        sidebar.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (embedded && bottom - top != oldBottom - oldTop) adapter.notifyItemRangeChanged(0, adapter.itemCount)
+        }
         updateVisibility()
     }
 
-    fun setKeyboardLayout(active: Boolean, side: Boolean, compactSidebar: Boolean = false, compositionPanel: Boolean = active) {
+    private fun styleSidebar() {
+        marks.removeAllViews()
+        if (choices.itemDecorationCount > 0) choices.removeItemDecoration(separators)
+        sidebar.clipToOutline = embedded
+        if (!embedded) {
+            sidebar.background = scope.drawable("candidate_background")
+            sidebar.setPadding(0, 0, 0, 0)
+            return
+        }
+        val back = scope.colors.offKeyBackColor
+        val foreground = scope.colors.keyTextOn(back)
+        sidebar.background = GradientDrawable().apply {
+            cornerRadius = dp(6).toFloat()
+            setColor(back)
+        }
+        fun divider() = GradientDrawable().apply {
+            setColor(ColorUtils.setAlphaComponent(foreground, 48))
+            setSize(1, 1)
+        }
+        separators.setDrawable(divider())
+        choices.addItemDecoration(separators)
+        marks.dividerDrawable = divider()
+        val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(foreground, 52))
+        for (mark in listOf("，", "。", "？", "！")) {
+            val button = TextView(labelContext).apply {
+                text = mark
+                gravity = Gravity.CENTER
+                textSize = 19f
+                setTextColor(foreground)
+                background = RippleDrawable(ripple, null, android.graphics.drawable.ColorDrawable(-1))
+                setOnClickListener {
+                    if (layoutActive && marks.isVisible && state.input.isEmpty()) punctuation(mark)
+                }
+            }
+            marks.addView(button, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+    }
+
+    fun setKeyboardLayout(
+        active: Boolean,
+        side: Boolean,
+        compactSidebar: Boolean = false,
+        compositionPanel: Boolean = active,
+        embedded: Boolean = false,
+    ) {
         layoutActive = active
         compositionPanelActive = compositionPanel
-        if (sideMode == side && fullSidebar == compactSidebar) {
+        if (sideMode == side && fullSidebar == compactSidebar && this.embedded == embedded) {
             updateVisibility()
             return
         }
+        this.embedded = embedded
+        styleSidebar()
         sideMode = side
         fullSidebar = side && compactSidebar
         (segmentScroller.parent as? ViewGroup)?.removeView(segmentScroller)
@@ -169,25 +238,27 @@ class T9DisambiguationView(
             }
         }
         val hasState = state.input.isNotEmpty() || state.segments.isNotEmpty() || state.choices.isNotEmpty() || state.canUndo
-        segmentRow.isVisible = !fullSidebar && managesComposition && hasState
-        segmentScroller.isVisible = state.segments.isNotEmpty()
+        marks.isVisible = embedded && layoutActive && state.input.isEmpty() && state.choices.isEmpty()
+        val hasLabels = segments.childCount > 0
+        segmentRow.isVisible = !fullSidebar && managesComposition && hasState && (!embedded || hasLabels)
+        segmentScroller.isVisible = hasLabels
         actions.isVisible = managesComposition && hasState
-        choices.isVisible = managesComposition && (state.choices.isNotEmpty() || (fullSidebar && state.segments.isNotEmpty()))
+        choices.isVisible = managesComposition && (state.choices.isNotEmpty() || (fullSidebar && hasLabels))
         // Keep the reserved column through empty/input transitions. GONE would
         // widen the keyboard and rebuild held keys when the first result arrives.
         sidebar.visibility = if (!sideMode) {
             GONE
-        } else if (managesComposition && hasState) {
+        } else if (marks.isVisible || (managesComposition && hasState)) {
             VISIBLE
         } else {
             INVISIBLE
         }
-        isVisible = !fullSidebar && managesComposition && hasState
+        isVisible = segmentRow.isVisible || (!sideMode && choices.isVisible)
     }
 
     fun refreshColors() {
         background = scope.drawable("candidate_background")
-        sidebar.background = scope.drawable("candidate_background")
+        styleSidebar()
         val tint = ColorStateList.valueOf(normalTextColor)
         undo.imageTintList = tint
         cancel.imageTintList = tint
@@ -247,7 +318,10 @@ class T9DisambiguationView(
         val focusChanged = data.focus != state.focus || data.input != state.input
         state = data
         segments.removeAllViews()
-        data.segments.forEach { span ->
+        // Raw T9 key sequences are for matching only. Keep syllable controls
+        // bound to their original input offsets, including after a hidden span.
+        val labels = data.segments.filter { it.spelling.none(Char::isDigit) }
+        labels.forEach { span ->
             segments.addView(
                 label().apply {
                     showSpelling(this, span, span.spelling)
@@ -292,8 +366,8 @@ class T9DisambiguationView(
         adapter.update(data.choices, data.revision)
         updateVisibility()
         if (focusChanged) {
-            choices.scrollToPosition(if (fullSidebar && data.segments.isNotEmpty() && data.choices.isNotEmpty()) 1 else 0)
-            val selectedIndex = data.segments.indexOfFirst { it.start == data.focus }
+            choices.scrollToPosition(if (fullSidebar && labels.isNotEmpty() && data.choices.isNotEmpty()) 1 else 0)
+            val selectedIndex = labels.indexOfFirst { it.start == data.focus }
             segments.getChildAt(selectedIndex)?.takeUnless { fullSidebar }?.let { child ->
                 child.post {
                     child.requestRectangleOnScreen(Rect(0, 0, child.width, child.height), true)
@@ -310,7 +384,7 @@ class T9DisambiguationView(
         private var boundFocus = 0
 
         fun update(value: Array<T9SpanProto>, newRevision: Int) {
-            val nextHeader = fullSidebar && state.segments.isNotEmpty()
+            val nextHeader = fullSidebar && segments.childCount > 0
             val nextSegments = state.segments
             val nextFocus = state.focus
             if (items.contentEquals(value) && revision == newRevision && header == nextHeader &&
@@ -364,7 +438,11 @@ class T9DisambiguationView(
                     layoutParams = RecyclerView.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
                     if (sideMode) {
                         layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, rowHeight)
-                        setPadding(dp(4), 0, dp(4), 0)
+                        if (embedded) {
+                            textSize = 14f
+                            minWidth = 0
+                        }
+                        setPadding(dp(3), 0, dp(3), 0)
                     }
                 },
             )
@@ -381,10 +459,10 @@ class T9DisambiguationView(
             holder as ChoiceHolder
             val span = items[position - if (header) 1 else 0]
             if (sideMode) {
-                holder.text.layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, if (span.sources != 0) rowHeight else singleRowHeight)
+                holder.text.layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, if (span.sources != 0) rowHeight else choiceHeight)
             }
             val boundRevision = revision
-            holder.text.setTextColor(normalTextColor)
+            holder.text.setTextColor(if (embedded) scope.colors.keyTextOn(scope.colors.offKeyBackColor) else normalTextColor)
             val description = if (span.completion) context.getString(R.string.t9_completion, span.spelling) else span.spelling
             showSpelling(holder.text, span, if (sideMode && span.completion) "${span.spelling}+" else description)
             if (span.sources == 0) holder.text.contentDescription = description

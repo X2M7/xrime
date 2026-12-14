@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="setup_storage_title">数据存储</string>
+    <string name="setup_enable_title">启用 xrime</string>
+    <string name="setup_select_title">切换到 xrime</string>
+    <string name="setup_storage_hint">选择 Rime 配置的存储方式。</string>
+    <string name="setup_enable_hint">打开系统设置，在键盘列表中启用 xrime，然后返回此页。</string>
+    <string name="setup_select_hint">在输入法列表中选择 xrime 作为默认输入法。</string>
+    <string name="setup_local_storage">应用内存储</string>
+    <string name="setup_local_storage_hint">无需选择共享文件夹。卸载前请先备份词典和配置。</string>
+    <string name="setup_external_storage_hint">选择文件夹以同步 Rime 配置。导入前请先备份文件夹。</string>
+    <string name="setup_page_number">第 %1$d 步，共 %2$d 步</string>
+    <string name="setup_pending_choice">点击应用后再继续。</string>
+    <string name="setup_use_existing">确认设置</string>
+    <string name="setup_font_label">%1$s · %2$s</string>
+</resources>

@@ -106,8 +106,10 @@ class SetupActivity : FragmentActivity() {
         private set
     var inputStatus: String? = null
         private set
-    var changingInput = false
-        private set
+    private enum class InputTask { READING, APPLYING }
+    private var inputTask: InputTask? = null
+    val changingInput get() = inputTask != null
+    val canEditInput get() = !changingStorageMode && inputTask != InputTask.APPLYING
     val currentSetupPage get() = SetupPage.entries[viewPager.currentItem]
 
     fun isPageDone(page: SetupPage) = page in completedPages
@@ -118,7 +120,7 @@ class SetupActivity : FragmentActivity() {
 
     fun loadInputState() {
         if (inputLoaded || changingInput || changingStorageMode || !isPageDone(SetupPage.Select)) return
-        changingInput = true
+        inputTask = InputTask.READING
         inputJob = lifecycleScope.launch {
             inputStatus = getString(R.string.setup__input_loading)
             renderStatus()
@@ -128,7 +130,11 @@ class SetupActivity : FragmentActivity() {
                 }
                 inputState = state
                 if (!draftEdited && keepCurrentInput) state.selection?.let { inputChoice = it }
-                inputStatus = getString(R.string.setup__input_current, state.schemaName.ifEmpty { state.schemaId })
+                inputStatus = if (draftEdited) {
+                    getString(R.string.setup_pending_choice)
+                } else {
+                    getString(R.string.setup__input_current, state.schemaName.ifEmpty { state.schemaId })
+                }
                 inputLoaded = true
             } catch (e: TimeoutCancellationException) {
                 inputStatus = getString(R.string.setup__input_failed)
@@ -139,18 +145,19 @@ class SetupActivity : FragmentActivity() {
                 inputStatus = getString(R.string.setup__input_failed)
             } finally {
                 inputJob = null
-                changingInput = false
+                inputTask = null
                 renderStatus()
             }
         }
     }
 
-    fun chooseInput(keepCurrent: Boolean, layout: InputLayout, variant: ChineseVariant) {
+    fun chooseInput(layout: InputLayout, variant: ChineseVariant) {
         val choice = InputSetupSelection(layout, variant)
-        if (changingInput || changingStorageMode || (keepCurrentInput == keepCurrent && inputChoice == choice)) return
-        keepCurrentInput = keepCurrent
+        if (!canEditInput || (!keepCurrentInput && inputChoice == choice)) return
+        keepCurrentInput = false
         inputChoice = choice
         draftEdited = true
+        if (!changingInput) inputStatus = getString(R.string.setup_pending_choice)
         SetupProgress.confirmInput(false)
         storageRevision++
         completedPages = completedPages - SetupPage.Input - SetupPage.Try
@@ -159,7 +166,7 @@ class SetupActivity : FragmentActivity() {
 
     fun applyInputChoice() {
         if (changingInput || changingStorageMode || !isPageDone(SetupPage.Select)) return
-        changingInput = true
+        inputTask = InputTask.APPLYING
         inputJob = lifecycleScope.launch {
             inputStatus = getString(R.string.setup__input_loading)
             renderStatus()
@@ -177,6 +184,9 @@ class SetupActivity : FragmentActivity() {
                 }
                 inputState = state
                 inputLoaded = true
+                draftEdited = false
+                keepCurrentInput = true
+                state.selection?.let { inputChoice = it }
                 SetupProgress.confirmInput(true)
                 AppPrefs.defaultInstance().profile.freshInputSetupPending.setValue(false)
                 inputStatus = getString(R.string.setup__input_applied, state.schemaName.ifEmpty { state.schemaId })
@@ -195,7 +205,7 @@ class SetupActivity : FragmentActivity() {
                 )
             } finally {
                 inputJob = null
-                changingInput = false
+                inputTask = null
                 storageRevision++
                 refreshCurrentFragment()
             }
@@ -251,10 +261,18 @@ class SetupActivity : FragmentActivity() {
         refreshCurrentFragment()
     }
 
-    fun openAdvancedSettings() {
+    fun openAdvancedSettings() = openSettings(NavigationRoute.SchemaList)
+
+    fun openDictionaryImport() = openSettings(NavigationRoute.UserDict)
+
+    private fun openSettings(route: NavigationRoute) {
+        if (changingInput || changingStorageMode) return
+        // The settings host may change or import a schema. Reload it on return,
+        // preserving any explicit choice the user has not yet applied.
+        inputLoaded = false
         startActivity(
             Intent(this, SetupAdvancedSettingsActivity::class.java).setAction(Intent.ACTION_RUN)
-                .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, NavigationRoute.SchemaList),
+                .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, route),
         )
     }
 
@@ -270,6 +288,7 @@ class SetupActivity : FragmentActivity() {
                     val stats = UserDataManager.importConfigurationWithSession(rimeSession(), picked.uri.toString())
                     storageRevision++
                     inputLoaded = false
+                    inputState = null
                     keepCurrentInput = true
                     draftEdited = false
                     SetupProgress.confirmInput(false)
@@ -331,6 +350,8 @@ class SetupActivity : FragmentActivity() {
                         viewPager.setCurrentItem(it.ordinal, false)
                     }
                 }
+                // A restored pager can select Input before the asynchronous IME checks finish.
+                if (currentSetupPage == SetupPage.Input) loadInputState()
                 renderStatus()
             }
         }
@@ -397,7 +418,7 @@ class SetupActivity : FragmentActivity() {
         enableEdgeToEdge()
         val binding = ActivitySetupBinding.inflate(layoutInflater)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             binding.root.setPadding(
                 sysBars.left,
                 sysBars.top,
@@ -426,7 +447,6 @@ class SetupActivity : FragmentActivity() {
         }
         prevButton =
             binding.prevButton.apply {
-                text = getString(R.string.setup__prev)
                 setOnClickListener { viewPager.currentItem -= 1 }
             }
         nextButton =

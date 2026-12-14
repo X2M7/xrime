@@ -21,9 +21,9 @@ enum class SetupPage {
 
     fun getStepText(context: Context) = context.getText(
         when (this) {
-            Mode -> R.string.setup__step_one
-            Enable -> R.string.setup__step_two
-            Select -> R.string.setup__step_three
+            Mode -> R.string.setup_storage_title
+            Enable -> R.string.setup_enable_title
+            Select -> R.string.setup_select_title
             Input -> R.string.setup__step_input
             Try -> R.string.setup__step_try
         },
@@ -31,9 +31,9 @@ enum class SetupPage {
 
     fun getHintText(context: Context) = context.getText(
         when (this) {
-            Mode -> R.string.setup__select_data_path_hint
-            Enable -> R.string.setup__enable_ime_hint
-            Select -> R.string.setup__select_ime_hint
+            Mode -> R.string.setup_storage_hint
+            Enable -> R.string.setup_enable_hint
+            Select -> R.string.setup_select_hint
             Input -> R.string.setup__input_hint
             Try -> R.string.setup__try_hint
         },
@@ -59,11 +59,7 @@ enum class SetupPage {
         }
     }
 
-    fun showActionButton(): Boolean = when (this) {
-        Mode -> UserDataManager.usesExternalSync()
-        Input, Try -> true
-        else -> true
-    }
+    fun showActionButton(): Boolean = this != Mode || UserDataManager.usesExternalSync()
 
     fun isDone() = when (this) {
         Mode -> UserDataManager.isStorageChoiceDone()

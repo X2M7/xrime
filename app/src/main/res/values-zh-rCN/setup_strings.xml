@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="setup__step_input">选择中文输入方式</string>
+    <string name="setup__step_input">键盘设置</string>
     <string name="setup__step_try">试打中文</string>
-    <string name="setup__input_hint">选择布局和简繁后应用。已有配置文件会保留。</string>
+    <string name="setup__input_hint">选择拼音布局和中文显示方式。</string>
     <string name="setup__try_hint">输入并选中“你好”等中文。设置向导不会保存试打文本。</string>
-    <string name="setup__layout_label">中文布局</string>
-    <string name="setup__keep_current">保留当前输入方案</string>
-    <string name="setup__full_pinyin">全拼（推荐）</string>
-    <string name="setup__nine_key">九键拼音</string>
-    <string name="setup__charset_label">汉字字形</string>
-    <string name="setup__simplified">简体中文</string>
-    <string name="setup__traditional">繁体中文</string>
-    <string name="setup__apply_input">应用所选输入方式</string>
+    <string name="setup__layout_label">输入方案</string>
+    <string name="setup__full_pinyin">全拼</string>
+    <string name="setup__nine_key">九键</string>
+    <string name="setup__simplified">简体</string>
+    <string name="setup__traditional">繁体</string>
+    <string name="setup__apply_input">应用设置</string>
     <string name="setup__open_trial">打开键盘试打</string>
     <string name="setup__trial_hint">在这里输入“你好”</string>
     <string name="setup__trial_later">稍后试打</string>

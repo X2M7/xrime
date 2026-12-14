@@ -1058,13 +1058,13 @@ object MixedInputProbe {
                         )
                         gateProof.put("identity", anchor)
                         val english = visibleKeys().singleOrNull {
-                            it.behavior == KeyBehavior.LONG_CLICK &&
+                            it.behavior == KeyBehavior.CLICK &&
                                 it.action.code == KeyEvent.KEYCODE_EISU && it.action.select == ".ascii"
                         }
-                            ?: throw Unsupported("No actual visible T9 123 long EN action", "rapid_english_route_unavailable")
+                            ?: throw Unsupported("Missing T9 language key", "rapid_english_route_unavailable")
                         val englishKey = english.keyboard.keys[english.index]
-                        check(englishKey.getLabel() == "123" && englishKey.hint == "EN" && !AppPrefs.defaultInstance().keyboard.hideKeyHint.getValue()) {
-                            "Rapid English entry is not the visible T9 123 EN hint"
+                        check(englishKey.getLabel() == "ic@web") {
+                            "Rapid English entry must use the visible T9 globe"
                         }
                         rapidKey(english, "english", anchor, release)
                         check(!keyboard().isT9Layout) { "Accepted English command did not expose its real letter layout" }

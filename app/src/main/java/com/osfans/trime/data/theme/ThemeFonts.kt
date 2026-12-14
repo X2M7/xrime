@@ -11,8 +11,18 @@ import android.graphics.fonts.FontFamily
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.data.theme.ThemePrefs.KeyboardFont
 import timber.log.Timber
 import java.io.File
+
+internal val KeyboardFont.typeface: Typeface?
+    get() = when (this) {
+        KeyboardFont.THEME -> null
+        KeyboardFont.SYSTEM -> Typeface.DEFAULT
+        KeyboardFont.BOLD -> Typeface.DEFAULT_BOLD
+        KeyboardFont.SERIF -> Typeface.SERIF
+        KeyboardFont.MONOSPACE -> Typeface.MONOSPACE
+    }
 
 class ThemeFonts(private val theme: Theme) {
     private val style = theme.style
@@ -44,25 +54,29 @@ class ThemeFonts(private val theme: Theme) {
         get() = getTypeface(style.latinFont.toList())
 
     val candidate: Typeface
-        get() = getTypeface(style.candidateFont.toList())
+        get() = selectedFont ?: getTypeface(style.candidateFont.toList())
 
     val comment: Typeface
         get() = getTypeface(style.commentFont.toList())
 
     val key: Typeface
-        get() = getTypeface(style.keyFont.toList())
+        get() = selectedFont ?: getTypeface(style.keyFont.toList())
+
+    // Leave symbol and icon fonts intact, even when a system face is selected.
+    private val selectedFont: Typeface?
+        get() = ThemeManager.keyboardFont.typeface
 
     val label: Typeface
         get() = getTypeface(style.labelFont.toList())
 
     val popup: Typeface
-        get() = getTypeface(style.popupFont.toList())
+        get() = selectedFont ?: getTypeface(style.popupFont.toList())
 
     val symbol: Typeface
         get() = getTypeface(style.symbolFont.toList())
 
     val text: Typeface
-        get() = getTypeface(style.textFont.toList())
+        get() = selectedFont ?: getTypeface(style.textFont.toList())
 
     val toolbar: Typeface
         get() = getTypeface(theme.toolBar.buttonFont.toList())

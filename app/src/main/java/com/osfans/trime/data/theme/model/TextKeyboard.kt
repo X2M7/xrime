@@ -39,6 +39,7 @@ data class TextKeyboard(
     val importPreset: String = "",
     val keys: List<TextKey> = emptyList(),
     val t9Layout: Boolean = false,
+    val t9Sidebar: Boolean = false,
 ) {
     enum class LabelTransform {
         NONE,

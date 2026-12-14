@@ -3,6 +3,7 @@ package com.osfans.trime.data.prefs
 
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeConfig
+import com.osfans.trime.core.RimeSchema
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -57,31 +58,32 @@ internal interface InputSetupEngine {
     fun rememberFullSchema(id: String)
 }
 
-internal class RimeInputSetupEngine(private val rime: RimeApi) : InputSetupEngine {
-    override suspend fun state(): InputSetupEngineState {
-        val id = rime.selectedSchemaId()
-        val schema = rime.currentSchema()
-        return InputSetupEngineState(
-            id,
-            rime.statusCached.schemaName,
-            schema.isPinyinT9,
-            schema.keyboard,
-            schema.switches.flatMap { if (it.name.isEmpty()) it.options else listOf(it.name) }.toSet(),
-            if (id in setOf("luna_pinyin", "luna_pinyin_simp", "luna_pinyin_t9")) {
-                RimeConfig.openSchema(id).use { config ->
-                    val filters = config.getList("engine/filters", RimeConfig::getString)
-                    val conversion = config.getString("simplifier/opencc_config").orEmpty().ifEmpty { "t2s.json" }
-                    if ("simplifier" in filters && conversion == "t2s.json") {
-                        config.getString("simplifier/option_name").orEmpty().ifEmpty { "simplification" }
-                    } else {
-                        null
-                    }
+internal fun readInputSchemaState(schema: RimeSchema, name: String = ""): InputSetupEngineState {
+    val id = schema.schemaId
+    return InputSetupEngineState(
+        id,
+        name,
+        schema.isPinyinT9,
+        schema.keyboard,
+        schema.switches.flatMap { if (it.name.isEmpty()) it.options else listOf(it.name) }.toSet(),
+        if (id in setOf("luna_pinyin", "luna_pinyin_simp", "luna_pinyin_t9")) {
+            RimeConfig.openSchema(id).use { config ->
+                val filters = config.getList("engine/filters", RimeConfig::getString)
+                val conversion = config.getString("simplifier/opencc_config").orEmpty().ifEmpty { "t2s.json" }
+                if ("simplifier" in filters && conversion == "t2s.json") {
+                    config.getString("simplifier/option_name").orEmpty().ifEmpty { "simplification" }
+                } else {
+                    null
                 }
-            } else {
-                null
-            },
-        )
-    }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+internal class RimeInputSetupEngine(private val rime: RimeApi) : InputSetupEngine {
+    override suspend fun state() = readInputSchemaState(rime.currentSchema(), rime.statusCached.schemaName)
 
     override suspend fun enabledSchemas() = rime.selectedSchemata().map { it.id }.toSet()
 
@@ -208,6 +210,20 @@ object InputSetupController {
                 failure,
             )
         }
+    }
+
+    // Rime runtime switches can reset when Android terminates the process. Only
+    // restore an explicit choice, using the same schema checks as the picker.
+    internal fun rememberVariant(state: InputSetupState) {
+        val variant = state.selection?.variant ?: return
+        val preference = AppPrefs.defaultInstance().general.pinyinVariant
+        if (preference.getValue() != variant.name) preference.setValue(variant.name)
+    }
+
+    internal fun restoredVariant(state: InputSetupEngineState, saved: String): Pair<String, Boolean>? {
+        val variant = ChineseVariant.entries.firstOrNull { it.name == saved } ?: return null
+        val option = variantOption(state) ?: return null
+        return option to (variant == ChineseVariant.SIMPLIFIED)
     }
 
     private fun variantOption(state: InputSetupEngineState): String? {
