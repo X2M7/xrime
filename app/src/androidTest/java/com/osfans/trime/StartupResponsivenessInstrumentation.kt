@@ -400,7 +400,9 @@ class StartupResponsivenessInstrumentation : Instrumentation() {
                     }
                     try {
                         phase("Inject missing theme")
-                        check(ThemeManager.selectTheme("__missing_anr_test__") == "trime")
+                        val active = ThemeManager.activeTheme
+                        check(ThemeManager.selectTheme("__missing_anr_test__") == selected)
+                        check(ThemeManager.activeTheme === active) { "Missing theme replaced the active theme" }
                     } finally {
                         ThemeManager.selectTheme(selected)
                         phase("Missing theme restored")

@@ -1,4 +1,5 @@
 #include "sound_open_c.h"
+#include <dirent.h>
 #include <jni.h>
 
 /* Return UTF-8 bytes in the encoding used by Android JNI for Java paths. */
@@ -33,4 +34,52 @@ done:
 JNIEXPORT void JNICALL Java_com_osfans_trime_data_soundeffect_SoundFileAccess_closeNative(JNIEnv* env, jclass clazz, jint fd) {
     (void)env; (void)clazz;
     if (fd >= 0) close(fd);
+}
+
+/* Directory names are filesystem bytes, not JNI modified UTF-8. Pass only
+ * descriptor candidates to Kotlin, which decodes each one independently. */
+JNIEXPORT jboolean JNICALL Java_com_osfans_trime_data_soundeffect_SoundFileAccess_listNative(
+    JNIEnv* env, jclass clazz, jstring root, jobject names) {
+    (void)clazz;
+    jclass list = (*env)->GetObjectClass(env, names);
+    if (!list) return JNI_FALSE;
+    jmethodID add = (*env)->GetMethodID(env, list, "add", "(Ljava/lang/Object;)Z");
+    if (!add) return JNI_FALSE;
+
+    const char* path = NULL;
+    if (!safe_string(env, root, &path)) {
+        if (path) (*env)->ReleaseStringUTFChars(env, root, path);
+        return JNI_FALSE;
+    }
+    int fd = sound_default_root(NULL, path);
+    (*env)->ReleaseStringUTFChars(env, root, path);
+    if (fd < 0) return JNI_FALSE;
+    DIR* dir = fdopendir(fd);
+    if (!dir) {
+        close(fd);
+        return JNI_FALSE;
+    }
+
+    jboolean success = JNI_FALSE;
+    static const char suffix[] = "sound.yaml";
+    const size_t suffix_len = sizeof(suffix) - 1;
+    for (;;) {
+        errno = 0;
+        const struct dirent* entry = readdir(dir);
+        if (!entry) {
+            success = errno == 0;
+            break;
+        }
+        const char* name = entry->d_name;
+        size_t len = strlen(name);
+        if (len < suffix_len || memcmp(name + len - suffix_len, suffix, suffix_len)) continue;
+        jbyteArray bytes = (*env)->NewByteArray(env, (jsize)len);
+        if (!bytes) break;
+        (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)len, (const jbyte*)name);
+        if (!(*env)->ExceptionCheck(env)) (*env)->CallBooleanMethod(env, names, add, bytes);
+        (*env)->DeleteLocalRef(env, bytes);
+        if ((*env)->ExceptionCheck(env)) break;
+    }
+    closedir(dir);
+    return success;
 }

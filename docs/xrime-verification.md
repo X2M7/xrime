@@ -34,4 +34,16 @@
 
 ARM64 未签名发布包构建通过，大小 9790972 字节，SHA-256 `f16b1a21002345f85137903c11cb43b23a88582fb19e1a4d39a03cbf35cb3904`；ZIP 完整性、16 KB ZIP 对齐和两个 ARM64 原生库 16 KB 加载段对齐通过。包位于 `D:\xrime-tools\release-audit\current-arm64-v70\xrime-release-unsigned.apk`；尚未在 ARM 真机运行，也未进行正式签名。
 
-完整 lint 仍有三条 AGP 9.4.1 可升级至 9.5.0 的提示，项目将其作为错误；官方 Lifecycle 检查在 9.5 下与 API21 兼容版本冲突，因此回退并保留检查，详细见构建兼容说明。音效目录扫描在启用 CheckJNI 的 Android 5 与 Android 15 隔离测试中遇到特定非法或补充平面文件名字节可导致 Java 目录枚举进程退出；生产扫描仍使用同类枚举，该风险尚未修复。安全子任务被自动审查中止，实验原型未合入，不得将该项标记为已解决。
+完整 lint 仍有三条 AGP 9.4.1 可升级至 9.5.0 的提示，项目将其作为错误；官方 Lifecycle 检查在 9.5 下与 API21 兼容版本冲突，因此回退并保留检查，详细见构建兼容说明。音效目录扫描在启用 CheckJNI 的 Android 5 与 Android 15 隔离测试中遇到特定非法或补充平面文件名字节可导致 Java 目录枚举进程退出；当时的生产版本仍使用同类枚举，未包含下述修复。
+
+## 2026-12-14 0.1.0-alpha.2 回归验证
+
+本次修改基于 `7c201025`。以下回归测试覆盖本轮代码改动，`v0.1.0-alpha.1` 不含这些修复。
+
+- Linux 上的 `:app:testDebugUnitTest` 共 1,047 项，全部通过。新增用例覆盖九键和编辑器快捷键的大写写法、文件名编码和音效库不可用时的处理。
+- 音效配置扫描从目录读取原始文件名字节，逐个解码，再复用音频文件的受限打开逻辑。主机端开启 `-Xcheck:jni` 后连续扫描 200 次，每次枚举 603 个候选文件名。非法字节与合法的替换字符能区分，测试前后的文件描述符数量一致。
+- Android 5 和 Android 15 的 x86_64 模拟器均启用 CheckJNI。`SoundFileAccessInstrumentation` 验证含中文和表情符号的文件名、无效配置、符号链接、管道文件和描述符关闭。两台模拟器均通过 WAV 加载、播放请求、缺失文件和资源释放测试。测试未检查实际出声效果。
+- Android 5 首次运行播放测试时，模拟器未挂载存储卡，测试无法创建 WAV 文件。补充回归用例后，同一调试包在存储卡移除时返回空音效列表，挂载后重新通过音效扫描和播放请求检查。
+- Android 15 上的 `StartupResponsivenessInstrumentation` 通过首次部署、主题重载、无效主题保留当前选择、横竖屏九键换色及「…」面板标签对比度检查。`ClipboardImageCaptureInstrumentation` 验证了异常敏感标记不会触发图片读取，授权可用时能复制图片，撤销后拒绝读取。
+- OpenCC 生成脚本禁写 Python 字节码后，38 个输出文件的 SHA-256 均与改动前一致。再次运行时 `:app:generateOpenCCRegionalPhrases` 和 `:app:installOpenCCData` 都显示 `UP-TO-DATE`。
+- 本轮调试包只覆盖 x86_64。音效原生库另在 API 21 目标下通过 arm64-v8a 编译，未在 ARM 真机运行。全仓 `spotlessKotlinCheck` 仍报告原有格式问题，逐行比对未发现本轮改动新增的格式差异。

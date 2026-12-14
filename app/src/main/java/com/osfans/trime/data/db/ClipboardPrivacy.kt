@@ -25,10 +25,12 @@ internal object SensitiveClipboardCompat {
 
     @RequiresApi(Build.VERSION_CODES.N)
     private fun isSensitiveAtLeastN(description: ClipDescription): Boolean = isSensitive(Build.VERSION.SDK_INT) { key ->
-        description.extras?.getBoolean(key)
+        // A missing marker is ordinary. For a present marker, getBoolean also uses its
+        // default for a null or wrong-typed value, so only an explicit false permits capture.
+        description.extras?.let { it.containsKey(key) && it.getBoolean(key, true) }
     }
 
-    /** Mark app-created content so Android and Trime both treat it as non-historical. */
+    /** Mark app-created clips as sensitive for Android and xrime. */
     fun markSensitive(clipData: ClipData): ClipData {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) markSensitiveAtLeastN(clipData)
         return clipData

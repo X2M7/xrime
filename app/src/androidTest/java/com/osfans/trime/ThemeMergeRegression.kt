@@ -13,11 +13,16 @@ import android.widget.TextView
 import com.osfans.trime.core.T9Action
 import com.osfans.trime.core.T9StateProto
 import com.osfans.trime.data.theme.ColorManager
+import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.composition.T9DisambiguationView
+import com.osfans.trime.ime.switches.SwitchOptionEntry
+import com.osfans.trime.ime.switches.SwitchOptionEntryUi
 
 /** Actual Android view regression, called on the main thread by the startup probe. */
 object ThemeMergeRegression {
     fun verify(context: Context, state: T9StateProto) {
+        verifyKeyboardLabels(context)
         val scope = checkNotNull(ColorManager.currentScope())
         val original = ColorManager.activeColorScheme
         val selection = com.osfans.trime.data.theme.ThemeManager.prefs.normalModeColor.getValue()
@@ -78,6 +83,32 @@ object ThemeMergeRegression {
             ColorManager.setColorSchemeForTesting(original)
             com.osfans.trime.data.theme.ThemeManager.prefs.normalModeColor.setValue(selection)
         }
+    }
+
+    private fun verifyKeyboardLabels(context: Context) {
+        val scope = ThemeScope(Theme("keyboard-labels"))
+        // Google+ inherits the same red for key text and the keyboard background.
+        val scheme = mapOf("back_color" to "#ffffff", "border_color" to "#dd4b39", "candidate_text_color" to "#dd4b39")
+        scope.updateScheme(scheme)
+        val row = SwitchOptionEntryUi(context, scope)
+        row.setEntry(SwitchOptionEntry.Static("A", 0, SwitchOptionEntry.Static.Type.Keyboard))
+        check(row.label.currentTextColor == Color.BLACK)
+        check(row.textIcon.currentTextColor == Color.rgb(0xdd, 0x4b, 0x39))
+
+        // The search bar paints keyboard_back_color even when the keyboard uses another drawable.
+        val dark = scheme + mapOf("key_text_color" to "#111111", "keyboard_back_color" to "#000000")
+        scope.updateScheme(dark)
+        row.refreshColors()
+        check(row.label.currentTextColor == Color.WHITE)
+        for (background in listOf("#ffffff", "paper.png", "#80000000")) {
+            scope.updateScheme(dark + ("keyboard_background" to background))
+            row.refreshColors()
+            check(row.label.currentTextColor == scope.colors.keyTextColor)
+            check(scope.colors.run { keyTextOn(keyboardBackColor) } == Color.WHITE)
+        }
+        scope.updateScheme(dark + ("key_text_color" to "#80111111"))
+        row.refreshColors()
+        check(row.label.currentTextColor == scope.colors.keyTextColor)
     }
 
     private fun layout(view: View) {

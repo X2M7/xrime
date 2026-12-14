@@ -187,11 +187,14 @@ class InputView(
     }
 
     private fun refreshClipboardSearchColors() {
-        searchControls.setBackgroundColor(scope.colors.keyboardBackColor)
-        searchQueryView.setTextColor(scope.colors.keyTextColor)
-        searchQueryView.setHintTextColor(scope.colors.keyTextColor)
-        searchResultsView.setTextColor(scope.colors.keyTextColor)
-        searchCancelView.setTextColor(scope.colors.keyTextColor)
+        val colors = scope.colors
+        val background = colors.keyboardBackColor
+        val text = colors.keyTextOn(background)
+        searchControls.setBackgroundColor(background)
+        searchQueryView.setTextColor(text)
+        searchQueryView.setHintTextColor(text)
+        searchResultsView.setTextColor(text)
+        searchCancelView.setTextColor(text)
     }
 
     private val leftPaddingSpace =

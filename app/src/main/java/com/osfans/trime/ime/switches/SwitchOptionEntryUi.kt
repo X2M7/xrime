@@ -74,7 +74,7 @@ class SwitchOptionEntryUi(
         textView {
             textSize = 12f
             gravity = gravityCenter
-            setTextColor(scope.colors.keyTextColor)
+            setTextColor(scope.colors.keyboardLabelColor)
         }
 
     override val root =
@@ -125,7 +125,7 @@ class SwitchOptionEntryUi(
                 ctx.dp(theme.style.keyBorder),
                 ctx.dp(theme.style.roundCorner),
             )
-        label.setTextColor(scope.colors.keyTextColor)
+        label.setTextColor(scope.colors.keyboardLabelColor)
     }
 
     fun setEntry(entry: SwitchOptionEntry) {

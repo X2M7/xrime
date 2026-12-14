@@ -8,6 +8,9 @@ package com.osfans.trime.data.theme
 
 import android.graphics.Color
 import androidx.annotation.ColorInt
+import androidx.core.graphics.ColorUtils
+
+private const val MIN_TEXT_CONTRAST = 4.5
 
 /**
  * Typed, read-only view over the resolved colors of the active color scheme.
@@ -76,6 +79,18 @@ class ThemeColors internal constructor(
     val shadowColor: Int get() = color(ColorKey.SHADOW_COLOR)
     val textBackColor: Int get() = color(ColorKey.TEXT_BACK_COLOR)
     val textColor: Int get() = color(ColorKey.TEXT_COLOR)
+
+    internal val keyboardLabelColor: Int get() = keyTextOn(keyboardBackground)
+
+    /** Labels outside key caps may sit on a different background than the keys. */
+    @ColorInt
+    internal fun keyTextOn(@ColorInt background: Int): Int {
+        val text = keyTextColor
+        // Images and missing backgrounds resolve to transparent. Their displayed color is unknown.
+        if (Color.alpha(background) != 255 || Color.alpha(text) != 255) return text
+        if (ColorUtils.calculateContrast(text, background) >= MIN_TEXT_CONTRAST) return text
+        return if (ColorUtils.calculateContrast(Color.BLACK, background) >= MIN_TEXT_CONTRAST) Color.BLACK else Color.WHITE
+    }
 
     @ColorInt
     private fun color(key: ColorKey): Int = when (val value = table[key]) {

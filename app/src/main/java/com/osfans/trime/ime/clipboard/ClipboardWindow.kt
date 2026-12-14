@@ -219,7 +219,7 @@ class ClipboardWindow private constructor(
 
     private val clipboardPage by lazy {
         ClipboardPageUi(context).apply {
-            emptyView.setTextColor(scope.colors.keyTextColor)
+            emptyView.setTextColor(scope.colors.keyboardLabelColor)
             recyclerView.apply {
                 layoutManager = verticalLayoutManager()
                 adapter = clipboardBeansAdapter
@@ -238,7 +238,7 @@ class ClipboardWindow private constructor(
 
     private val imagePage by lazy {
         ClipboardPageUi(context).apply {
-            emptyView.setTextColor(scope.colors.keyTextColor)
+            emptyView.setTextColor(scope.colors.keyboardLabelColor)
             emptyView.setText(R.string.clipboard_images_unavailable)
             recyclerView.layoutManager = verticalLayoutManager()
         }
@@ -496,10 +496,13 @@ class ClipboardWindow private constructor(
         clipboardLayout.titleUi.tabLayout.reconfigureTabs { tabUi, position ->
             configureTab(tabUi, position)
         }
-        clipboardPage.emptyView.setTextColor(scope.colors.keyTextColor)
+        clipboardPage.emptyView.setTextColor(scope.colors.keyboardLabelColor)
         clipboardBeansAdapter.refreshColors()
-        if (search == null) collectionBeansAdapter.refreshColors()
-        if (search == null) imagePage.emptyView.setTextColor(scope.colors.keyTextColor)
+        if (search == null) {
+            collectionBeansAdapter.refreshColors()
+            imagePage.emptyView.setTextColor(scope.colors.keyboardLabelColor)
+            imageAdapter?.refreshColors()
+        }
     }
 
     override fun onInputBoundary() {
