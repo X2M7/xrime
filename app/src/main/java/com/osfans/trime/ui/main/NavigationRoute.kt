@@ -80,8 +80,9 @@ sealed class NavigationRoute(
             fragment<GeneralSettingsFragment>(General.path) {
                 label = ctx.getString(R.string.general)
             }
+            // Keep the old path available to restored navigation stacks.
             fragment<KeyboardSettingsFragment>(VirtualKeyboard.path) {
-                label = ctx.getString(R.string.virtual_keyboard)
+                label = ctx.getString(R.string.quick_settings)
             }
             fragment<CandidatesSettingsFragment>(CandidatesWindow.path) {
                 label = ctx.getString(R.string.candidates_window)

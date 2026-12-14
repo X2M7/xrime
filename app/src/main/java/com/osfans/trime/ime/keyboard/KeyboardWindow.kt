@@ -146,7 +146,7 @@ class KeyboardWindow(di: DI) :
             val origin = auxiliaryReturn
             return T9LayoutPolicy.usesCompositionPanel(
                 currentKeyboard.isT9Layout,
-                currentKeyboardId == evalKeyboard("symbols") || currentKeyboardId == evalKeyboard("number"),
+                isSymbolKeyboard(currentKeyboardId) || isNumberKeyboard(currentKeyboardId),
                 restrictedEditor,
                 origin?.let { selectKeyboardConfig(it.keyboardId)?.t9Layout } == true,
                 origin?.schemaId == rime.run { statusCached.schemaId },
@@ -169,7 +169,7 @@ class KeyboardWindow(di: DI) :
         val modelHeight = if (currentKeyboard.isT9Layout) {
             T9LayoutPolicy.modelHeight(currentKeyboard.requestedKeyboardHeight, maximum, context.dp(192))
         } else if (currentKeyboard.pairedHeightPx > 0) {
-            pairedNumberHeight(currentKeyboardId, maximum)
+            pairedT9Height(currentKeyboardId, maximum)
         } else {
             currentKeyboard.requestedKeyboardHeight
         }
@@ -268,9 +268,12 @@ class KeyboardWindow(di: DI) :
         theme.presetKeyboards["default"]?.takeIf { it.importPreset.isEmpty() }
     }
 
-    private fun pairedNumberHeight(target: String, budget: Int = t9HeightBudgetPx): Int {
-        if (restrictedEditor || target != evalKeyboard("number")) return 0
+    private fun pairedT9Height(target: String, budget: Int = t9HeightBudgetPx): Int {
+        if (restrictedEditor) return 0
         val origin = auxiliaryReturn ?: return 0
+        if (!isNumberKeyboard(target) &&
+            (!isSymbolKeyboard(target) || !T9SymbolPage.supports(selectKeyboardConfig(origin.keyboardId) ?: return 0))
+        ) return 0
         if (origin.schemaId != rime.run { statusCached.schemaId }) return 0
         val source = cachedKeyboards[origin.keyboardId]?.first ?: run {
             val sourceConfig = selectKeyboardConfig(origin.keyboardId) ?: return 0
@@ -281,28 +284,38 @@ class KeyboardWindow(di: DI) :
         return T9LayoutPolicy.modelHeight(source.requestedKeyboardHeight, budget, context.dp(192))
     }
 
-    private fun attachKeyboard(target: String, updateMode: Boolean = true) {
+    private fun attachKeyboard(target: String, updateMode: Boolean = true, symbols: T9SymbolPage? = null) {
         val layoutChanged = currentKeyboardId != target
         currentKeyboardId = target
         if (!restrictedEditor && !isAuxiliaryKeyboard(target)) lastKeyboardId = target
 
-        val pairedHeight = pairedNumberHeight(target)
+        val pairedHeight = pairedT9Height(target)
         val originalConfig = selectKeyboardConfig(target)
         val originConfig = auxiliaryReturn?.let { selectKeyboardConfig(it.keyboardId) }
-        val config = if (pairedHeight > 0 && originalConfig != null && originConfig != null) {
-            pairNumberStyle(originalConfig, originConfig, theme.style.keyWidth)
-        } else {
-            originalConfig
+        val page = if (pairedHeight > 0 && isSymbolKeyboard(target)) symbols ?: T9SymbolPage() else null
+        val config = when {
+            pairedHeight == 0 || originalConfig == null || originConfig == null -> originalConfig
+            page != null -> page.layout(originConfig, originalConfig)
+            else -> pairNumberStyle(originalConfig, originConfig, theme.style.keyWidth)
         }
-        if (activeKeyboard?.pairedHeightPx != pairedHeight) cachedKeyboards.remove(target)
+        if (activeKeyboard?.pairedHeightPx != pairedHeight || activeKeyboard?.t9SymbolPage != page) cachedKeyboards.remove(target)
         activeKeyboard?.takeIf { it.isT9Layout }?.let { cached ->
             val expected = T9LayoutPolicy.modelHeight(cached.requestedKeyboardHeight, t9HeightBudgetPx, context.dp(192))
             if (cached.keyboardHeight != expected) cachedKeyboards.remove(target)
         }
-        val keyboard = activeKeyboard ?: Keyboard(context, theme, computeAllowedWidth(), config, t9HeightBudgetPx, pairedHeight)
+        val keyboard = activeKeyboard ?: Keyboard(context, theme, computeAllowedWidth(), config, t9HeightBudgetPx, pairedHeight, page)
         val view = currentKeyboardView ?: KeyboardView(context, theme, keyboard, popup, service, keyboardActionListener, enterKeyDisplay)
 
         if (activeKeyboard == null) {
+            if (page != null) {
+                view.onSymbolNavigation = { next ->
+                    if (next != page && currentKeyboard === keyboard && service.allowInputAction()) {
+                        // Page navigation is local to this panel. Never toggle Rime or flush a syllable.
+                        detachCurrentView()
+                        attachKeyboard(target, updateMode = false, symbols = next)
+                    }
+                }
+            }
             cachedKeyboards[target] = keyboard to view
             recordKeyboardCache()
             keyboard.lastAsciiMode = keyboard.asciiMode
@@ -325,7 +338,7 @@ class KeyboardWindow(di: DI) :
                 else -> it.lastAsciiMode
             }
             if (updateMode) {
-                val effect = if (target == evalKeyboard("symbols")) {
+                val effect = if (isSymbolKeyboard(target)) {
                     KeyboardModeEffect.PRESERVE_COMPOSITION
                 } else {
                     KeyboardModeEffect.COMMIT_ON_CHANGE
@@ -432,7 +445,11 @@ class KeyboardWindow(di: DI) :
         }
     }
 
-    private fun isAuxiliaryKeyboard(id: String): Boolean = id == evalKeyboard("number") || id == evalKeyboard("symbols") ||
+    private fun isSymbolKeyboard(id: String) = id == evalKeyboard("symbols") || id == theme.fallbackKeyboards["symbols"]
+
+    private fun isNumberKeyboard(id: String) = id == evalKeyboard("number") || id == theme.fallbackKeyboards["number"]
+
+    private fun isAuxiliaryKeyboard(id: String): Boolean = isNumberKeyboard(id) || isSymbolKeyboard(id) ||
         (id == "xrime_text_editor" && theme.presetKeyboards.containsKey("xrime_text_editor"))
 
     private fun plannedAsciiMode(): Boolean = service.keyboardLanguage.plannedAscii(
@@ -581,7 +598,7 @@ class KeyboardWindow(di: DI) :
             cachedKeyboards.remove(id)
         }
         recordKeyboardCache()
-        attachKeyboard(id, updateMode = false)
+        attachKeyboard(id, updateMode = false, symbols = currentKeyboard.t9SymbolPage)
     }
 
     /** Reports existing layout/key counts only when the cache changes. */

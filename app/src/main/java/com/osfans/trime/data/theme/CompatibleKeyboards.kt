@@ -30,29 +30,31 @@ internal fun Theme.withCompatibleKeyboards(builtin: Theme): Theme {
     while (presetKeys.keys.any { it.startsWith(prefix) } || presetKeyboards.keys.any { it.startsWith(prefix) }) prefix += "_"
     val ids = layouts.associateWith { prefix + it }
     val actions = mutableMapOf<String, PresetKey>()
+    fun remap(key: TextKeyboard.TextKey) =
+        key.mapActionTokens { token ->
+            if (token !is KeyActionToken.Plain || token.token.isEmpty()) {
+                token
+            } else {
+                val id = prefix + "key_" + token.token
+                val literalSymbol = token.token.length == 1 && !token.token[0].isLetterOrDigit() && RimeKeyMapping.charToCode(token.token) == null
+                val preset = builtin.presetKeys[token.token] ?: if (literalSymbol || token.token.any { it.code > 127 } || '{' in token.token) {
+                    PresetKey(text = token.token, label = token.token)
+                } else {
+                    PresetKey(send = token.token)
+                }
+                actions[id] = preset.copy(select = ids[preset.select] ?: preset.select)
+                KeyActionToken.Plain(id)
+            }
+        }
+
     val keyboards = layouts.associate { name ->
         val keyboard = checkNotNull(resolveKeyboardConfig(name, builtin.presetKeyboards))
         ids.getValue(name) to keyboard.copy(
             asciiKeyboard = ids.getValue("letter"),
             landscapeKeyboard = "",
             importPreset = "",
-            keys = keyboard.keys.map { key ->
-                key.mapActionTokens { token ->
-                    if (token !is KeyActionToken.Plain || token.token.isEmpty()) {
-                        token
-                    } else {
-                        val id = prefix + "key_" + token.token
-                        val literalSymbol = token.token.length == 1 && !token.token[0].isLetterOrDigit() && RimeKeyMapping.charToCode(token.token) == null
-                        val preset = builtin.presetKeys[token.token] ?: if (literalSymbol || token.token.any { it.code > 127 } || '{' in token.token) {
-                            PresetKey(text = token.token, label = token.token)
-                        } else {
-                            PresetKey(send = token.token)
-                        }
-                        actions[id] = preset.copy(select = ids[preset.select] ?: preset.select)
-                        KeyActionToken.Plain(id)
-                    }
-                }
-            },
+            keys = keyboard.keys.map(::remap),
+            t9NumberKeys = keyboard.t9NumberKeys.map(::remap),
         )
     }
     return copy(presetKeys = presetKeys + actions, presetKeyboards = presetKeyboards + keyboards, fallbackKeyboards = ids)

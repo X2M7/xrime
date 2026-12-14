@@ -59,13 +59,16 @@ class ColorPickerColdStartInstrumentation : Instrumentation() {
             fun routeIntent() = Intent(targetContext, MainActivity::class.java).setAction(Intent.ACTION_RUN)
                 .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, NavigationRoute.Theme)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val monitor = addMonitor(MainActivity::class.java.name, null, false)
-            try {
-                targetContext.startActivity(routeIntent())
-                activity = checkNotNull(waitForMonitorWithTimeout(monitor, 30_000)) { "MainActivity did not start" }
-            } finally {
-                removeMonitor(monitor)
+            fun openThemeSettings() {
+                val monitor = addMonitor(MainActivity::class.java.name, null, false)
+                try {
+                    targetContext.startActivity(routeIntent())
+                    activity = checkNotNull(waitForMonitorWithTimeout(monitor, 30_000)) { "MainActivity did not start" }
+                } finally {
+                    removeMonitor(monitor)
+                }
             }
+            openThemeSettings()
             val title = targetContext.getString(R.string.normal_mode_color)
             fun findText(text: String): AccessibilityNodeInfo? = uiAutomation.rootInActiveWindow?.let { root ->
                 nodes(root).firstOrNull { it.text?.toString()?.equals(text, ignoreCase = true) == true && it.isEnabled }
@@ -75,27 +78,26 @@ class ColorPickerColdStartInstrumentation : Instrumentation() {
                 while (!node.isClickable && node.parent != null) node = checkNotNull(node.parent)
                 check(node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Could not click $text" }
             }
+            val notificationTitle = targetContext.getString(R.string.notification_permission_title)
             waitUntil("settings page or setup wizard") {
-                findText(title) != null || findText(targetContext.getString(R.string.setup__skip)) != null
+                findText(title) != null || findText(notificationTitle) != null ||
+                    findText(targetContext.getString(R.string.setup__skip)) != null
             }
             if (findText(targetContext.getString(R.string.setup__skip)) != null) {
                 clickText(targetContext.getString(R.string.setup__skip))
                 val confirm = targetContext.getString(R.string.setup__skip_hint_yes)
                 waitUntil("setup skip confirmation") { findText(confirm) != null }
                 clickText(confirm)
-                val quickSettings = targetContext.getString(R.string.quick_settings)
-                val notificationTitle = targetContext.getString(R.string.notification_permission_title)
-                waitUntil("main screen or notification prompt after skipping setup") {
-                    findText(quickSettings) != null || findText(notificationTitle) != null
+                waitUntil("wizard closed after skipping setup") {
+                    findText(confirm) == null && findText(targetContext.getString(R.string.setup__skip)) == null
                 }
-                if (findText(notificationTitle) != null) {
-                    clickText(targetContext.getString(android.R.string.cancel))
-                    waitUntil("main screen after notification prompt") { findText(quickSettings) != null }
-                }
-                targetContext.startActivity(routeIntent())
+                openThemeSettings()
             }
             fun findPreference() = findText(title)
-            waitUntil("theme settings preference") { findPreference() != null }
+            waitUntil("theme settings preference") {
+                if (findText(notificationTitle) != null) clickText(targetContext.getString(android.R.string.cancel))
+                findPreference() != null
+            }
             check(main { themeField.get(null) == null }) { "Theme initialized before the settings preference was clicked" }
             fun clickPreference() {
                 clickText(title)

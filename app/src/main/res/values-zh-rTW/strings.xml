@@ -209,7 +209,7 @@
     <string name="forget_this_word">忘記該詞</string>
     <string name="synchronization">同步</string>
     <string name="periodic_background_sync_interval">後台同步時間間隔（以分鐘為單位）</string>
-    <string name="candidates_window">候选視窗</string>
+    <string name="candidates_window">候選設定</string>
     <string name="show_candidates_window">顯示候選詞視窗</string>
     <string name="general">常規</string>
     <string name="composing_text">預編輯碼</string>
@@ -250,7 +250,7 @@
     <string name="vertical_reverse">縱向倒序</string>
     <string name="ascii_switch_tips">切換中英文模式時顯示提示</string>
     <string name="key_double_tap_timeout">按鍵連擊逾時</string>
-    <string name="key_slide_step_size">按鍵滑動步長</string>
+    <string name="key_slide_step_size">空白鍵移動游標與滑動刪除的步長</string>
     <string name="horizontal_candidate_style">橫向候選詞樣式</string>
     <string name="horizontal_candidate_never_fill">從不填充寬度</string>
     <string name="horizontal_candidate_auto_fill">按需填充寬度</string>
@@ -290,7 +290,7 @@
     <string name="word_segment">分词</string>
     <string name="star_success">收藏成功</string>
     <string name="ignore_system_gesture_insets">忽略系統手勢插邊</string>
-    <string name="t9_key_height">九鍵按鍵高度（最低 48 dp）</string>
+    <string name="t9_key_height">九鍵按鍵高度（使用主題尺寸時生效，最低 48 dp）</string>
     <string name="t9_one_hand">九鍵單手配置</string>
     <string name="t9_one_hand_off">全寬</string>
     <string name="t9_one_hand_left">左手</string>

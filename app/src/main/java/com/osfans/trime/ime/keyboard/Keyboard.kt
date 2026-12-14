@@ -27,6 +27,7 @@ class Keyboard(
     selfConfig: TextKeyboard? = null,
     heightBudgetPx: Int = 0,
     val pairedHeightPx: Int = 0,
+    val t9SymbolPage: T9SymbolPage? = null,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -85,6 +86,8 @@ class Keyboard(
     /** Keyboard default ascii mode  */
     val asciiMode = selfConfig?.asciiMode == 1
     val isT9Layout = selfConfig?.t9Layout == true
+    val isT9Number = pairedHeightPx > 0 && !selfConfig?.t9NumberKeys.isNullOrEmpty()
+    val isT9AuxiliaryGrid = isT9Number || t9SymbolPage != null
     val hasT9Sidebar = isT9Layout && selfConfig?.t9Sidebar == true
     val resetAsciiMode = selfConfig?.resetAsciiMode ?: true
     var lastAsciiMode: Boolean = asciiMode
@@ -152,7 +155,7 @@ class Keyboard(
 
             val maxColumns = if (selfConfig.columns == -1) Int.MAX_VALUE else selfConfig.columns
 
-            val isSplit = !isT9Layout && context.isLandscapeMode() && landscapePercent > 0
+            val isSplit = !isT9Layout && !isT9AuxiliaryGrid && context.isLandscapeMode() && landscapePercent > 0
             val splitRatio = if (isSplit) landscapePercent / 100f else 0f
 
             val oneWeightWidthPx =

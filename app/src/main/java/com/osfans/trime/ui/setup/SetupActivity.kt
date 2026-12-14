@@ -45,13 +45,11 @@ import com.osfans.trime.data.prefs.InputSetupSelection
 import com.osfans.trime.data.prefs.InputSetupState
 import com.osfans.trime.databinding.ActivitySetupBinding
 import com.osfans.trime.ui.common.dialog.PublicAlertDialogs
-import com.osfans.trime.ui.main.MainActivity
-import com.osfans.trime.ui.main.NavigationRoute
-import com.osfans.trime.ui.setup.SetupPage.Companion.isLastPage
+import com.osfans.trime.ui.main.settings.userdict.pickAndImportDictionary
 import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
-import com.osfans.trime.util.startActivity
+import com.osfans.trime.util.importErrorDialog
 import com.osfans.trime.util.toast
 import io.github.whiredplanck.storageaccess.StorageAccess
 import kotlinx.coroutines.CancellationException
@@ -106,10 +104,11 @@ class SetupActivity : FragmentActivity() {
         private set
     var inputStatus: String? = null
         private set
-    private enum class InputTask { READING, APPLYING }
+    private enum class InputTask { READING, APPLYING, IMPORTING }
     private var inputTask: InputTask? = null
     val changingInput get() = inputTask != null
-    val canEditInput get() = !changingStorageMode && inputTask != InputTask.APPLYING
+    val canEditInput get() = !changingStorageMode && (!changingInput || inputTask == InputTask.READING)
+    private val keyboardReady get() = SetupPage.entries.all { it == SetupPage.Try || isPageDone(it) }
     val currentSetupPage get() = SetupPage.entries[viewPager.currentItem]
 
     fun isPageDone(page: SetupPage) = page in completedPages
@@ -188,8 +187,12 @@ class SetupActivity : FragmentActivity() {
                 keepCurrentInput = true
                 state.selection?.let { inputChoice = it }
                 SetupProgress.confirmInput(true)
+                completedPages = completedPages + SetupPage.Input
                 AppPrefs.defaultInstance().profile.freshInputSetupPending.setValue(false)
                 inputStatus = getString(R.string.setup__input_applied, state.schemaName.ifEmpty { state.schemaId })
+                if (keyboardReady && currentSetupPage == SetupPage.Input && !isFinishing) {
+                    viewPager.currentItem = SetupPage.Try.ordinal
+                }
             } catch (e: TimeoutCancellationException) {
                 inputStatus = getString(R.string.setup__input_failed)
             } catch (e: CancellationException) {
@@ -254,26 +257,24 @@ class SetupActivity : FragmentActivity() {
         refreshCurrentFragment()
     }
 
-    fun deferTrial() {
-        if (!isPageDone(SetupPage.Input)) return
-        SetupProgress.defer()
-        storageRevision++
-        refreshCurrentFragment()
-    }
-
-    fun openAdvancedSettings() = openSettings(NavigationRoute.SchemaList)
-
-    fun openDictionaryImport() = openSettings(NavigationRoute.UserDict)
-
-    private fun openSettings(route: NavigationRoute) {
-        if (changingInput || changingStorageMode) return
-        // The settings host may change or import a schema. Reload it on return,
-        // preserving any explicit choice the user has not yet applied.
-        inputLoaded = false
-        startActivity(
-            Intent(this, SetupAdvancedSettingsActivity::class.java).setAction(Intent.ACTION_RUN)
-                .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, route),
-        )
+    fun openDictionaryImport() {
+        if (changingInput || changingStorageMode || inputState == null) return
+        inputTask = InputTask.IMPORTING
+        inputJob = lifecycleScope.launch {
+            renderStatus()
+            try {
+                val count = storageAccess.pickAndImportDictionary(this@SetupActivity, rimeSession()) ?: return@launch
+                toast(resources.getQuantityString(R.plurals.import_n_entries, count, count))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                importErrorDialog(e)
+            } finally {
+                inputTask = null
+                inputJob = null
+                renderStatus()
+            }
+        }
     }
 
     fun pickDataPath() {
@@ -393,7 +394,7 @@ class SetupActivity : FragmentActivity() {
 
     private fun completeSetup(deferred: Boolean = false) {
         if (deferred) SetupProgress.defer()
-        startActivity<MainActivity>()
+        // Return to the caller, or the launcher when setup was the only activity.
         finish()
     }
 
@@ -452,11 +453,11 @@ class SetupActivity : FragmentActivity() {
         nextButton =
             binding.nextButton.apply {
                 setOnClickListener {
-                    if (!isPageDone(currentSetupPage)) return@setOnClickListener
-                    if (viewPager.currentItem != SetupPage.entries.size - 1) {
-                        viewPager.currentItem += 1
-                    } else {
-                        completeSetup()
+                    if (!isEnabled) return@setOnClickListener
+                    when {
+                        currentSetupPage == SetupPage.Input && !isPageDone(SetupPage.Input) -> applyInputChoice()
+                        currentSetupPage == SetupPage.Try -> completeSetup()
+                        else -> viewPager.currentItem += 1
                     }
                 }
             }
@@ -495,19 +496,30 @@ class SetupActivity : FragmentActivity() {
     }
 
     fun updateButtons() {
-        val allDone = completedPages.size == SetupPage.entries.size
-        val modeSetupDone = !changingStorageMode && isPageDone(SetupPage.Mode)
-        val isFirstPage = viewPager.currentItem == 0
-        val isLastPage = viewPager.currentItem.isLastPage()
+        val page = currentSetupPage
+        val available = !changingStorageMode && !changingInput
+        val modeDone = isPageDone(SetupPage.Mode)
 
-        // System steps and actual schema activation precede typing. Back remains available.
+        // System steps and activation are required. The trial is always optional.
         viewPager.isUserInputEnabled = false
-
-        prevButton.isGone = isFirstPage
-        skipButton.isGone = !modeSetupDone || allDone
-        nextButton.text = getString(if (isLastPage) R.string.done else R.string.setup__next)
-        nextButton.isGone = isLastPage && !allDone
-        nextButton.isEnabled = modeSetupDone && isPageDone(currentSetupPage) && !changingInput
+        prevButton.isGone = page == SetupPage.Mode
+        prevButton.isEnabled = canEditInput
+        skipButton.isGone = !modeDone || keyboardReady
+        skipButton.isEnabled = canEditInput
+        nextButton.text = getString(
+            when {
+                page == SetupPage.Try -> R.string.done
+                page != SetupPage.Input || isPageDone(page) -> R.string.setup__next
+                keepCurrentInput && inputState?.selection == null -> R.string.setup_use_existing
+                else -> R.string.setup__apply_input
+            },
+        )
+        nextButton.isEnabled = available && modeDone &&
+            when (page) {
+                SetupPage.Input -> isPageDone(SetupPage.Enable) && isPageDone(SetupPage.Select)
+                SetupPage.Try -> keyboardReady
+                else -> isPageDone(page)
+            }
     }
 
     override fun onStart() {
@@ -541,7 +553,7 @@ class SetupActivity : FragmentActivity() {
     }
 
     override fun onPause() {
-        if (completedPages.size != SetupPage.entries.size) {
+        if (!isFinishing && !keyboardReady) {
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_trime_status)

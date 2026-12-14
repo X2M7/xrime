@@ -68,7 +68,7 @@ class LegacyKeyboardGeometryInstrumentation : Instrumentation() {
                         val t9 = config("luna_pinyin_t9")
                         val numeric = config("number")
                         val paired = pairNumberStyle(numeric, t9, theme.style.keyWidth)
-                        check(paired.keys.map { it.click to it.width } == numeric.keys.map { it.click to it.width })
+                        check(paired.keys.map { it.width } == t9.keys.map { it.width })
                         // Exercise the physical-orientation path even when the optional
                         // landscape layout is disabled, as in upstream issue #1515.
                         val prefs = AppPrefs.defaultInstance().keyboard
@@ -101,7 +101,9 @@ class LegacyKeyboardGeometryInstrumentation : Instrumentation() {
                             val number = Keyboard(context, theme, width, paired, pairedHeightPx = native.keyboardHeight)
                             valid(native, width)
                             valid(number, width)
-                            check(native.isT9Layout && !number.isT9Layout)
+                            check(native.isT9Layout && !number.isT9Layout && number.isT9Number)
+                            val sharedKeys = geometry(number).filterIndexed { index, _ -> index !in listOf(0, 5, 10) }
+                            check(sharedKeys.map { it.take(4) } == geometry(native).map { it.take(4) })
                             check(native.keyboardHeight == number.keyboardHeight)
                             check(native.horizontalGap == number.horizontalGap && native.verticalGap == number.verticalGap)
                             check(native.roundCorner == number.roundCorner && native.keyBorder == number.keyBorder)

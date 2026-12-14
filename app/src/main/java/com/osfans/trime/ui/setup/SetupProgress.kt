@@ -37,7 +37,6 @@ internal object SetupProgress {
         started,
         AppPrefs.defaultInstance().profile.freshInputSetupPending.getValue(),
         inputConfirmed,
-        trialCompleted,
         deferred,
     )
 }

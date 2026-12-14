@@ -543,10 +543,15 @@ class InputView(
         val left = safe.left + if (compositionPanel) dp(sizes.left) else sidePadding
         val right = safe.right + if (compositionPanel) dp(sizes.right) else sidePadding
         val embedded = active && keyboardWindow.currentKeyboard.hasT9Sidebar
-        val choiceWidth = if (embedded) keyboardWindow.currentKeyboard.keys.firstOrNull()?.x ?: 0 else dp(sizes.choices)
+        val auxiliaryGrid = keyboardAttached && keyboardWindow.currentKeyboard.isT9AuxiliaryGrid
+        val choiceWidth = when {
+            embedded -> keyboardWindow.currentKeyboard.keys.firstOrNull()?.x ?: 0
+            auxiliaryGrid -> 0
+            else -> dp(sizes.choices)
+        }
         val compactSidebar = !embedded && compositionPanel && resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
             availableHeight / density <= 480 && choiceWidth > 0
-        t9.setKeyboardLayout(active, choiceWidth > 0, compactSidebar, compositionPanel, embedded)
+        t9.setKeyboardLayout(active, choiceWidth > 0 || auxiliaryGrid, compactSidebar, compositionPanel, embedded)
         var panelMaximum = 0
         if (compositionPanel) {
             val editorFont = TextPaint().apply {
@@ -599,7 +604,7 @@ class InputView(
         windowManager.view.updateLayoutParams<LayoutParams> {
             startToStart = unset
             endToEnd = unset
-            startToEndOf(if (choicesOnRight || embedded) leftPaddingSpace else t9.sidebar)
+            startToEndOf(if (choicesOnRight || embedded || auxiliaryGrid) leftPaddingSpace else t9.sidebar)
             endToStartOf(if (choicesOnRight) t9.sidebar else rightPaddingSpace)
         }
         preedit.ui.root.setPadding(left, 0, right, 0)

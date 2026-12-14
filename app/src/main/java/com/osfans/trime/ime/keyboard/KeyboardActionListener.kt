@@ -19,6 +19,11 @@ interface KeyboardActionListener {
 
     fun onAction(action: KeyAction)
 
+    /** A space drag always moves the caret, even if the keyboard has Shift locked. */
+    fun onCursorSlide(arrow: Int, steps: Int) {
+        repeat(steps) { onKey(arrow, 0) }
+    }
+
     /** A repeat owns its queued work so releasing the key can cancel it. */
     fun onRepeat(action: KeyAction): Job? {
         onAction(action)

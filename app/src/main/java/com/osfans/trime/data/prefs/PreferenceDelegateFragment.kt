@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
 import com.osfans.trime.ui.common.PaddingPreferenceFragment
+import com.osfans.trime.util.addCategory
 import kotlinx.coroutines.launch
 
 abstract class PreferenceDelegateFragment(
@@ -33,6 +34,16 @@ abstract class PreferenceDelegateFragment(
 
     protected open fun createPreferenceUi(screen: PreferenceScreen) {
         preferenceProvider.createUi(screen)
+    }
+
+    protected fun PreferenceScreen.addSettingsSections(categoryFor: (String) -> Int) {
+        preferenceProvider.preferenceDelegatesUi.groupBy { categoryFor(it.key) }.forEach { (title, group) ->
+            addCategory(title) {
+                group.forEach { item ->
+                    addPreference(item.createUi(context).apply { isEnabled = item.isEnabled() })
+                }
+            }
+        }
     }
 
     @CallSuper

@@ -506,7 +506,9 @@ object SetupResponsivenessProbe {
                     repeat(10) { wizard.refreshCurrentFragment() }
                     val id = if (index % 2 == 0) R.id.next_button else R.id.prev_button
                     wizard.findViewById<Button>(id)?.let {
-                        if (it.isShown && it.isEnabled && it.text != wizard.getString(R.string.done)) {
+                        // The same footer control also applies the layout and finishes setup.
+                        val navigation = id == R.id.prev_button || it.text == wizard.getString(R.string.setup__next)
+                        if (it.isShown && it.isEnabled && navigation) {
                             it.performClick()
                             clicks++
                         }

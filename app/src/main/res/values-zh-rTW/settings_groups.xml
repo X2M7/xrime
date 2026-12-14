@@ -9,7 +9,10 @@
     <string name="settings_keyboard_font">鍵盤字型</string>
     <string name="settings_output_script">中文輸出</string>
     <string name="settings_input_summary">全拼、九鍵、簡繁選擇與字型</string>
-    <string name="settings_quick_summary">鍵盤高度、按鍵回饋與模糊音</string>
+    <string name="settings_quick_summary">鍵盤佈局、空白鍵滑動、按鍵回饋與模糊音</string>
+    <string name="settings_candidates_summary">候選字級、註解、排列與聯想</string>
+    <string name="settings_candidate_bar">候選列</string>
+    <string name="settings_candidate_popup">浮動視窗</string>
     <string name="settings_dictionaries_data">詞庫與資料</string>
     <string name="settings_dictionary_summary">匯入本機詞庫、編輯短語與管理備份</string>
     <string name="settings_profile_summary">儲存位置、設定匯入匯出與同步</string>

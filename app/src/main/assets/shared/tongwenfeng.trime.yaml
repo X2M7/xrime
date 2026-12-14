@@ -1181,6 +1181,27 @@ preset_keyboards:
       - {click: T9_space, width: 22, long_click: VOICE_ASSIST, key_back_color: bkg, key_text_color: tkg}
       - {click: Keyboard_number, width: 22, label: '123', key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
       - {click: T9_enter, width: 17, key_text_size: 25, key_back_color: benter, key_text_color: tenter}
+    t9_number_keys:
+      - {click: {commit: '-', label: '-'}, key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
+      - {click: '1', key_text_size: 21, key_back_color: bh1, key_text_color: th1}
+      - {click: '2', key_text_size: 21, key_back_color: bh1, key_text_color: th1}
+      - {click: '3', key_text_size: 21, key_back_color: bh1, key_text_color: th1}
+      - {click: T9_backspace, key_text_size: 25, key_back_color: bbs, key_text_color: tbs}
+      - {click: {commit: '@', label: '@'}, key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
+      - {click: '4', key_text_size: 21, key_back_color: bh2, key_text_color: th2}
+      - {click: '5', key_text_size: 21, key_back_color: bh2, key_text_color: th2}
+      - {click: '6', key_text_size: 21, key_back_color: bh2, key_text_color: th2}
+      - {click: {commit: '.', label: '.'}, key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
+      - {click: {commit: ':', label: ':'}, key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
+      - {click: '7', key_text_size: 21, key_back_color: bh3, key_text_color: th3}
+      - {click: '8', key_text_size: 21, key_back_color: bh3, key_text_color: th3}
+      - {click: '9', key_text_size: 21, key_back_color: bh3, key_text_color: th3}
+      - {click: {commit: ',', label: ','}, key_text_size: 21, key_back_color: bh3, key_text_color: th3}
+      - {click: Keyboard_symbols, label: '!@#', long_click: Menu, key_text_size: 19, key_back_color: bgn, key_text_color: tgn}
+      - {click: Keyboard_return, label: '中文', key_text_size: 18, key_back_color: bgn, key_text_color: tgn}
+      - {click: '0', key_text_size: 21, key_back_color: bkg, key_text_color: tkg}
+      - {click: T9_space, key_back_color: bkg, key_text_color: tkg}
+      - {click: T9_enter, key_text_size: 25, key_back_color: benter, key_text_color: tenter}
 
   number:
     author: "暖暖"

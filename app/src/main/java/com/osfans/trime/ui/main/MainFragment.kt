@@ -55,9 +55,22 @@ class MainFragment : PaddingPreferenceFragment() {
                 )
                 addDestinationPreference(
                     R.string.quick_settings,
-                    R.drawable.ic_baseline_tune_24,
+                    R.drawable.ic_baseline_keyboard_24,
                     NavigationRoute.QuickSettings,
                     R.string.settings_quick_summary,
+                )
+            }
+            addCategory(R.string.quick_settings_appearance) {
+                addDestinationPreference(
+                    R.string.candidates_window,
+                    R.drawable.ic_baseline_list_alt_24,
+                    NavigationRoute.CandidatesWindow,
+                    R.string.settings_candidates_summary,
+                )
+                addDestinationPreference(
+                    R.string.theme,
+                    R.drawable.ic_baseline_color_lens_24,
+                    NavigationRoute.Theme,
                 )
             }
             addCategory(R.string.settings_dictionaries_data) {
@@ -72,23 +85,6 @@ class MainFragment : PaddingPreferenceFragment() {
                     R.drawable.ic_baseline_snippet_folder_24,
                     NavigationRoute.Profile,
                     R.string.settings_profile_summary,
-                )
-            }
-            addCategory(R.string.quick_settings_appearance) {
-                addDestinationPreference(
-                    R.string.virtual_keyboard,
-                    R.drawable.ic_baseline_keyboard_24,
-                    NavigationRoute.VirtualKeyboard,
-                )
-                addDestinationPreference(
-                    R.string.candidates_window,
-                    R.drawable.ic_baseline_list_alt_24,
-                    NavigationRoute.CandidatesWindow,
-                )
-                addDestinationPreference(
-                    R.string.theme,
-                    R.drawable.ic_baseline_color_lens_24,
-                    NavigationRoute.Theme,
                 )
             }
             addCategory(R.string.settings_privacy_system) {

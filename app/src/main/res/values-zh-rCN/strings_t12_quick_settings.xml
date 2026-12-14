@@ -9,14 +9,11 @@
     <string name="quick_settings_variant">简繁选择</string>
     <string name="quick_settings_simplified">简体中文</string>
     <string name="quick_settings_traditional">繁体中文</string>
-    <string name="quick_settings_appearance">候选与键盘</string>
+    <string name="quick_settings_appearance">候选与样式</string>
     <string name="quick_settings_candidate_size">候选字号</string>
     <string name="quick_settings_keyboard_height">键盘高度</string>
     <string name="quick_settings_theme_default">使用主题尺寸</string>
     <string name="quick_settings_feedback">触感与声音</string>
-    <string name="quick_settings_fuzzy">九键模糊音</string>
-    <string name="quick_settings_fuzzy_hint">以下规则仅用于九键拼音，默认关闭。全拼及自定义方案保留各自的拼写规则。</string>
-    <string name="quick_settings_dictionary">词库与短语</string>
     <string name="quick_settings_loading">正在读取当前方案…</string>
     <string name="quick_settings_read_failed">无法读取当前方案，请重新打开此页面重试。</string>
     <string name="quick_settings_keep_custom">保留当前自定义方案。选择拼音布局后可使用内置简繁选项。</string>

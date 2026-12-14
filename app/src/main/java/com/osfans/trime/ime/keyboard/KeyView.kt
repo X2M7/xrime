@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
@@ -27,6 +28,7 @@ import com.osfans.trime.R
 import com.osfans.trime.core.T9Action
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.ime.core.EditorEnterAction
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.performance.InputLatencyLog
 import com.osfans.trime.ime.popup.PopupAction
@@ -66,6 +68,15 @@ class KeyView(
         return super.onTouchEvent(event)
     }
 
+    private val symbolNavigation = keyboard.t9SymbolPage?.let {
+        when (key.index) {
+            T9SymbolPage.PREVIOUS -> -1
+            T9SymbolPage.NEXT -> 1
+            T9SymbolPage.TOGGLE -> 0
+            else -> null
+        }
+    }
+
     private var keyPressed = false
     override fun isPressed(): Boolean = keyPressed
 
@@ -94,6 +105,13 @@ class KeyView(
 
     init {
         setWillNotDraw(false)
+        keyboard.t9SymbolPage?.let { page ->
+            isEnabled = when (key.index) {
+                T9SymbolPage.PREVIOUS -> page.hasPrevious
+                T9SymbolPage.NEXT -> page.hasNext
+                else -> true
+            }
+        }
         isRepeatable = key.click?.isRepeatable ?: false
         isSlideCursor = key.click?.isSlideCursor ?: false
         isSlideDelete = key.click?.isSlideDelete ?: false
@@ -170,10 +188,8 @@ class KeyView(
         onSlide = slide@{ delta, _, _ ->
             if (isSlideCursor) {
                 if (delta == 0) return@slide
-                val arrow = theme.resolveAction(if (delta > 0) "Right" else "Left")
-                dispatchInput {
-                    repeat(kotlin.math.abs(delta).coerceAtMost(64)) { keyboardActionListener.onAction(arrow) }
-                }
+                val arrow = if (delta > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                dispatchInput { keyboardActionListener.onCursorSlide(arrow, kotlin.math.abs(delta).coerceAtMost(64)) }
             } else if (isSlideDelete) {
                 // Sliding owns a text undo buffer; never retain a search query in it.
                 if (!service.allowInputAction() || service.isClipboardSearchEditing) return@slide
@@ -254,6 +270,13 @@ class KeyView(
     private fun processKeyAction(action: KeyAction, behavior: KeyBehavior, repeated: Boolean = false) {
         Timber.d("processKeyAction: type=$behavior")
 
+        if (symbolNavigation != null) {
+            val page = keyboard.t9SymbolPage ?: return
+            if (isEnabled && behavior == KeyBehavior.CLICK) {
+                keyboardView.onSymbolNavigation?.invoke(if (symbolNavigation == 0) page.toggle() else page.step(symbolNavigation))
+            }
+            return
+        }
         if (action.isModifierKey) {
             if (keyboardView.hookShiftLock && key.isShift && behavior == KeyBehavior.DOUBLE_CLICK &&
                 !key.hasAction(KeyBehavior.DOUBLE_CLICK) && !key.hasAction(KeyBehavior.LAZY_DOUBLE_CLICK) &&
@@ -303,7 +326,7 @@ class KeyView(
     }
 
     private fun showPopupPreview(behavior: KeyBehavior = KeyBehavior.CLICK) {
-        if (!keyboardView.popupOnKeyPress) return
+        if (symbolNavigation != null || !keyboardView.popupOnKeyPress) return
         key.getPreviewText(behavior).takeIf { it.isNotEmpty() }?.let { previewText ->
             val context = if (previewText.isIconFont) {
                 previewText
@@ -347,6 +370,16 @@ class KeyView(
         if (!hasAccessibleBehavior()) {
             contentDescription = null
             ViewCompat.setStateDescription(this, null)
+            return
+        }
+        if (symbolNavigation != null) {
+            contentDescription = context.getString(
+                when (symbolNavigation) {
+                    -1 -> R.string.t13_key_page_up
+                    1 -> R.string.t13_key_page_down
+                    else -> if (keyboard.t9SymbolPage?.english == true) R.string.t9_symbols_to_chinese else R.string.t9_symbols_to_english
+                },
+            )
             return
         }
         val action = accessibilityAction()
@@ -489,10 +522,18 @@ class KeyView(
         super.onDraw(canvas)
 
         drawBackground(canvas, key)
+        if (symbolNavigation == -1 || symbolNavigation == 1) {
+            drawPageArrow(canvas, symbolNavigation)
+            return
+        }
 
         val fonts = keyboardView.fonts()
         visualContentLayout(fonts).forEach { content ->
-            val color = if (content.isMain) key.getTextColor() else key.getSymbolColor()
+            val color = when {
+                content.original == "ic@magnify" && keyboard.t9SymbolPage != null -> 0xFF619BFF.toInt()
+                content.isMain -> key.getTextColor()
+                else -> key.getSymbolColor()
+            }
             if (content.icon && content.original == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
                 val box = content.bounds
                 symbolPaint.color = color
@@ -512,10 +553,40 @@ class KeyView(
                 paint.clearShadowLayer()
                 val centerX = (content.bounds.left + content.bounds.right) / 2f
                 content.text.lines.forEachIndexed { index, line ->
-                    canvas.drawText(line, centerX, content.bounds.top - content.text.top + content.text.lineHeight * index, paint)
+                    val baseline = content.bounds.top - content.text.top + content.text.lineHeight * index
+                    if (symbolNavigation == 0 && line == "中/英") {
+                        val selected = if (keyboard.t9SymbolPage?.english == true) 2 else 0
+                        val start = centerX - paint.measureText(line) / 2
+                        val opacity = paint.alpha
+                        paint.textAlign = Paint.Align.LEFT
+                        for (i in line.indices) {
+                            paint.alpha = if (i == selected) opacity else opacity / 3
+                            canvas.drawText(line, i, i + 1, start + paint.measureText(line, 0, i), baseline, paint)
+                        }
+                        paint.alpha = opacity
+                    } else {
+                        canvas.drawText(line, centerX, baseline, paint)
+                    }
                 }
             }
         }
+    }
+
+    // Keep both arrows equally legible even when a theme's font has narrow triangle glyphs.
+    private fun drawPageArrow(canvas: Canvas, direction: Int) {
+        val innerWidth = width - paddingLeft - paddingRight
+        val innerHeight = height - paddingTop - paddingBottom
+        val x = paddingLeft + innerWidth / 2f
+        val y = paddingTop + innerHeight / 2f
+        val halfWidth = minOf(dp(8f), innerWidth * 0.26f, innerHeight * 0.32f)
+        val offset = direction * halfWidth * 0.55f
+        symbolPaint.color = key.getTextColor()
+        if (!isEnabled) symbolPaint.alpha /= 4
+        symbolPaint.strokeWidth = dp(1.7f)
+        symbolPaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(x - halfWidth, y - offset, x + halfWidth, y - offset, symbolPaint)
+        canvas.drawLine(x + halfWidth, y - offset, x, y + offset, symbolPaint)
+        canvas.drawLine(x, y + offset, x - halfWidth, y - offset, symbolPaint)
     }
 
     private fun drawBackground(canvas: Canvas, k: Key) {
@@ -546,7 +617,13 @@ class KeyView(
 
     /** The same finite plan drives Canvas drawing and the attached-view layout regression. */
     internal fun visualContentLayout(fonts: KeyboardView.Fonts = keyboardView.fonts()): List<VisualContent> {
-        val label = key.getLabel().let { if (it == "enter_labels") keyboardView.labelEnter else it }
+        val label = when {
+            keyboard.t9SymbolPage != null && key.code == KeyEvent.KEYCODE_ENTER &&
+                service.currentInputEditorInfo?.run {
+                    EditorEnterAction.resolve(inputType, imeOptions, actionId, actionLabel)
+                } == EditorInfo.IME_ACTION_SEARCH -> "ic@magnify"
+            else -> key.getLabel().let { if (it == "enter_labels") keyboardView.labelEnter else it }
+        }
         val symbol = key.symbolLabel.takeUnless {
             keyboardView.hideKeySymbol || (keyboard.isT9Layout && it == key.hint)
         }.orEmpty()
@@ -577,7 +654,7 @@ class KeyView(
                 paint.typeface = if (main) fonts.key else fonts.symbol
                 paint.textAlign = Paint.Align.LEFT
                 val ink = Rect()
-                KeyContentLayout.text(text, preferred, dp(if (main) 12 else 8).toFloat(), area, 2) { line, size ->
+                KeyContentLayout.text(text, preferred, dp(if (main) 12 else 8).toFloat(), area, if (keyboard.t9SymbolPage == null) 2 else 1) { line, size ->
                     paint.textSize = size
                     val advance = paint.measureText(line)
                     ink.setEmpty()
@@ -606,7 +683,7 @@ class KeyView(
             add(text, false, box, 0f, 0f, minOf(sp(12f), edge))
         }
         if (label == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
-            val language = if (RimeDaemon.readCached { statusCached.isAsciiMode } == true) "EN" else "中文"
+            val language = if (!keyboard.isT9AuxiliaryGrid && RimeDaemon.readCached { statusCached.isAsciiMode } == true) "EN" else "中文"
             val caption = content.copy(top = content.top + content.height * 0.18f, bottom = content.bottom - content.height * 0.28f)
             add(language, true, caption, 0f, 0f, sp(12f))
             if (!keyboardView.hideKeySymbol && key.longClick?.code == KeyEvent.KEYCODE_VOICE_ASSIST) {
@@ -622,7 +699,7 @@ class KeyView(
             result.add(VisualContent(label, true, true, bar, bar, KeyContentLayout.Text(emptyList(), bar.height, bar.width, 0f, bar.height)))
             return result
         }
-        if (keyboard.hasT9Sidebar) {
+        if (keyboard.hasT9Sidebar || keyboard.isT9AuxiliaryGrid) {
             val main = if (hint.isEmpty()) content else content.copy(top = content.top + content.height * 0.10f)
             add(label, true, main, key.keyTextOffsetX, key.keyTextOffsetY)
             if (hint.isNotEmpty()) corner(hint)

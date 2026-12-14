@@ -32,6 +32,7 @@ import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyView
 import com.osfans.trime.ime.keyboard.KeyboardView
 import com.osfans.trime.ime.keyboard.KeyboardWindow
+import com.osfans.trime.ime.keyboard.T9SymbolPage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.kodein.di.direct
@@ -228,7 +229,51 @@ class T9LayoutProbe(
         screenshot(label)
         api { clearComposition() }
         check(main { bounds() } == before) { "$label: clearing candidates moved the primary keys" }
-        phase("PASS layout $label: 17 targets >=48dp, stable 3x3 grid, no key overlap or raw digits")
+        tap(main { keys()[15] }) // 123
+        api { check(getRuntimeOption("ascii_mode")) }
+        main {
+            check(window().currentKeyboard.isT9Number)
+            check(!bar.sidebar.isShown) { "$label: spelling column obscures number keys" }
+            val number = bounds()
+            check(number.size == 20)
+            check(number.filterIndexed { index, _ -> index !in listOf(0, 5, 10) } == before) {
+                "$label: number page shifted. Before $before, after $number"
+            }
+            for (index in listOf(0, 5, 10)) {
+                val row = number[index + 1]
+                val expected = Rect(number[15].left, row.top, number[15].right, row.bottom)
+                check(number[index] == expected) { "$label: misplaced punctuation key ${number[index]}" }
+            }
+        }
+        screenshot("$label-number")
+        tap(main { keys()[16] }) // 中文
+        settle()
+        api { check(!getRuntimeOption("ascii_mode")) }
+        check(main { bounds() } == before) { "$label: returning from numbers moved the keyboard" }
+        phase("PASS layout $label: pinyin and number keys aligned, no overlap or raw digits")
+        tap(main { keys()[12] }) // !@#
+        main {
+            val boxes = bounds()
+            check(window().currentKeyboard.t9SymbolPage != null && boxes.size == 26)
+            check(!bar.sidebar.isShown) { "$label: spelling column obscures symbols" }
+            val rows = listOf(0, 7, 14, 21)
+            for ((row, start) in rows.withIndex()) {
+                val reference = before[row * 4]
+                val line = boxes.subList(start, rows.getOrNull(row + 1) ?: boxes.size)
+                check(line.all { it.top == reference.top && it.bottom == reference.bottom && it.width() > 0 }) {
+                    "$label: symbol row $row moved or collapsed"
+                }
+                check(line.first().left == before[12].left && line.last().right == before.last().right)
+                check(line.zipWithNext().all { (left, right) -> left.right <= right.left })
+                if (row < 3) check(line.map { it.left } == boxes.take(7).map { it.left })
+            }
+            check(boxes[23].width() > 2 * boxes[22].width()) { "$label: symbol spacebar is too narrow" }
+        }
+        screenshot("$label-symbols")
+        tap(main { keys()[21] }) // 中文
+        settle()
+        check(main { bounds() == before && field.text.toString() == editorBefore })
+        phase("PASS symbols $label: 18 symbols, three side controls and five bottom keys aligned with pinyin rows")
     }
 
     private fun screenshot(label: String) {
@@ -241,8 +286,8 @@ class T9LayoutProbe(
         } ?: error("Screenshot unavailable")
     }
 
-    private fun touch(view: View, action: Int, down: Long, x: Float = view.width / 2f) = main {
-        MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, view.height / 2f, 0).let {
+    private fun touch(view: View, action: Int, down: Long, x: Float = view.width / 2f, y: Float = view.height / 2f) = main {
+        MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0).let {
             it.source = InputDevice.SOURCE_TOUCHSCREEN
             try {
                 view.dispatchTouchEvent(it)
@@ -268,7 +313,160 @@ class T9LayoutProbe(
         api { }
     }
 
-    private suspend fun gestures() {
+    private suspend fun verifySlideAfterCommit(layout: String) {
+        check(main { field.text.toString() } == "P:你好") { "$layout: candidate commit failed" }
+        val space = main { key(KeyEvent.KEYCODE_SPACE) }
+        val down = SystemClock.uptimeMillis()
+        val end = space.width / 2f - 40 * space.resources.displayMetrics.density
+        touch(space, MotionEvent.ACTION_DOWN, down)
+        touch(space, MotionEvent.ACTION_MOVE, down, end)
+        touch(space, MotionEvent.ACTION_UP, down, end)
+        api { }
+        check(main { field.selectionStart < 4 && field.text.toString() == "P:你好" }) { "$layout: slide after commit failed" }
+    }
+
+    private suspend fun verifySpaceSlide(layout: String) {
+        val travel = prefs.swipeTravel.getValue()
+        // Replacing the whole EditText restarts the IME and leaves auxiliary pages.
+        val text = main { field.text.toString().also { field.setSelection(it.length) } }
+        try {
+            prefs.swipeTravel.setValue(0)
+            val space = main { key(KeyEvent.KEYCODE_SPACE) }
+            val start = space.width / 2f
+            val distance = 48 * space.resources.displayMetrics.density
+            val down = SystemClock.uptimeMillis()
+            touch(space, MotionEvent.ACTION_DOWN, down)
+            delay(prefs.longPressTimeout.getValue().toLong() + 100)
+            touch(space, MotionEvent.ACTION_MOVE, down, start - distance)
+            api { }
+            val left = main { field.selectionStart }
+            check(left < text.length) { "$layout: long hold then left slide did not move the cursor" }
+            touch(space, MotionEvent.ACTION_MOVE, down, start)
+            touch(space, MotionEvent.ACTION_UP, down, start)
+            api { }
+            main {
+                check(field.selectionStart > left && field.selectionStart == field.selectionEnd) { "$layout: failed to reverse" }
+                check(field.text.toString() == text) { "$layout: space swipe changed the text" }
+            }
+            phase("PASS $layout: hold, slide and reverse with ordinary swipes disabled")
+        } finally {
+            prefs.swipeTravel.setValue(travel)
+        }
+    }
+
+    // Exercise child hit-testing and parent interception with the same event path.
+    private suspend fun symbolTouch(index: Int, dragTo: Int = index, flick: Boolean = false) {
+        val view = main { keyboard() }
+        val (x, start, end) = main {
+            val from = checkNotNull(view.getChildAt(index))
+            val to = checkNotNull(view.getChildAt(dragTo))
+            Triple(from.left + from.width / 2f, from.top + from.height / 2f, to.top + to.height / 2f)
+        }
+        val down = SystemClock.uptimeMillis()
+        touch(view, MotionEvent.ACTION_DOWN, down, x, start)
+        if (dragTo != index && !flick) {
+            touch(view, MotionEvent.ACTION_MOVE, down, x, (start + end) / 2)
+            touch(view, MotionEvent.ACTION_MOVE, down, x, end)
+        }
+        touch(view, MotionEvent.ACTION_UP, down, x, end)
+        api { }
+    }
+
+    private suspend fun symbolGestures(label: String) {
+        val before = main { field.text.toString() }
+        symbolTouch(12) // !@#
+        val first = T9SymbolPage()
+        val geometry = main { bounds() }
+        fun expect(page: T9SymbolPage) = main {
+            val active = window().currentKeyboard
+            check(active.t9SymbolPage == page && bounds() == geometry) { "$label: expected stable layout on $page" }
+            val views = keys()
+            check(views[13].isEnabled == page.hasPrevious && views[20].isEnabled == page.hasNext)
+            val outputs = active.keys.take(21).filterIndexed { i, _ -> i % 7 != 6 }.map { it.click?.commit }
+            check(outputs == page.symbols) { "$label: symbol key order differs from $page" }
+        }
+        expect(first)
+        symbolTouch(13) // Disabled first-page arrow.
+        expect(first)
+        symbolTouch(20)
+        val second = first.step(1)
+        expect(second)
+        symbolTouch(22)
+        expect(second.toggle())
+        symbolTouch(13)
+        expect(first.toggle())
+        screenshot("$label-symbols-en")
+        symbolTouch(22)
+        expect(first)
+
+        // Swiping from the question mark to the closing quote must not type either one.
+        symbolTouch(2, 16)
+        expect(second)
+        screenshot("$label-symbols-more")
+        symbolTouch(16, 2, flick = true) // A fast upward flick can arrive without any MOVE.
+        expect(first)
+        symbolTouch(20)
+        expect(second)
+        var page = second
+        while (page.hasNext) {
+            symbolTouch(20)
+            page = page.step(1)
+            expect(page)
+        }
+        symbolTouch(20) // Disabled last-page arrow.
+        expect(page)
+        while (page.hasPrevious) {
+            symbolTouch(13)
+            page = page.step(-1)
+            expect(page)
+        }
+        check(main { field.text.toString() } == before) { "$label: paging or toggling inserted a symbol" }
+        symbolTouch(0)
+        symbolTouch(22)
+        symbolTouch(0)
+        check(main { field.text.toString() } == before + "，,") { "$label: same slot must enter the two commas" }
+        symbolTouch(6)
+        check(main { field.text.toString() } == before + "，")
+        symbolTouch(22)
+        symbolTouch(24) // 123
+        check(main { window().currentKeyboard.isT9Number })
+        symbolTouch(15) // !@# on number page
+        expect(first)
+        symbolTouch(21) // 中文
+        settle()
+        api { check(!getRuntimeOption("ascii_mode")) }
+        reset()
+        api { "64426".forEach { processKey(it.code) } }
+        symbolTouch(12)
+        symbolTouch(20)
+        symbolTouch(22)
+        api { check(getRawInput() == "64426") { "$label: paging changed pending pinyin" } }
+        symbolTouch(21)
+        settle()
+        api { check(getRawInput() == "64426") { "$label: leaving the symbol page lost pending pinyin" } }
+        symbolTouch(12)
+        symbolTouch(0)
+        api { check(getRawInput().isEmpty()) { "$label: a literal left stale pinyin" } }
+        val committed = main { field.text.toString() }
+        check(committed.startsWith("P:") && committed.endsWith("，") && committed.length > 3) {
+            "$label: a literal replaced uncommitted pinyin"
+        }
+        symbolTouch(21)
+        settle()
+        phase("PASS $label: symbol arrows, language toggle, swipe, literal input, pending pinyin and number round trip")
+    }
+
+    private suspend fun gestures(label: String) {
+        reset()
+        symbolGestures(label)
+        reset()
+        api {
+            "64426".forEach { processKey(it.code) }
+            val candidate = getCandidates(0, 100).indexOfFirst { it.text == "你好" }
+            check(candidate >= 0 && selectCandidate(candidate, true))
+        }
+        verifySlideAfterCommit("T9")
+        verifySpaceSlide("T9")
         reset()
         for (digit in 2..9) tap(main { key(KeyEvent.KEYCODE_0 + digit) })
         api { check(getRawInput() == "23456789") { "Ordinary taps no longer enter T9 digits" } }
@@ -368,6 +566,17 @@ class T9LayoutProbe(
         }
         tap(number)
         check(main { field.text.toString() } == prefix + "2") { "Number page selected a candidate instead of inserting 2" }
+        check(main { window().currentKeyboard.isT9Number })
+        tap(main { keys()[4] })
+        check(main { field.text.toString() } == prefix)
+        for (index in listOf(1, 2, 3, 6, 7, 8, 11, 12, 13, 17, 0, 5, 10, 9, 14)) {
+            tap(main { keys()[index] })
+        }
+        check(main { field.text.toString() } == prefix + "1234567890-@:.,") { "Unexpected number-page text: ${main { field.text }}" }
+        tap(main { keys()[4] })
+        tap(main { keys()[18] })
+        check(main { field.text.toString() } == prefix + "1234567890-@:. ") { "Backspace or space failed on number page" }
+        verifySpaceSlide("T9 number page")
         main { window().switchKeyboard(".default") }
         main { }
         api { check(!getRuntimeOption("ascii_mode")) }
@@ -392,7 +601,7 @@ class T9LayoutProbe(
                 val config = main { keyboard().resources.configuration }
                 val prefix = "t03-$theme-${config.screenWidthDp}x${config.screenHeightDp}-font${config.fontScale}"
                 snapshot(prefix)
-                if (!geometryOnly) gestures()
+                if (!geometryOnly) gestures(prefix)
                 for (hand in listOf(AppPrefs.Keyboard.OneHandMode.LEFT, AppPrefs.Keyboard.OneHandMode.RIGHT)) {
                     prefs.t9OneHand.setValue(hand)
                     prefs.t9KeyHeight.setValue(48)
@@ -417,15 +626,8 @@ class T9LayoutProbe(
                 val candidate = getCandidates(0, 100).indexOfFirst { it.text == "你好" }
                 check(candidate >= 0 && selectCandidate(candidate, true))
             }
-            check(main { field.text.toString() } == "P:你好") { "Full-pinyin candidate commit changed" }
-            val space = main { key(KeyEvent.KEYCODE_SPACE) }
-            val down = SystemClock.uptimeMillis()
-            val end = space.width / 2f - 40 * space.resources.displayMetrics.density
-            touch(space, MotionEvent.ACTION_DOWN, down)
-            touch(space, MotionEvent.ACTION_MOVE, down, end)
-            touch(space, MotionEvent.ACTION_UP, down, end)
-            api { }
-            check(main { field.selectionStart < 4 && field.text.toString() == "P:你好" }) { "Full pinyin space slide failed" }
+            verifySlideAfterCommit("Full pinyin")
+            verifySpaceSlide("Full pinyin")
             phase("PASS full pinyin: real letter taps, Hanzi candidate commit and space slide")
         } finally {
             prefs.t9OneHand.setValue(originalHand)

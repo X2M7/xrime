@@ -3,8 +3,23 @@ package com.osfans.trime.ime.keyboard
 
 import com.osfans.trime.data.theme.model.TextKeyboard
 
-/** Keep numeric actions and positions while borrowing the originating T9 key style. */
+/** Pair the number page with its originating T9 layout. Older themes only share colors. */
 internal fun pairNumberStyle(number: TextKeyboard, t9: TextKeyboard, defaultWidth: Float = 10f): TextKeyboard {
+    if (t9.t9Sidebar && t9.t9NumberKeys.isNotEmpty() && t9.t9NumberKeys.size == t9.keys.size) {
+        // The first three sidebar spacers become real keys. Keep all row and column boundaries.
+        return t9.copy(
+            name = number.name,
+            asciiMode = 1,
+            resetAsciiMode = true,
+            lock = false,
+            t9Layout = false,
+            t9Sidebar = false,
+            keys = t9.t9NumberKeys.zip(t9.keys) { key, slot ->
+                key.copy(width = slot.width, height = slot.height)
+            },
+        )
+    }
+
     fun positioned(layout: TextKeyboard): List<Pair<Int, Float>> {
         var row = 0
         var x = 0f

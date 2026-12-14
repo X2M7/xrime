@@ -34,6 +34,8 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     private var slideActivated = false
     private var cursorSlide: CursorSlide? = null
     private var swipeTriggered = false
+    // A held space can still become a drag. Commit its voice shortcut only on lift.
+    private val deferLongPress get() = cursorSlide != null && !hasPopup && !isRepeatable
 
     private var longPressJob: Job? = null
     private var repeatJob: Job? = null
@@ -105,9 +107,10 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
                 isLongPressed = false
                 slideActivated = false
-                cursorSlide = if (isSlideCursor && onSlide != null && swipeTravel > 0) {
+                // Space uses touch slop even when ordinary directional swipes are disabled.
+                cursorSlide = if (isSlideCursor && onSlide != null) {
                     CursorSlide(
-                        minOf(dp(swipeTravel), ViewConfiguration.get(context).scaledTouchSlop).coerceAtLeast(1).toFloat(),
+                        ViewConfiguration.get(context).scaledTouchSlop.coerceAtLeast(1).toFloat(),
                         dp(slideStepSize).coerceAtLeast(1).toFloat(),
                     )
                 } else {
@@ -190,6 +193,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 }
 
                 if (isLongPressed) {
+                    if (deferLongPress) performLongClick()
                     cursorSlide = null
                     if (isRepeatable) onCancel?.invoke() else dispatchBehavior(KeyBehavior.LONG_CLICK, true)
                     return true
@@ -246,7 +250,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     private fun moveCursor(event: MotionEvent) {
         val slide = cursorSlide ?: return
-        if (isLongPressed || swipeTriggered) return
+        if (isLongPressed && !deferLongPress) return
         // Track batched excursions even if a finger returns to the start within one frame.
         var delta = 0
         for (i in 0 until event.historySize) {
@@ -255,6 +259,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
         delta += slide.move(event.x - startX, event.y - startY)
         if (slide.active && !slideActivated) {
             slideActivated = true
+            longPressJob?.cancel()
             parent?.requestDisallowInterceptTouchEvent(true)
         }
         if (delta != 0) onSlide?.invoke(delta, event.x, event.y)
@@ -276,7 +281,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
             if (isRepeatable) {
                 startRepeatJob()
-            } else {
+            } else if (!deferLongPress) {
                 performLongClick()
             }
         }
