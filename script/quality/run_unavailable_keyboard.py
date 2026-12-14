@@ -407,17 +407,17 @@ def run(args):
             while True:
                 root, xml, _ = capture_editor_window(shell)
                 descriptions = {n.get('content-desc') for n in root.iter('node')} if root is not None else set()
-                if '2 ABC' in descriptions and '9 WXYZ' in descriptions:
+                if 'abc 2' in descriptions and 'wxyz 9' in descriptions:
                     break
                 require(
                     time.monotonic() < deadline,
                     'Retry never restored a nine-key layout',
                 )
                 time.sleep(.5)
-            root = capture('recovered', [('content-desc', '2 ABC'), ('text', 'STABLE')])
+            root = capture('recovered', [('content-desc', 'abc 2'), ('text', 'STABLE')])
             record_target_pids(required=True)
-            tap(root, 'content-desc', '6 MNO')
-            tap(root, 'content-desc', '4 GHI')
+            tap(root, 'content-desc', 'mno 6')
+            tap(root, 'content-desc', 'ghi 4')
             capture('recovered-candidates', [('text', 'ni')])
             passed = True
     finally:

@@ -21,7 +21,7 @@ if sys.flags.optimize:
 from PIL import Image
 
 from editor_windows import capture_editor_window
-from editor_pixels import audit_t9_pixels, normalize_screenshot
+from editor_pixels import T9_KEY_DESCRIPTIONS, audit_t9_pixels, normalize_screenshot
 from runtime_audit import LOG_LINE, audit_log, device_audit_lock, log_after_marker, record_logcat
 
 PACKAGE = 'com.osfans.trime.debug'
@@ -156,7 +156,7 @@ def run(args):
         else:
             assert editor.get('text') == expected, (label, editor.get('text'), expected)
         descriptions = {n.get('content-desc') for n in root.iter('node')}
-        nine_key = all(v in descriptions for v in ('2 ABC', '3 DEF', '4 GHI', '5 JKL', '6 MNO', '7 PQRS', '8 TUV', '9 WXYZ'))
+        nine_key = all(v in descriptions for v in T9_KEY_DESCRIPTIONS)
         assert nine_key == t9, (label, 'Unexpected keyboard', sorted(v for v in descriptions if v))
         (out / (label + '-input-method.txt')).write_text(dump)
         with (out / (label + '.png')).open('wb') as png:
@@ -201,11 +201,12 @@ def run(args):
                 time.sleep(.1)
 
     def type_split_word(label, prefix):
-        for description in ('6 MNO', '4 GHI', 'Space'):
-            root, xml, history = capture_editor_window(shell, [('content-desc', description)])
-            (out / (label + '-' + description.split()[0] + '-capture.json')).write_text(json.dumps(history, indent=2))
-            assert root is not None
-            node = next(n for n in root.iter('node') if n.get('content-desc') == description)
+        # The long-press voice label on space depends on the bundled theme and symbol visibility.
+        for name, descriptions in (('6', ('mno 6',)), ('4', ('ghi 4',)), ('Space', ('Space', 'Space 語音', 'Space 语音'))):
+            root = window(label + '-' + name, ready=True)
+            matches = [n for n in root.iter('node') if n.get('content-desc') in descriptions]
+            assert len(matches) == 1, (label, 'Expected exactly one visible key', name)
+            node = matches[0]
             box = list(map(int, re.findall(r'-?\d+', node.get('bounds'))))
             shell('input', 'tap', (box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
         root = window(label + '-committed', ready=True)

@@ -12,7 +12,7 @@ class EditorPixelsTest(unittest.TestCase):
         root = ET.Element('hierarchy')
         image = Image.new('RGB', (400, 200), 'white')
         draw = ImageDraw.Draw(image)
-        for i, label in enumerate(('2 ABC', '3 DEF', '4 GHI', '5 JKL', '6 MNO', '7 PQRS', '8 TUV', '9 WXYZ')):
+        for i, label in enumerate(('abc 2', 'def 3', 'ghi 4', 'jkl 5', 'mno 6', 'pqrs 7', 'tuv 8', 'wxyz 9')):
             x, y = i % 4 * 100, i // 4 * 100
             ET.SubElement(root, 'node', {'content-desc': label, 'bounds': f'[{x},{y}][{x + 100},{y + 100}]'})
             draw.text((x + 30, y + 40), label, fill='black')

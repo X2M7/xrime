@@ -13,14 +13,14 @@ class EditorWindowsTest(unittest.TestCase):
 
     def test_requires_every_control_not_just_editor_window(self):
         root, _, history = self.capture('INSTRUMENTATION_RESULT: passed=true',
-            '<hierarchy><node text="STABLE" /></hierarchy>', [('text', 'STABLE'), ('content-desc', '2 ABC')])
+            '<hierarchy><node text="STABLE" /></hierarchy>', [('text', 'STABLE'), ('content-desc', 'abc 2')])
         self.assertIsNone(root)
         self.assertIn('not all visible', history[0]['error'])
 
     def test_accepts_controls_in_separate_windows(self):
         root, _, _ = self.capture('INSTRUMENTATION_RESULT: passed=true',
-            '<hierarchy><window><node text="STABLE" /></window><window><node content-desc="2 ABC" /></window></hierarchy>',
-            [('text', 'STABLE'), ('content-desc', '2 ABC')])
+            '<hierarchy><window><node text="STABLE" /></window><window><node content-desc="abc 2" /></window></hierarchy>',
+            [('text', 'STABLE'), ('content-desc', 'abc 2')])
         self.assertIsNotNone(root)
 
     def test_does_not_read_stale_file_when_observer_failed(self):
