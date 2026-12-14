@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.1 - 2026-12-15
+
+Install the matching APK directly over xrime 1.0.0. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
+
+- Choose syllables from the left column of the redesigned nine-key keyboard. Pending digits stay out of the editor, floating preview and syllable controls. Long-press a key for digits 1–9, or tap 0.
+- Slide across the spacebar to move the cursor on both full pinyin and nine-key keyboards. Both layouts use the same spacebar design and a backspace icon.
+- Choose full pinyin or nine-key pinyin in setup. The Chinese script and keyboard font options now appear together.
+- Import a shared local dictionary during setup or from User dictionary. The importer rejects negative counts and counts above 2,147,483,646.
+
 ## xrime 1.0.0
 
 **Upgrading from Alpha requires a clean install.** The app ID is still `com.x2m7.xrime`, but the release signing certificate has changed. Keep another keyboard enabled. Export your dictionaries and settings to a separate location and verify the backup before uninstalling Alpha. Install 1.0.0 and import the backup.

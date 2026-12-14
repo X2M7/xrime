@@ -1,6 +1,19 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# User dictionary transfer limits
+# User dictionary transfers
+
+## Import a local dictionary
+
+Choose **Import local dictionary** during setup or under **User dictionary**. Full pinyin and nine-key pinyin share the imported entries.
+
+Save a UTF-8 text file up to 32 MiB with one entry per line. Separate the phrase, its pinyin and an optional count with tabs. Use spaces between pinyin syllables. The count must be an integer from 0 to 2,147,483,646. The following two entries show both formats.
+
+```text
+测试	ce shi	50
+你好	ni hao
+```
+
+## Transfer limits
 
 User dictionary imports and snapshot restores accept up to 32 MiB; custom phrase imports and exports accept up to 256 KiB. Dictionary text exports accept up to 256 MiB. Exports larger than 32 MiB cannot currently be imported through the app's bounded import flow. Older versions did not impose the 256 MiB export limit.
 
