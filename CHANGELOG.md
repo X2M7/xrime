@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.2 - 2026-12-15
+
+Install the matching APK over xrime 1.0.0 or 1.0.1. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
+
+- Tap `!@#` on the nine-key keyboard to browse four pages of symbols. Use the arrows or swipe vertically. Switching between Chinese and English punctuation keeps the current page and corresponding key positions.
+- The nine-key number page now follows the same grid as pinyin. Paging through symbols preserves unfinished pinyin.
+- Drag the spacebar to move the cursor on full pinyin or nine-key layouts, even after holding it down or disabling ordinary swipes. A stationary long press on the pinyin spacebar starts voice input on release.
+- Find keyboard preferences in Common settings and appearance controls under Candidates and style. Choose a layout, font and script or import a dictionary during setup. The typing trial is optional. Finishing setup returns to the previous app or the home screen.
+
 ## xrime 1.0.1 - 2026-12-15
 
 Install the matching APK directly over xrime 1.0.0. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
