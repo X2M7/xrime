@@ -36,6 +36,17 @@ class DictionaryTextFormatsTest :
             }
         }
 
+        "local dictionary import cannot delete words or overflow a native count" {
+            listOf(-1, Int.MIN_VALUE, Int.MAX_VALUE).forEach { value ->
+                withText("测试\tce shi\t$value\n") {
+                    shouldThrow<IOException> { DictionaryTextFormats.validateTable(it, forImport = true) }
+                }
+            }
+            withText("测试\tce shi\t1\n示例\tshi li\n") {
+                DictionaryTextFormats.validateTable(it, forImport = true) shouldBe 2
+            }
+        }
+
         "no comment sentinel follows the native TSV convention" {
             withText("# no comment\n#虚构短语\txu gou\t1\n") {
                 DictionaryTextFormats.validateTable(it) shouldBe 1

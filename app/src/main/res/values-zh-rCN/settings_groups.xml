@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_font_theme">跟随主题</string>
+    <string name="settings_font_system">系统默认</string>
+    <string name="settings_font_bold">粗体</string>
+    <string name="settings_font_serif">衬线体</string>
+    <string name="settings_font_monospace">等宽体</string>
+    <string name="settings_keyboard_font">键盘字体</string>
+    <string name="settings_output_script">中文输出</string>
+    <string name="settings_input_summary">全拼、九键、简繁选择与字体</string>
+    <string name="settings_quick_summary">键盘高度、按键反馈与模糊音</string>
+    <string name="settings_dictionaries_data">词库与数据</string>
+    <string name="settings_dictionary_summary">导入本地词库、编辑短语与管理备份</string>
+    <string name="settings_profile_summary">存储位置、配置导入导出与同步</string>
+    <string name="settings_privacy_system">隐私与系统</string>
+    <string name="settings_general_summary">隐私模式、内嵌建议与语音输入</string>
+    <string name="settings_import_dictionary">导入本地词库</string>
+    <string name="settings_dictionary_format">全拼与九键共用。选择不超过 32 MiB 的 UTF-8 文本。每行用制表符分隔词语、拼音和可选的非负整数词频。音节间用空格，如「ce shi」。</string>
+    <string name="settings_gestures">手势与按键时长</string>
+    <string name="settings_shortcuts">按键行为</string>
+    <string name="settings_layout">布局与显示</string>
+    <string name="settings_t9">九键拼音与纠错</string>
+</resources>

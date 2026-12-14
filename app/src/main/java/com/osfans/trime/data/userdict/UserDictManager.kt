@@ -72,7 +72,7 @@ object UserDictManager {
         val name = requireDictionaryName(dictName)
         staged(".txt") { temporary ->
             DictionaryTextFormats.copyBounded(stream, temporary)
-            val expected = DictionaryTextFormats.validateTable(temporary)
+            val expected = DictionaryTextFormats.validateTable(temporary, forImport = true)
             store().mutate("$name.userdb") {
                 val count = importUserDict(name, temporary.absolutePath)
                 if (count != expected) throw IOException("Rime did not import every dictionary entry from $textFile")

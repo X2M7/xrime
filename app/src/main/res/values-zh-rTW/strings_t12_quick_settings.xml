@@ -18,12 +18,12 @@
     <string name="quick_settings_fuzzy_hint">以下規則僅用於九鍵拼音，預設關閉。全拼及自訂方案保留各自的拼寫規則。</string>
     <string name="quick_settings_dictionary">詞庫與短語</string>
     <string name="quick_settings_loading">正在讀取目前方案…</string>
-    <string name="quick_settings_read_failed">無法讀取目前方案，請在「輸入方案」中重試。</string>
+    <string name="quick_settings_read_failed">無法讀取目前方案，請重新開啟此頁面重試。</string>
     <string name="quick_settings_keep_custom">保留目前自訂方案。選擇拼音佈局後可使用內建簡繁選項。</string>
     <string name="quick_settings_applied">已套用中文輸入選擇</string>
-    <string name="quick_settings_schema_unavailable">此拼音方案尚未啟用，請在「輸入方案」中啟用後重試。原有選擇未改變。</string>
+    <string name="quick_settings_schema_unavailable">目前設定未啟用此佈局。請檢查 Rime 設定中的方案清單後重新部署。</string>
     <string name="quick_settings_pending_input">請先提交或清除未完成的輸入，再變更中文輸入設定。</string>
-    <string name="quick_settings_unsupported">此方案使用自訂佈局或簡繁選項，請透過「輸入方案」或進階設定調整。</string>
+    <string name="quick_settings_unsupported">此方案的佈局或簡繁選項已自訂，請在 Rime 設定中調整。</string>
     <string name="quick_settings_apply_failed">無法套用中文輸入選擇，已保留原有選擇。</string>
-    <string name="quick_settings_restore_failed">無法套用或還原原有選擇，請在「輸入方案」中選擇可用方案。</string>
+    <string name="quick_settings_restore_failed">無法還原原有選擇，請重新選擇可用的佈局。</string>
 </resources>

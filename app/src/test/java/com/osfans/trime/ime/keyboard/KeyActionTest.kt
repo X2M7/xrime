@@ -177,14 +177,22 @@ class KeyActionTest :
                     second.text shouldBe "second"
                 }
             }
-            `when`("the bundled T9 editing keys are decoded") {
-                then("space, Enter and repeatable deletion retain their actions") {
+            `when`("the bundled full pinyin and T9 editing keys are decoded") {
+                then("all spaces move the cursor and T9 retype cancels only the composition") {
                     listOf("trime.yaml", "tongwenfeng.trime.yaml").forEach { file ->
                         val presets = ThemeTestSupport.decodeBuiltinTheme(file).presetKeys
                         fun action(name: String) = KeyAction(KeyActionToken.Plain(name), presets)
-                        action("T9_space").code shouldBe KeyEvent.KEYCODE_SPACE
-                        action("T9_space").isSlideCursor shouldBe true
-                        action("space1").code shouldBe KeyEvent.KEYCODE_SPACE
+                        listOf("space", "T9_space", "space1").forEach { name ->
+                            val space = action(name)
+                            space.code shouldBe KeyEvent.KEYCODE_SPACE
+                            space.isSlideCursor shouldBe true
+                            space.isRepeatable shouldBe false
+                        }
+                        val retype = action("T9_retype")
+                        retype.code shouldBe KeyEvent.KEYCODE_FUNCTION
+                        retype.command shouldBe "t9_cancel"
+                        retype.text shouldBe ""
+                        retype.commit shouldBe ""
                         action("T9_enter").code shouldBe KeyEvent.KEYCODE_ENTER
                         action("T9_backspace").code shouldBe KeyEvent.KEYCODE_DEL
                         action("T9_backspace").isRepeatable shouldBe true

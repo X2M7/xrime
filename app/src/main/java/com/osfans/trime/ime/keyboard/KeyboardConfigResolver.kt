@@ -30,10 +30,11 @@ internal fun pairNumberStyle(number: TextKeyboard, t9: TextKeyboard, defaultWidt
     }
     if (t9.keys.isEmpty()) return number
     val sourcePositions = positioned(t9)
+    val sourceKeys = sourcePositions.indices.filter { t9.keys[it].hasKeyboardSlot }
     val targetPositions = positioned(number)
     val styledKeys = number.keys.mapIndexed { index, key ->
         val (row, x) = targetPositions[index]
-        val sourceIndex = sourcePositions.indices.minByOrNull {
+        val sourceIndex = sourceKeys.minByOrNull {
             val (sourceRow, sourceX) = sourcePositions[it]
             kotlin.math.abs(sourceRow - row) * 1000f + kotlin.math.abs(sourceX - x)
         } ?: return@mapIndexed key

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="setup_storage_title">Data storage</string>
+    <string name="setup_enable_title">Enable xrime</string>
+    <string name="setup_select_title">Switch to xrime</string>
+    <string name="setup_storage_hint">Choose where to keep your Rime configuration.</string>
+    <string name="setup_enable_hint">Open system settings, turn on xrime in the keyboard list, then return here.</string>
+    <string name="setup_select_hint">Choose xrime from the list of available keyboards.</string>
+    <string name="setup_local_storage">App storage</string>
+    <string name="setup_local_storage_hint">Use xrime without a shared folder. Back up your data before uninstalling.</string>
+    <string name="setup_external_storage_hint">Choose a folder for syncing Rime files. Back it up before importing.</string>
+    <string name="setup_page_number">Step %1$d of %2$d</string>
+    <string name="setup_pending_choice">Apply your changes before continuing.</string>
+    <string name="setup_use_existing">Confirm settings</string>
+    <string name="setup_font_label">%1$s · %2$s</string>
+</resources>

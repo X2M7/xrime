@@ -323,6 +323,7 @@ class AppPrefs(
             const val PREFERRED_VOICE_INPUT = "preferred_voice_input"
             const val MANUAL_PRIVACY_MODE = "manual_privacy_mode"
             const val LAST_FULL_PINYIN_SCHEMA = "last_full_pinyin_schema"
+            const val PINYIN_VARIANT = "pinyin_variant"
         }
 
         val inlinePreeditMode = enum(R.string.inline_preedit_mode, INLINE_PREEDIT_MODE, InlinePreeditMode.DISABLE)
@@ -331,6 +332,7 @@ class AppPrefs(
         val manualPrivacyMode = switch(R.string.manual_privacy_mode, MANUAL_PRIVACY_MODE, false)
         // A hidden input setting, mirrored for Direct Boot like the other input preferences.
         val lastFullPinyinSchema = string(LAST_FULL_PINYIN_SCHEMA, "")
+        val pinyinVariant = string(PINYIN_VARIANT, "")
 
         val preferredVoiceInput = list(
             R.string.preferred_voice_input,

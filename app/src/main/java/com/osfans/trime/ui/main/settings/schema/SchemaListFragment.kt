@@ -1,130 +1,177 @@
 /*
- * SPDX-FileCopyrightText: 2015 - 2025 Rime community
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 package com.osfans.trime.ui.main.settings.schema
 
-import android.view.View
-import com.osfans.trime.TrimeApplication
-import com.osfans.trime.core.RimeMaintenanceMutex
-import com.osfans.trime.core.SchemaItem
-import com.osfans.trime.core.data.UserDataManager
-import com.osfans.trime.daemon.RimeDaemon
-import com.osfans.trime.ui.common.OnItemChangedListener
-import com.osfans.trime.ui.main.settings.ProgressFragment
-import com.osfans.trime.util.NaiveDustman
+import android.app.AlertDialog
+import android.os.Bundle
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import com.osfans.trime.R
+import com.osfans.trime.data.prefs.ChineseVariant
+import com.osfans.trime.data.prefs.InputLayout
+import com.osfans.trime.data.prefs.InputSetupController
+import com.osfans.trime.data.prefs.InputSetupException
+import com.osfans.trime.data.prefs.InputSetupFailure
+import com.osfans.trime.data.prefs.InputSetupSelection
+import com.osfans.trime.data.prefs.InputSetupState
+import com.osfans.trime.ui.common.PaddingPreferenceFragment
+import com.osfans.trime.ui.main.MainViewModel
+import com.osfans.trime.ui.main.settings.KeyboardFontPicker
+import com.osfans.trime.util.addCategory
+import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
-class SchemaListFragment :
-    ProgressFragment(),
-    OnItemChangedListener<SchemaItem> {
-    private lateinit var ui: SchemaListUi
+/** Change the active layout without rewriting an imported configuration's schema list. */
+class SchemaListFragment : PaddingPreferenceFragment() {
+    private lateinit var fontPreference: Preference
+    private var fontDialog: AlertDialog? = null
+    private val viewModel: MainViewModel by activityViewModels()
+    private lateinit var layoutPreference: ListPreference
+    private lateinit var variantPreference: ListPreference
+    private var state: InputSetupState? = null
+    private var changingInput = false
+    private var inputReadFailed = false
 
-    private val dustman = NaiveDustman<SchemaItem>()
-
-    override suspend fun initialize(): View {
-        val available = rime.runOnReady { availableSchemata().toSet() }
-        val enabled = rime.runOnReady { enabledSchemata().map { it.id } }
-        val entries = available.filter { enabled.contains(it.id) }
-        ui =
-            SchemaListUi(
-                requireContext(),
-                initialEntries = entries,
-                contentSource = { (available - adapter.items.toSet()).toTypedArray() },
-            )
-        resetDustman()
-        ui.adapter.setViewModel(viewModel)
-        ui.adapter.addOnItemChangedListener(this)
-        viewModel.enableToolbarEditButton(enabled.isNotEmpty()) {
-            ui.adapter.enterMultiSelect(requireActivity().onBackPressedDispatcher)
-        }
-        return ui.root
-    }
-
-    override fun onStart() {
-        super.onStart()
-        if (::ui.isInitialized) {
-            viewModel.enableToolbarEditButton(ui.adapter.items.isNotEmpty()) {
-                ui.adapter.enterMultiSelect(requireActivity().onBackPressedDispatcher)
-            }
-        }
-    }
-
-    override fun onStop() {
-        persistSchemaList()
-        if (::ui.isInitialized) {
-            ui.adapter.exitMultiSelect()
-        }
-        viewModel.disableToolbarEditButton()
-        super.onStop()
-    }
-
-    override fun onDestroy() {
-        if (::ui.isInitialized) {
-            ui.adapter.removeItemChangedListener()
-        }
-        super.onDestroy()
-    }
-
-    override fun onItemAdded(
-        idx: Int,
-        item: SchemaItem,
-    ) {
-        dustman.addOrUpdate(item.toString(), item)
-    }
-
-    override fun onItemRemoved(
-        idx: Int,
-        item: SchemaItem,
-    ) {
-        dustman.remove(item.toString())
-    }
-
-    override fun onItemAddedBatch(items: List<SchemaItem>) {
-        items.forEach { dustman.addOrUpdate(it.toString(), it) }
-    }
-
-    override fun onItemRemovedBatch(items: List<SchemaItem>) {
-        items.forEach { dustman.remove(it.toString()) }
-    }
-
-    private fun persistSchemaList() {
-        if (!dustman.dirty) return
-        val schemaIds = ui.adapter.items.map { it.id }.toTypedArray()
-        resetDustman()
-        Timber.i("Persisting schema list: ${schemaIds.joinToString()}")
-        TrimeApplication.getInstance().coroutineScope.launch {
-            withContext(Dispatchers.IO) {
-                val sessionName = "schema-list-persist"
-                runCatching {
-                    val session = RimeDaemon.createSession(sessionName)
-                    try {
-                        session.runOnReady {
-                            setEnabledSchemata(schemaIds)
-                            deploy(skipImport = true)
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        preferenceScreen = preferenceManager.createPreferenceScreen(requireContext()).apply {
+            addCategory(R.string.quick_settings_input) {
+                layoutPreference = ListPreference(context).apply {
+                    key = "quick_input_layout"
+                    isPersistent = false
+                    isIconSpaceReserved = false
+                    setTitle(R.string.quick_settings_layout)
+                    setDialogTitle(R.string.quick_settings_layout)
+                    entries = arrayOf(getString(R.string.quick_settings_full_pinyin), getString(R.string.quick_settings_t9))
+                    entryValues = arrayOf(InputLayout.FULL_PINYIN.name, InputLayout.T9.name)
+                    setOnPreferenceChangeListener { _, value ->
+                        if (!changingInput) {
+                            changeInput(
+                                InputSetupSelection(
+                                    InputLayout.valueOf(value.toString()),
+                                    state?.selection?.variant ?: ChineseVariant.SIMPLIFIED,
+                                ),
+                            )
                         }
-                        RimeMaintenanceMutex.withLock {
-                            if (UserDataManager.usesExternalSync()) {
-                                UserDataManager.exportConfigFilesToExternal().getOrThrow()
-                            }
-                        }
-                    } finally {
-                        RimeDaemon.destroySession(sessionName)
+                        false // Only a confirmed native selection updates the displayed value.
                     }
-                }.onFailure {
-                    if (it is CancellationException) throw it
-                    Timber.e(it, "Failed to persist schema list")
                 }
+                addPreference(layoutPreference)
+            }
+            addCategory(R.string.quick_settings_variant) {
+                variantPreference = ListPreference(context).apply {
+                    key = "quick_chinese_variant"
+                    isPersistent = false
+                    isIconSpaceReserved = false
+                    setTitle(R.string.settings_output_script)
+                    setDialogTitle(R.string.quick_settings_variant)
+                    entries = arrayOf(getString(R.string.quick_settings_simplified), getString(R.string.quick_settings_traditional))
+                    entryValues = ChineseVariant.entries.map { it.name }.toTypedArray()
+                    setOnPreferenceChangeListener { _, value ->
+                        val selected = state?.selection
+                        if (!changingInput && selected != null) {
+                            changeInput(selected.copy(variant = ChineseVariant.valueOf(value.toString())))
+                        }
+                        false
+                    }
+                }
+                addPreference(variantPreference)
+                fontPreference = Preference(context).apply {
+                    isIconSpaceReserved = false
+                    setTitle(R.string.settings_keyboard_font)
+                    setOnPreferenceClickListener {
+                        if (fontDialog?.isShowing != true) {
+                            fontDialog = KeyboardFontPicker.show(context) { summary = KeyboardFontPicker.label(context) }
+                        }
+                        true
+                    }
+                }
+                addPreference(fontPreference)
+            }
+        }
+        updateInputUi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        fontPreference.summary = KeyboardFontPicker.label(requireContext())
+        if (!changingInput) readInputState()
+    }
+
+    private fun readInputState() {
+        changingInput = true
+        inputReadFailed = false
+        updateInputUi()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                state = viewModel.rime.runOnReady { InputSetupController.inspect(this) }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                state = null
+                inputReadFailed = true
+                context?.toast(R.string.quick_settings_read_failed)
+            } finally {
+                changingInput = false
+                if (isAdded && view != null) updateInputUi()
             }
         }
     }
 
-    private fun resetDustman() {
-        dustman.reset(ui.adapter.items.associateBy { it.toString() })
+    private fun changeInput(selection: InputSetupSelection) {
+        changingInput = true
+        updateInputUi()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                state = viewModel.rime.runOnReady { InputSetupController.apply(this, selection) }
+                context?.toast(R.string.quick_settings_applied)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: InputSetupException) {
+                if (!failure.previousRestored) {
+                    state = null
+                    inputReadFailed = true
+                }
+                val message = when {
+                    !failure.previousRestored -> R.string.quick_settings_restore_failed
+                    failure.reason == InputSetupFailure.UNAVAILABLE_SCHEMA -> R.string.quick_settings_schema_unavailable
+                    failure.reason == InputSetupFailure.PENDING_INPUT -> R.string.quick_settings_pending_input
+                    failure.reason == InputSetupFailure.UNSUPPORTED_CONFIGURATION -> R.string.quick_settings_unsupported
+                    else -> R.string.quick_settings_apply_failed
+                }
+                context?.toast(message)
+            } catch (_: Exception) {
+                context?.toast(R.string.quick_settings_apply_failed)
+            } finally {
+                changingInput = false
+                if (isAdded && view != null) updateInputUi()
+            }
+        }
+    }
+
+    private fun updateInputUi() {
+        val selected = state?.selection
+        layoutPreference.value = selected?.layout?.name
+        variantPreference.value = selected?.variant?.name
+        layoutPreference.summary = when {
+            selected != null -> layoutPreference.entry
+            state != null -> getString(R.string.quick_settings_keep_custom)
+            inputReadFailed -> getString(R.string.quick_settings_read_failed)
+            else -> getString(R.string.quick_settings_loading)
+        }
+        variantPreference.summary = variantPreference.entry
+        layoutPreference.isEnabled = !changingInput && state != null
+        variantPreference.isEnabled = !changingInput && selected != null
+    }
+
+    override fun onDestroyView() {
+        fontDialog?.dismiss()
+        fontDialog = null
+        super.onDestroyView()
     }
 }

@@ -2373,32 +2373,28 @@ object EditorLifecycleProbe {
                             val preferences = AppPrefs.defaultInstance().keyboard
                             val hintsVisible = !preferences.hideKeyHint.getValue()
                             val symbolsVisible = !preferences.hideKeySymbol.getValue()
-                            val labels = listOf("ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")
+                            // The same T9 keys keep their printed letter groups when the
+                            // runtime ASCII option changes. The globe opens a separate layout.
+                            val labels = listOf("abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz")
                             for (digit in 2..9) {
                                 val key = active.keys.single { it.code == KeyEvent.KEYCODE_0 + digit }
-                                val description = if (ascii) digit.toString() else labels[digit - 2] + if (hintsVisible || symbolsVisible) " $digit" else ""
+                                val description = labels[digit - 2] + if (hintsVisible || symbolsVisible) " $digit" else ""
                                 if (views.getValue(key.index).contentDescription?.toString() != description) return mismatch("Key ${key.index} expected=$description")
                             }
                             val symbols = active.keys.single { it.click?.select == "symbols" }
-                            val symbolCaption = if (ascii) {
-                                if (theme == "trime") "符號" else "更多"
-                            } else {
-                                "符号"
-                            }
-                            val symbolDescription = symbolCaption + if (symbolsVisible) {
-                                if (theme == "trime") " 方案" else " 菜单"
-                            } else {
-                                ""
-                            }
+                            val menu = if (theme == "trime") "方案" else "菜单"
+                            val symbolDescription = if (symbolsVisible) "!@# $menu" else "!@#"
                             if (views.getValue(symbols.index).contentDescription?.toString() != symbolDescription) return mismatch("Key ${symbols.index} expected=$symbolDescription")
-                            for ((code, nativeLabel, asciiLabel) in listOf(
-                                Triple(KeyEvent.KEYCODE_COMMA, "，", ","),
-                                Triple(KeyEvent.KEYCODE_PERIOD, "。", "."),
-                            )) {
-                                val key = active.keys.single { it.code == code }
-                                val description = if (ascii) asciiLabel else nativeLabel
-                                if (views.getValue(key.index).contentDescription?.toString() != description) return mismatch("Key ${key.index} expected=$description")
-                            }
+                            val globe = active.keys.single { it.click?.select == ".ascii" }
+                            val language = service.getString(R.string.t13_key_switch_language)
+                            if (views.getValue(globe.index).contentDescription?.toString() != language) return mismatch("Globe expected=$language")
+                            val retype = active.keys.single { it.click?.command == "t9_cancel" }
+                            if (views.getValue(retype.index).contentDescription?.toString() != "重输") return mismatch("Missing retype label")
+                            val sidebar = descendants(checkNotNull(input())).filterIsInstance<T9DisambiguationView>().single().sidebar
+                            val marks = descendants(sidebar).filterIsInstance<TextView>()
+                                .filter { it.isShown && it.isClickable }
+                                .map { it.text.toString() }.toList()
+                            if (marks != listOf("，", "。", "？", "！")) return mismatch("Punctuation sidebar: $marks")
                             return true
                         }
                         val cached = main { currentViews() }
@@ -2406,12 +2402,12 @@ object EditorLifecycleProbe {
                             setRuntimeOption("ascii_mode", true)
                             check(statusCached.isAsciiMode)
                         }
-                        until("$theme cached T9 accessibility changes to actual ASCII labels") { descriptionsMatch(true, cached) }
+                        until("$theme cached T9 keeps accessible labels in ASCII mode") { descriptionsMatch(true, cached) }
                         api {
                             setRuntimeOption("ascii_mode", false)
                             check(!statusCached.isAsciiMode)
                         }
-                        until("$theme cached T9 accessibility changes back to ABC and Chinese punctuation") { descriptionsMatch(false, cached) }
+                        until("$theme cached T9 keeps letter groups and punctuation in Chinese mode") { descriptionsMatch(false, cached) }
                         // Freeze the next queued native mode until a fresh themed T9 view has
                         // actually been constructed from the preceding ASCII native cache.
                         api { setRuntimeOption("ascii_mode", true) }
@@ -2432,7 +2428,7 @@ object EditorLifecycleProbe {
                             }
                             main {
                                 currentViews().also { rebuilt ->
-                                    check(descriptionsMatch(true, rebuilt)) { "$theme rebuilt T9 did not describe its actual initial ASCII labels" }
+                                    check(descriptionsMatch(true, rebuilt)) { "$theme rebuilt T9 lost accessible labels in ASCII mode" }
                                 }
                             }
                         } finally {
@@ -2443,7 +2439,7 @@ object EditorLifecycleProbe {
                             setRuntimeOption("ascii_mode", false)
                             check(!statusCached.isAsciiMode)
                         }
-                        until("$theme rebuilt T9 accessibility refreshes native labels without replacing views") { descriptionsMatch(false, rebuilt) }
+                        until("$theme rebuilt T9 keeps accessible labels without replacing views") { descriptionsMatch(false, rebuilt) }
                     }
                     suspend fun verifyThemeLayoutAndCandidates() {
                         for (theme in listOf("trime", "tongwenfeng.trime")) {

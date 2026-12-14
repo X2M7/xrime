@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_font_theme">跟隨主題</string>
+    <string name="settings_font_system">系統預設</string>
+    <string name="settings_font_bold">粗體</string>
+    <string name="settings_font_serif">襯線體</string>
+    <string name="settings_font_monospace">等寬體</string>
+    <string name="settings_keyboard_font">鍵盤字型</string>
+    <string name="settings_output_script">中文輸出</string>
+    <string name="settings_input_summary">全拼、九鍵、簡繁選擇與字型</string>
+    <string name="settings_quick_summary">鍵盤高度、按鍵回饋與模糊音</string>
+    <string name="settings_dictionaries_data">詞庫與資料</string>
+    <string name="settings_dictionary_summary">匯入本機詞庫、編輯短語與管理備份</string>
+    <string name="settings_profile_summary">儲存位置、設定匯入匯出與同步</string>
+    <string name="settings_privacy_system">隱私與系統</string>
+    <string name="settings_general_summary">隱私模式、內嵌建議與語音輸入</string>
+    <string name="settings_import_dictionary">匯入本機詞庫</string>
+    <string name="settings_dictionary_format">全拼與九鍵共用。選擇不超過 32 MiB 的 UTF-8 文字檔。每行用定位字元分隔詞語、拼音和選填的非負整數詞頻。音節間用空格，如「ce shi」。</string>
+    <string name="settings_gestures">手勢與按鍵時間</string>
+    <string name="settings_shortcuts">按鍵行為</string>
+    <string name="settings_layout">佈局與顯示</string>
+    <string name="settings_t9">九鍵拼音與校正</string>
+</resources>

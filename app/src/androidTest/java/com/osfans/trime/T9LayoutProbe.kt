@@ -30,10 +30,8 @@ import com.osfans.trime.ime.composition.T9DisambiguationView
 import com.osfans.trime.ime.core.InputView
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyView
-import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.osfans.trime.ime.keyboard.KeyboardView
 import com.osfans.trime.ime.keyboard.KeyboardWindow
-import com.osfans.trime.ime.keyboard.T9LayoutPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.kodein.di.direct
@@ -91,6 +89,17 @@ class T9LayoutProbe(
         val index = window().currentKeyboard.keys.indexOfFirst { it.click?.code == code }
         check(index >= 0) { "Missing key $code" }
         return keys()[index]
+    }
+
+    private fun commandKey(command: String): KeyView {
+        val index = window().currentKeyboard.keys.indexOfFirst { it.click?.command == command }
+        check(index >= 0) { "Missing key $command" }
+        return keys()[index]
+    }
+
+    private fun punctuation(mark: String): TextView {
+        val sidebar = descendants(input()).filterIsInstance<T9DisambiguationView>().single().sidebar
+        return descendants(sidebar).filterIsInstance<TextView>().single { it.isShown && it.text == mark }
     }
 
     private fun bounds(): List<Rect> = keys().map { view ->
@@ -155,16 +164,9 @@ class T9LayoutProbe(
             val boxes = bounds()
             val density = keyboard().resources.displayMetrics.density
             val display = keyboard().resources.displayMetrics
-            val style = input().theme.style
-            val expected = T9LayoutPolicy.widths(
-                (display.widthPixels / density).toInt(),
-                if (input().context.isLandscapeMode()) style.keyboardPaddingLand else style.keyboardPadding,
-                keyboard().resources.configuration.fontScale,
-                prefs.t9OneHand.getValue().ordinal,
-                (display.heightPixels / density).toInt(),
-            )
             val sidebar = descendants(input()).filterIsInstance<T9DisambiguationView>().single().sidebar
-            check((sidebar.width > 0) == (expected.choices > 0)) { "$label: wrong pinyin-list orientation" }
+            check(sidebar.isShown && sidebar.width > 0) { "$label: missing left column" }
+            check(descendants(sidebar).filterIsInstance<TextView>().count { it.isShown && it.isClickable } == 4)
             check(boxes.size == 17)
             boxes.forEach { box ->
                 check(box.width() >= 48 * density - 1 && box.height() >= 48 * density - 1) { "$label: touch target $box at density $density" }
@@ -181,17 +183,27 @@ class T9LayoutProbe(
             }
             boxes
         }
+        val editorBefore = main { field.text.toString() }
         api { "64426".forEach { processKey(it.code) } }
         delay(250)
-        check(main { bounds() } == before) { "$label: candidates moved the primary keys" }
+        val bar = main { descendants(input()).filterIsInstance<T9DisambiguationView>().single() }
+        main {
+            check(bounds() == before) { "$label: candidates moved the primary keys" }
+            check(!bar.isShown && bar.sidebar.isShown) { "$label: unexpected key history or missing pinyin choices" }
+            check(field.text.toString() == editorBefore) { "$label: raw digits in editor" }
+            check(!input().di.direct.instance<PreeditDelegate>().ui.visible) { "$label: raw digits in floating preedit" }
+        }
+        screenshot("$label-pending")
         api {
             val ni = t9Cached.choices.first { it.spelling == "ni" && !it.completion }
             check(t9Action(t9Cached.revision, com.osfans.trime.core.T9Action.Lock, ni.start, ni.end, ni.spelling))
         }
         check(main { bounds() } == before) { "$label: locking moved the primary keys" }
-        val bar = main { descendants(input()).filterIsInstance<T9DisambiguationView>().single() }
-        check(main { bar.isShown && bar.height > 0 })
         main {
+            check(bar.isShown && bar.height > 0)
+            check(descendants(bar).filterIsInstance<TextView>().none { it.text.any(Char::isDigit) }) {
+                "$label: raw digits next to locked syllable"
+            }
             val position = IntArray(2)
             bar.getLocationOnScreen(position)
             check(position[1] >= 0 && position[1] + bar.height <= before.minOf { it.top }) { "$label: composition controls overlap the keyboard" }
@@ -208,13 +220,18 @@ class T9LayoutProbe(
                 bar.sidebar.getLocationOnScreen(position)
                 val sidebar = Rect(position[0], position[1], position[0] + bar.sidebar.width, position[1] + bar.sidebar.height)
                 before.forEach { check(!Rect.intersects(sidebar, it)) { "$label: pinyin sidebar overlaps $it" } }
-                if (prefs.t9OneHand.getValue() == AppPrefs.Keyboard.OneHandMode.LEFT) {
-                    check(sidebar.left >= before.maxOf { it.right }) { "$label: left-handed keys must stay nearest the left edge" }
-                } else {
-                    check(sidebar.right <= before.minOf { it.left })
-                }
+                check(sidebar.left >= before[12].left && sidebar.right <= before[0].left)
+                check(sidebar.top >= before[0].top && sidebar.bottom <= before[12].top)
+                check(sidebar.height() >= before[0].height() * 2)
             }
         }
+        screenshot(label)
+        api { clearComposition() }
+        check(main { bounds() } == before) { "$label: clearing candidates moved the primary keys" }
+        phase("PASS layout $label: 17 targets >=48dp, stable 3x3 grid, no key overlap or raw digits")
+    }
+
+    private fun screenshot(label: String) {
         instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
             try {
                 File(instrumentation.targetContext.cacheDir, "$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -222,9 +239,6 @@ class T9LayoutProbe(
                 bitmap.recycle()
             }
         } ?: error("Screenshot unavailable")
-        api { clearComposition() }
-        check(main { bounds() } == before) { "$label: clearing candidates moved the primary keys" }
-        phase("PASS layout $label: 17 targets >=48dp, stable 3x3 grid, no key overlap")
     }
 
     private fun touch(view: View, action: Int, down: Long, x: Float = view.width / 2f) = main {
@@ -301,23 +315,29 @@ class T9LayoutProbe(
         api { "64426".forEach { processKey(it.code) } }
         val space = main { key(KeyEvent.KEYCODE_SPACE) }
         down = SystemClock.uptimeMillis()
+        val slideEnd = space.width / 2f - (prefs.swipeTravel.getValue() + 5) * density
         touch(space, MotionEvent.ACTION_DOWN, down)
-        touch(space, MotionEvent.ACTION_MOVE, down, space.width / 2f - (prefs.swipeTravel.getValue() + 5) * density)
-        touch(space, MotionEvent.ACTION_UP, down)
+        touch(space, MotionEvent.ACTION_MOVE, down, slideEnd)
+        touch(space, MotionEvent.ACTION_UP, down, slideEnd)
         api {
             check(getRawInput() == "64426") { "Space swipe committed or changed raw input" }
-            check(compositionCached.cursorPos in 0..3) { "Space swipe did not move the caret by multiple steps" }
+            processKey('7'.code)
+            check(getRawInput().indexOf('7') in 0..3) { "Space swipe did not move the caret by multiple steps" }
         }
         phase("PASS gestures: literal 2-9, pending composition, middle caret, swipe-back, cancel, multi-step space slide")
         reset()
         api { "64".forEach { processKey(it.code) } }
         tap(main { keys().first() })
         api { check(getRawInput() == "64'") { "Separator did not delimit the syllable: ${getRawInput()}" } }
+        tap(main { commandKey("t9_cancel") })
+        api { check(getRawInput().isEmpty()) { "Retype left a pending syllable" } }
+        tap(main { commandKey("t9_cancel") })
+        check(main { field.text.toString() } == "P:") { "Retype deleted committed text" }
         reset()
-        tap(main { keys().last() })
+        tap(main { commandKey("t9_digit") })
         check(main { field.text.toString() } == "P:0") { "0 was treated as a candidate number" }
-        tap(main { key(KeyEvent.KEYCODE_COMMA) })
-        tap(main { key(KeyEvent.KEYCODE_PERIOD) })
+        tap(main { punctuation("，") })
+        tap(main { punctuation("。") })
         check(main { field.text.toString() } == "P:0，。") { "Punctuation differs from the T9 schema: ${main { field.text }}" }
         reset()
         api {
@@ -325,7 +345,7 @@ class T9LayoutProbe(
             processKey(0xff08)
             check(t9Cached.canUndo)
         }
-        tap(main { keys().last() })
+        tap(main { commandKey("t9_digit") })
         api { check(!t9Cached.canUndo && getRawInput().isEmpty()) { "Literal digit retained the previous composition undo history" } }
         reset()
         api {
@@ -334,7 +354,7 @@ class T9LayoutProbe(
             check(t9Action(t9Cached.revision, com.osfans.trime.core.T9Action.Lock, ni.start, ni.end, ni.spelling))
             moveCursorPos(0)
         }
-        tap(main { keys().last() })
+        tap(main { commandKey("t9_digit") })
         check(main { field.text.toString() } == "P:644260") { "Literal 0 lost locked input or exposed private encoding: ${main { field.text }}" }
         reset()
         api { "64".forEach { processKey(it.code) } }
@@ -398,7 +418,15 @@ class T9LayoutProbe(
                 check(candidate >= 0 && selectCandidate(candidate, true))
             }
             check(main { field.text.toString() } == "P:你好") { "Full-pinyin candidate commit changed" }
-            phase("PASS full pinyin: real letter taps and Hanzi candidate commit")
+            val space = main { key(KeyEvent.KEYCODE_SPACE) }
+            val down = SystemClock.uptimeMillis()
+            val end = space.width / 2f - 40 * space.resources.displayMetrics.density
+            touch(space, MotionEvent.ACTION_DOWN, down)
+            touch(space, MotionEvent.ACTION_MOVE, down, end)
+            touch(space, MotionEvent.ACTION_UP, down, end)
+            api { }
+            check(main { field.selectionStart < 4 && field.text.toString() == "P:你好" }) { "Full pinyin space slide failed" }
+            phase("PASS full pinyin: real letter taps, Hanzi candidate commit and space slide")
         } finally {
             prefs.t9OneHand.setValue(originalHand)
             prefs.t9KeyHeight.setValue(originalHeight)

@@ -9,6 +9,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -31,6 +32,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     private var isLongPressed = false
     private var slideActivated = false
+    private var cursorSlide: CursorSlide? = null
     private var swipeTriggered = false
 
     private var longPressJob: Job? = null
@@ -103,6 +105,14 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
                 isLongPressed = false
                 slideActivated = false
+                cursorSlide = if (isSlideCursor && onSlide != null && swipeTravel > 0) {
+                    CursorSlide(
+                        minOf(dp(swipeTravel), ViewConfiguration.get(context).scaledTouchSlop).coerceAtLeast(1).toFloat(),
+                        dp(slideStepSize).coerceAtLeast(1).toFloat(),
+                    )
+                } else {
+                    null
+                }
                 swipeTriggered = false
                 lastSwipeBehavior = KeyBehavior.CLICK
 
@@ -128,7 +138,9 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
                 onMove?.invoke(x, y, isLongPressed)
 
-                if ((isSlideCursor || isSlideDelete) && onSlide != null && !isLongPressed && swipeTravel > 0) {
+                if (cursorSlide != null) {
+                    moveCursor(event)
+                } else if (isSlideDelete && onSlide != null && !isLongPressed && swipeTravel > 0) {
                     if (!slideActivated) {
                         if (abs(dx) >= dp(swipeTravel) && abs(dx) > abs(dy)) {
                             slideActivated = true
@@ -168,18 +180,23 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 if (vibrateOnKeyRelease) InputFeedbackManager.keyPressVibrate(this)
                 cancelJobs()
 
+                // A short flick may arrive as DOWN and UP with no intermediate MOVE.
+                moveCursor(event)
                 if (slideActivated) {
+                    releaseCursor()
                     onSlide?.invoke(0, x, y)
                     onCancel?.invoke()
                     return true
                 }
 
                 if (isLongPressed) {
+                    cursorSlide = null
                     if (isRepeatable) onCancel?.invoke() else dispatchBehavior(KeyBehavior.LONG_CLICK, true)
                     return true
                 }
 
                 detectSwipe(dx, dy).takeIf { it != KeyBehavior.CLICK }?.let { lastSwipeBehavior = it }
+                cursorSlide = null
 
                 if (swipeTriggered) {
                     dispatchBehavior(lastSwipeBehavior, false)
@@ -227,6 +244,27 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
         return true
     }
 
+    private fun moveCursor(event: MotionEvent) {
+        val slide = cursorSlide ?: return
+        if (isLongPressed || swipeTriggered) return
+        // Track batched excursions even if a finger returns to the start within one frame.
+        var delta = 0
+        for (i in 0 until event.historySize) {
+            delta += slide.move(event.getHistoricalX(i) - startX, event.getHistoricalY(i) - startY)
+        }
+        delta += slide.move(event.x - startX, event.y - startY)
+        if (slide.active && !slideActivated) {
+            slideActivated = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+        }
+        if (delta != 0) onSlide?.invoke(delta, event.x, event.y)
+    }
+
+    private fun releaseCursor() {
+        if (cursorSlide?.active == true) parent?.requestDisallowInterceptTouchEvent(false)
+        cursorSlide = null
+    }
+
     private fun startLongPressJob(currentTouchId: Int) {
         longPressJob = lifecycleScope.launch {
             delay(longPressTimeout.toLong())
@@ -257,6 +295,8 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     private fun detectSwipe(dx: Float, dy: Float): KeyBehavior {
         val absDx = abs(dx)
         val absDy = abs(dy)
+        // Velocity alone must not steal a tap or long press from the space key.
+        cursorSlide?.let { if (absDx >= absDy || absDy < it.threshold) return KeyBehavior.CLICK }
 
         val distance = if (absDx > absDy) absDx else absDy
         val elapsed = SystemClock.elapsedRealtime() - startTime
@@ -329,6 +369,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     }
 
     fun cancelGesture() {
+        releaseCursor()
         touchActive = false
         touchId = (touchId + 1) and 0xFFFF
         lastTapTime = 0

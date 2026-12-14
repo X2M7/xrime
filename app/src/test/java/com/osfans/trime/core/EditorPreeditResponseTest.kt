@@ -24,6 +24,18 @@ class EditorPreeditResponseTest :
             compositionForEditor(normal, false) shouldBe normal
         }
 
+        "T9 key sequences stay out of both inline and floating preedit" {
+            for (keys in listOf("2", "23744", "23'744", "ce 744", "你426")) {
+                val pending = CompositionProto(keys.length, keys.length, 0, keys.length, keys, "测试")
+                for (mode in InlinePreeditMode.entries) {
+                    editorPreeditResponse(pending, mode, true, false) shouldBe
+                        EditorPreeditResponse(InlinePreeditProto(""), CompositionProto())
+                }
+                editorPreeditResponse(pending, InlinePreeditMode.COMPOSING_TEXT, false, false).inlinePreedit shouldBe
+                    InlinePreeditProto(keys, keys.length)
+            }
+        }
+
         "ordinary inline modes preserve raw cursor and commit preview behavior" {
             val normal = CompositionProto(5, 2, 0, 5, "nihao", "你好")
             for (t9 in listOf(false, true)) {

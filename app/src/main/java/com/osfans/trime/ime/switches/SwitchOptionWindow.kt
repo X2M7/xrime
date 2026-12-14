@@ -18,6 +18,7 @@ import com.osfans.trime.core.SchemaItem
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.InputSetupController
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.ToolButton
@@ -93,6 +94,9 @@ class SwitchOptionWindow(di: DI) :
     private suspend fun RimeApi.applyOption(option: String, value: Boolean) {
         setRuntimeOption(option, value)
         persistOption(option, value)
+        if (option == "simplification" || option == "zh_simp") {
+            InputSetupController.rememberVariant(inspectInputSetup())
+        }
     }
 
     private suspend fun persistOption(option: String, value: Boolean) {

@@ -189,11 +189,12 @@ class ThemeLoaderTest :
                     mapOf("Keyboard_ascii" to ".ascii", "Keyboard_native" to ".native", "Keyboard_return" to ".return")
                         .forEach { (action, target) -> loaded.presetKeys.getValue(action).select shouldBe target }
                     val t9 = loaded.presetKeyboards.getValue("luna_pinyin_t9")
-                    t9.keys.size shouldBe 17
+                    t9.t9Sidebar shouldBe true
+                    t9.keys.count { it.click != null } shouldBe 17
                     t9.asciiKeyboard shouldBe "letter"
-                    val english = t9.keys.single { it.click == KeyActionToken.Plain("Keyboard_number") }
-                    english.longClick shouldBe KeyActionToken.Plain("Keyboard_ascii")
-                    english.hint shouldBe "EN"
+                    val english = t9.keys.single { it.click == KeyActionToken.Plain("Keyboard_ascii") }
+                    english.label shouldBe "ic@web"
+                    t9.keys.single { it.click == KeyActionToken.Plain("Keyboard_number") }.label shouldBe "123"
                     val letter = loaded.presetKeyboards.getValue("letter")
                     if (filename == "trime.yaml") {
                         letter.keys.single { it.click == KeyActionToken.Plain("Mode_switch") }.ascii shouldBe

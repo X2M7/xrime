@@ -2,6 +2,10 @@
 
 xrime 的 Android application ID 为 `com.x2m7.xrime`，显示名称为 `xrime`。代码命名空间保持 `com.osfans.trime`；这是代码类名，不是安装包身份。新 ID 使系统将 xrime 与旧 Trime 视为独立应用，应用私有数据不会自动迁移。Android 15 模拟器已同时安装 xrime 调试包与 X2M7/trime v3.3.13-t9.18，系统包列表和输入法列表均显示两个独立应用；该验证未清除应用数据或更改默认输入法。旧用户词典、配置和同步资料需单独导出并导入，迁移尚未完成设备验证。若两个应用手动选用同一外部数据目录，仍可能共享或互相改写数据。
 
+## 从正式版 1.0.0 升级到 1.0.1
+
+1.0.1 沿用 1.0.0 的应用 ID 和签名证书，版本代码从 `20261214` 升至 `20261215`。在[下载页](https://github.com/X2M7/xrime/releases/tag/v1.0.1)选择与设备架构匹配的 APK 直接安装即可，无需卸载。
+
 ## 从 Alpha 迁移到正式版
 
 **请先备份再卸载。** 1.0.0 沿用 `com.x2m7.xrime`，并启用新的发布证书。Android 无法将正式版直接安装在 Alpha 版之上。请先启用备用输入法，导出词典和配置到应用目录以外的位置，并确认备份可以读取。卸载 Alpha 后安装正式版，再导入备份。卸载会清除应用私有数据。请参考 [Android 应用签名说明](https://developer.android.com/studio/publish/app-signing)。

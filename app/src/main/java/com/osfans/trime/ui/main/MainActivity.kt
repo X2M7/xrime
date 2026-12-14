@@ -205,6 +205,10 @@ open class MainActivity : PublicWindowPilotActivity() {
                 onBackPressedDispatcher.onBackPressed()
                 return@setNavigationOnClickListener
             }
+            if (!shouldCheckSetup && navController.previousBackStackEntry == null) {
+                finish()
+                return@setNavigationOnClickListener
+            }
             // "minimize" the activity if we can't go back
             navController.navigateUp() || navigateToActivityParent() || moveTaskToBack(false)
         }
@@ -316,8 +320,10 @@ open class MainActivity : PublicWindowPilotActivity() {
                     NavigationRoute.About, NavigationRoute.License,
                     -> route.path
                 }
-                navController.popBackStack(NavigationRoute.Main.path, false)
-                navController.navigate(path)
+                // A setup shortcut should return straight to the unfinished wizard.
+                navController.navigate(path) {
+                    popUpTo(NavigationRoute.Main.path) { inclusive = !shouldCheckSetup }
+                }
             }
         }
     }
@@ -417,7 +423,8 @@ open class MainActivity : PublicWindowPilotActivity() {
     }
 
     private fun checkNotificationPermission() {
-        if (isFinishing || isDestroyed || !hasWindowFocus() ||
+        // Opening the dictionary or layout picker during setup needs no notifications.
+        if (!shouldCheckSetup || isFinishing || isDestroyed || !hasWindowFocus() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
             notificationPromptCancelled || notificationDialog?.isShowing == true ||
             XXPermissions.isGranted(this, Permission.POST_NOTIFICATIONS)

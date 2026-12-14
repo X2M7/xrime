@@ -114,8 +114,10 @@ class ThemeGoldenTest :
                 }
 
                 Then("color schemes and preset keys are decoded") {
-                    theme.presetColorSchemes.size shouldBe 37
-                    theme.presetKeys.size shouldBe 125
+                    theme.presetColorSchemes.size shouldBe 38
+                    theme.presetColorSchemes.getValue("default")["dark_scheme"] shouldBe "graphite"
+                    theme.presetColorSchemes.getValue("graphite")["light_scheme"] shouldBe "default"
+                    theme.presetKeys.size shouldBe 126
                     val brightnessDown = theme.presetKeys.getValue("BRIGHTNESS_DOWN")
                     brightnessDown.label shouldBe "亮度-"
                     brightnessDown.send shouldBe "BRIGHTNESS_DOWN"
@@ -233,9 +235,11 @@ class ThemeGoldenTest :
                         }
                     theme.presetKeys.getValue("Keyboard_ascii").label shouldBe "EN"
                     theme.presetKeys.getValue("Keyboard_native").label shouldBe "中文"
-                    theme.presetKeys.getValue("Keyboard_return").label shouldBe "返回"
+                    listOf("Keyboard_return", "Keyboard_default", "liquid_keyboard_exit").forEach {
+                        theme.presetKeys.getValue(it).label shouldBe "ic@arrow_left"
+                    }
                     theme.presetKeyboards.size shouldBe if (name == "trime.yaml") 21 else 51
-                    theme.presetKeys.size shouldBe if (name == "trime.yaml") 125 else 258
+                    theme.presetKeys.size shouldBe if (name == "trime.yaml") 126 else 259
                     theme.presetKeys.getValue("private_copy").command shouldBe "private_copy"
                     val panel = if (name == "trime.yaml") "xrime_text_editor" else "editor"
                     key(panel, "copy").longClick shouldBe KeyActionToken.Plain("private_copy")
@@ -246,16 +250,29 @@ class ThemeGoldenTest :
                     theme.presetKeys.getValue("TrimeCmp").option shouldBe "com.x2m7.xrime/com.osfans.trime.ui.main.MainActivity"
                 }
 
-                Then("$name exposes English on the real T9 number key and preserves Chinese punctuation") {
-                    val number = key("luna_pinyin_t9", "Keyboard_number")
-                    number.label shouldBe "123"
-                    number.width shouldBe 18f
-                    number.longClick shouldBe KeyActionToken.Plain("Keyboard_ascii")
-                    number.hint shouldBe "EN"
-                    key("luna_pinyin_t9", ",").label shouldBe "，"
-                    key("luna_pinyin_t9", ".").label shouldBe "。"
-                    key("luna_pinyin_t9", ",").width shouldBe 16f
-                    key("luna_pinyin_t9", ".").width shouldBe 16f
+                Then("$name gives full pinyin and T9 the same space and backspace icons and space gestures") {
+                    val space = theme.presetKeys.getValue("space")
+                    space.label shouldBe "ic@keyboard_space"
+                    space.send shouldBe "space"
+                    space.slideCursor shouldBe true
+                    theme.presetKeys.getValue("T9_space") shouldBe space
+                    val t9Space = key("luna_pinyin_t9", "T9_space")
+                    t9Space.label shouldBe ""
+                    t9Space.longClick shouldBe KeyActionToken.Plain("VOICE_ASSIST")
+                    val fullLayouts = if (name == "trime.yaml") listOf("default", "qwerty") else listOf("default")
+                    fullLayouts.forEach { layout ->
+                        val fullSpace = key(layout, "space")
+                        fullSpace.label shouldBe t9Space.label
+                        fullSpace.longClick shouldBe t9Space.longClick
+                        fullSpace.keyBackColor shouldBe t9Space.keyBackColor
+                        fullSpace.keyTextColor shouldBe t9Space.keyTextColor
+                    }
+                    val backspace = if (name == "trime.yaml") "BackSpace" else "BackSpace2"
+                    listOf("BackSpace", backspace, "T9_backspace").distinct().forEach {
+                        theme.presetKeys.getValue(it).label shouldBe "ic@backspace_outline"
+                    }
+                    key("default", backspace).label shouldBe ""
+                    key("luna_pinyin_t9", "T9_backspace").label shouldBe ""
                 }
 
                 Then("$name exposes a schema-native Chinese return on the actual English keyboard") {
@@ -331,8 +348,20 @@ class ThemeGoldenTest :
                     keyboard.asciiKeyboard shouldBe "letter"
                     keyboard.keyboardHeightLand shouldBe 200
                     keyboard.t9Layout shouldBe true
-                    keyboard.keys.size shouldBe 17
-                    val grid = keyboard.keys.take(12).filterIndexed { index, _ -> index % 4 != 3 }
+                    keyboard.t9Sidebar shouldBe true
+                    keyboard.t9Sidebar shouldBe true
+                    val rows = keyboard.keys.chunked(5)
+                    rows.size shouldBe 4
+                    rows.forEach { row ->
+                        row.map { it.width } shouldBe listOf(17f, 22f, 22f, 22f, 17f)
+                    }
+                    val upperRows = rows.take(3)
+                    upperRows.forEach { it.first().click shouldBe null }
+                    upperRows.map { it.last().click } shouldBe
+                        listOf("T9_backspace", "T9_retype", "T9_digit_0").map { KeyActionToken.Plain(it) }
+                    val grid = upperRows.flatMap { it.subList(1, 4) }
+                    grid.map { it.label } shouldBe listOf("分词", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz")
+                    grid.map { it.hint } shouldBe (1..9).map { it.toString() }
                     grid.map { it.click } shouldBe
                         listOf(KeyActionToken.Plain("T9_separator")) + (2..9).map { KeyActionToken.Plain(it.toString()) }
                     grid.map { it.longClick } shouldBe
@@ -342,10 +371,15 @@ class ThemeGoldenTest :
                         theme.presetKeys.getValue("T9_digit_$it").command shouldBe "t9_digit"
                         theme.presetKeys.getValue("T9_digit_$it").option shouldBe it.toString()
                     }
-                    theme.presetKeys.getValue("T9_space").slideCursor shouldBe true
+                    theme.presetKeys.getValue("T9_retype").label shouldBe "重输"
+                    theme.presetKeys.getValue("T9_retype").command shouldBe "t9_cancel"
                     theme.presetKeys.getValue("T9_backspace").repeatable shouldBe true
-                    val rows = keyboard.keys.take(12).chunked(4) + listOf(keyboard.keys.drop(12))
-                    rows.forEach { row -> row.sumOf { it.width.toDouble() } shouldBe 100.0 }
+                    val bottom = rows.last()
+                    bottom.map { it.click } shouldBe
+                        listOf("Keyboard_symbols", "Keyboard_ascii", "T9_space", "Keyboard_number", "T9_enter")
+                            .map { KeyActionToken.Plain(it) }
+                    bottom.map { it.label } shouldBe listOf("!@#", "ic@web", "", "123", "")
+                    theme.presetKeys.getValue("T9_enter").label shouldBe "ic@keyboard_return"
                 }
             }
         }

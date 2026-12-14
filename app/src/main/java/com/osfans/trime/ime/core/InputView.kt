@@ -246,7 +246,7 @@ class InputView(
     private var acceptsPreeditTouches = false
     internal val touchablePreeditView: View?
         get() = if (acceptsPreeditTouches) preedit.ui.root else null
-    private val t9 = T9DisambiguationView(themedContext, scope) { revision, action, start, end, spelling ->
+    private val t9 = T9DisambiguationView(themedContext, scope, { keyboardWindow.typeT9Punctuation(it) }) { revision, action, start, end, spelling ->
         service.postRimeJob { t9Action(revision, action, start, end, spelling) }
     }
     private val windowManager: BoardWindowManager by instance()
@@ -376,18 +376,18 @@ class InputView(
                     },
                 )
                 add(
+                    windowManager.view,
+                    lParams {
+                        below(t9)
+                        above(bottomPaddingSpace)
+                    },
+                )
+                add(
                     t9.sidebar,
                     lParams(0, 0) {
                         below(t9)
                         above(bottomPaddingSpace)
                         startToEndOf(leftPaddingSpace)
-                    },
-                )
-                add(
-                    windowManager.view,
-                    lParams {
-                        below(t9)
-                        above(bottomPaddingSpace)
                     },
                 )
                 add(
@@ -542,10 +542,11 @@ class InputView(
         }
         val left = safe.left + if (compositionPanel) dp(sizes.left) else sidePadding
         val right = safe.right + if (compositionPanel) dp(sizes.right) else sidePadding
-        val choiceWidth = dp(sizes.choices)
-        val compactSidebar = compositionPanel && resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+        val embedded = active && keyboardWindow.currentKeyboard.hasT9Sidebar
+        val choiceWidth = if (embedded) keyboardWindow.currentKeyboard.keys.firstOrNull()?.x ?: 0 else dp(sizes.choices)
+        val compactSidebar = !embedded && compositionPanel && resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
             availableHeight / density <= 480 && choiceWidth > 0
-        t9.setKeyboardLayout(active, choiceWidth > 0, compactSidebar, compositionPanel)
+        t9.setKeyboardLayout(active, choiceWidth > 0, compactSidebar, compositionPanel, embedded)
         var panelMaximum = 0
         if (compositionPanel) {
             val editorFont = TextPaint().apply {
@@ -582,16 +583,23 @@ class InputView(
         val unset = LayoutParams.UNSET
         leftPaddingSpace.updateLayoutParams { this.width = left }
         rightPaddingSpace.updateLayoutParams { this.width = right }
-        val choicesOnRight = compositionPanel && hand == AppPrefs.Keyboard.OneHandMode.LEFT && choiceWidth > 0
+        val choicesOnRight = !embedded && compositionPanel && hand == AppPrefs.Keyboard.OneHandMode.LEFT && choiceWidth > 0
         t9.sidebar.updateLayoutParams<LayoutParams> {
-            this.width = choiceWidth
+            val keyboard = if (embedded) keyboardWindow.currentKeyboard else null
+            val horizontalGap = keyboard?.horizontalGap ?: 0
+            val verticalGap = keyboard?.verticalGap ?: 0
+            marginStart = horizontalGap / 2
+            topMargin = verticalGap / 2
+            this.width = (choiceWidth - horizontalGap).coerceAtLeast(0)
+            height = ((keyboard?.keys?.lastOrNull()?.y ?: 0) - verticalGap).coerceAtLeast(0)
+            bottomToTop = if (embedded) unset else bottomPaddingSpace.id
             startToEndOf(if (choicesOnRight) windowManager.view else leftPaddingSpace)
             if (choicesOnRight) endToStartOf(rightPaddingSpace) else endToStart = unset
         }
         windowManager.view.updateLayoutParams<LayoutParams> {
             startToStart = unset
             endToEnd = unset
-            startToEndOf(if (choicesOnRight) leftPaddingSpace else t9.sidebar)
+            startToEndOf(if (choicesOnRight || embedded) leftPaddingSpace else t9.sidebar)
             endToStartOf(if (choicesOnRight) t9.sidebar else rightPaddingSpace)
         }
         preedit.ui.root.setPadding(left, 0, right, 0)

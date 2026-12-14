@@ -56,19 +56,7 @@ class UserDictionaryFragment : Fragment() {
                         ui.showSnackBar(getString(R.string.backed_up_x_to_sync_dir, dictName))
                     }
                 }
-                popup.menu.item(R.string.import_) {
-                    operate {
-                        val picked = storageAccess.pickFile(mimeTypes = arrayOf("text/plain")) ?: return@operate
-                        val count = readDocument(picked.uri) { input ->
-                            viewModel.rime.runOnReady {
-                                maintainUserDictionaries {
-                                    UserDictManager.importUserDict(input, dictName, picked.name).getOrThrow()
-                                }
-                            }
-                        }
-                        ui.showSnackBar(resources.getQuantityString(R.plurals.import_n_entries, count, count))
-                    }
-                }
+                popup.menu.item(R.string.import_) { importDictionary(dictName) }
                 popup.menu.item(R.string.export) {
                     operate {
                         val doc = storageAccess.createFile(filename = "$dictName.txt", mimeType = "text/plain") ?: return@operate
@@ -99,8 +87,7 @@ class UserDictionaryFragment : Fragment() {
                 popup.show()
             }
         }.apply {
-            fab.contentDescription = getString(R.string.userdict_merge_snapshot)
-            fab.setOnClickListener {
+            snapshotButton.setOnClickListener {
                 operate {
                     val picked = storageAccess.pickFile(mimeTypes = arrayOf("text/plain")) ?: return@operate
                     readDocument(picked.uri) { input ->
@@ -114,6 +101,8 @@ class UserDictionaryFragment : Fragment() {
                     ui.showSnackBar(getString(R.string.restored_from_x, picked.name))
                 }
             }
+            // Both bundled layouts use this dictionary, even before the first learned word.
+            importButton.setOnClickListener { importDictionary("luna_pinyin") }
             phraseButton.setOnClickListener { showPhraseActions() }
         }
     }
@@ -140,12 +129,24 @@ class UserDictionaryFragment : Fragment() {
         ui.adapter.submitList(entries)
     }
 
+    private fun importDictionary(dictName: String) = operate {
+        val picked = storageAccess.pickFile(mimeTypes = arrayOf("text/plain", "text/tab-separated-values")) ?: return@operate
+        val count = readDocument(picked.uri) { input ->
+            viewModel.rime.runOnReady {
+                maintainUserDictionaries {
+                    UserDictManager.importUserDict(input, dictName, picked.name).getOrThrow()
+                }
+            }
+        }
+        refreshDictionaries()
+        ui.showSnackBar(resources.getQuantityString(R.plurals.import_n_entries, count, count))
+    }
+
     private fun operate(block: suspend () -> Unit) {
         if (operationInProgress) return
         val ctx = requireContext()
         operationInProgress = true
-        ui.fab.isEnabled = false
-        ui.phraseButton.isEnabled = false
+        ui.setActionsEnabled(false)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 block()
@@ -155,8 +156,7 @@ class UserDictionaryFragment : Fragment() {
                 ctx.importErrorDialog(failure)
             } finally {
                 operationInProgress = false
-                ui.fab.isEnabled = true
-                ui.phraseButton.isEnabled = true
+                ui.setActionsEnabled(true)
             }
         }
     }

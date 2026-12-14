@@ -131,6 +131,10 @@ class KeyboardWindow(di: DI) :
 
     private val keyboardActionListener = commonKeyboardActionListener.listener
 
+    internal fun typeT9Punctuation(mark: String) {
+        if (activeKeyboard?.hasT9Sidebar == true) keyboardActionListener.onText(mark)
+    }
+
     private var lastIsPortrait: Boolean? = null
     private var containerWidth: Int = 0
     private var allowedWidth: Int = 0

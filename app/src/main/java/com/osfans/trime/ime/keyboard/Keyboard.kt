@@ -85,6 +85,7 @@ class Keyboard(
     /** Keyboard default ascii mode  */
     val asciiMode = selfConfig?.asciiMode == 1
     val isT9Layout = selfConfig?.t9Layout == true
+    val hasT9Sidebar = isT9Layout && selfConfig?.t9Sidebar == true
     val resetAsciiMode = selfConfig?.resetAsciiMode ?: true
     var lastAsciiMode: Boolean = asciiMode
 
@@ -232,7 +233,7 @@ class Keyboard(
                 }
 
                 if (!textKey.hasKeyboardSlot) {
-                    if (expandKeypressArea) spacers.add(Triple(xPos, widthPx, row))
+                    if (expandKeypressArea && !(hasT9Sidebar && xPos == 0)) spacers.add(Triple(xPos, widthPx, row))
                     xPos += widthPx
                     continue
                 }

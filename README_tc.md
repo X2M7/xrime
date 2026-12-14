@@ -11,16 +11,20 @@ xrime 是基於 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 
 ## 下載與狀態
 
-正式版 **[v1.0.0](https://github.com/X2M7/xrime/releases/tag/v1.0.0)** 支援 Android 5.0 以上版本。
+正式版 **[v1.0.1](https://github.com/X2M7/xrime/releases/tag/v1.0.1)** 支援 Android 5.0 以上版本。**已安裝 v1.0.0 的使用者可直接覆蓋升級。**
+
+- 首次設定可選全拼或九鍵，在「簡繁選擇」中一併設定鍵盤字型。
+- 九鍵左側可選拼音，輸入框和候選列下方不再顯示按鍵數字串。兩種配置都能左右滑動空白鍵移動游標。
+- 可在首次設定或「使用者詞典」中[匯入本機詞庫](docs/user-dictionary-transfer.md)，全拼與九鍵共用。
 
 > [!WARNING]
-> **Alpha 使用者請先備份，再解除安裝。** 套件名稱仍為 `com.x2m7.xrime`，但發布簽章已變更，無法直接覆蓋安裝 v1.0.0。
+> **Alpha 使用者請先備份，再解除安裝。** Alpha 與正式版的套件名稱均為 `com.x2m7.xrime`，簽章不同，無法直接覆蓋升級。
 >
 > 1. 保留並啟用備用輸入法。將詞典與設定匯出至 xrime 應用程式目錄以外的獨立位置，確認備份可用。
 > 2. 確認備份後再解除安裝 Alpha 版。解除安裝會刪除應用程式的私有資料。
-> 3. 安裝 v1.0.0 並匯入備份。
+> 3. 安裝 v1.0.1 並匯入備份。
 
-相容的手機與平板請選擇 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-arm64-v8a.apk)，對應架構的裝置與模擬器請選擇 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-x86_64.apk)。
+相容的手機與平板請選擇 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.1/xrime-1.0.1-arm64-v8a.apk)，對應架構的裝置與模擬器請選擇 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.1/xrime-1.0.1-x86_64.apk)。
 
 ARM64 安裝包尚未在實體裝置上驗證。部分上游問題仍待處理，完整 lint 仍有建置外掛升級提示。詳見[驗證紀錄](docs/xrime-verification.md)及[上游問題清單](docs/xrime-upstream-issues.md)。
 

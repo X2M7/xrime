@@ -5,87 +5,141 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center_horizontal"
-        android:padding="24dp">
-        <ImageView android:id="@+id/app_icon" android:layout_width="64dp" android:layout_height="64dp"
-            android:importantForAccessibility="no" android:src="@mipmap/ic_app_icon" />
-        <TextView android:id="@+id/step_text" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="20dp"
-            android:gravity="center" android:textSize="24sp" />
-        <TextView android:id="@+id/hint_text" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="16dp"
-            android:gravity="center" android:textSize="16sp" />
-        <RadioGroup android:id="@+id/storage_mode_options" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="16dp">
-            <RadioButton android:id="@+id/sync_from_external_option" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/sync_from_external" />
-            <TextView android:id="@+id/sync_from_external_desc" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginStart="32dp"
-                android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true"
-                android:text="@string/sync_from_external_desc" android:textSize="14sp" />
-            <RadioButton android:id="@+id/app_specific_storage_option" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/use_app_specific_storage" />
-            <TextView android:id="@+id/app_specific_storage_desc" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginStart="32dp"
-                android:clickable="true" android:focusable="true"
-                android:text="@string/use_app_specific_storage_desc" android:textSize="14sp" />
-        </RadioGroup>
-        <LinearLayout android:id="@+id/input_options" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical"
-            android:layout_marginTop="16dp" android:visibility="gone">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/setup__layout_label" android:textStyle="bold" />
-            <RadioGroup android:id="@+id/input_layout_options" android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <RadioButton android:id="@+id/keep_current_input_option" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:text="@string/setup__keep_current" />
-                <RadioButton android:id="@+id/full_pinyin_option" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:text="@string/setup__full_pinyin" />
-                <RadioButton android:id="@+id/nine_key_option" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:text="@string/setup__nine_key" />
-            </RadioGroup>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:text="@string/setup__charset_label"
-                android:textStyle="bold" />
-            <RadioGroup android:id="@+id/charset_options" android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <RadioButton android:id="@+id/simplified_option" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:text="@string/setup__simplified" />
-                <RadioButton android:id="@+id/traditional_option" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:text="@string/setup__traditional" />
-            </RadioGroup>
-            <TextView android:id="@+id/input_status" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                android:accessibilityLiveRegion="polite" />
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/app_icon"
+                android:layout_width="28dp" android:layout_height="28dp"
+                android:importantForAccessibility="no" android:src="@mipmap/ic_app_icon" />
+            <TextView
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="@string/trime_app_name"
+                android:textColor="?android:attr/textColorPrimary" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/step_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
+                android:importantForAccessibility="no" android:progressTint="@color/setup_accent" />
+            <TextView android:id="@+id/step_counter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="13sp" android:textColor="?android:attr/textColorSecondary" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/trial_options" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical"
+
+        <TextView android:id="@+id/step_text"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:textSize="25sp" android:textStyle="bold"
+            android:textColor="?android:attr/textColorPrimary" />
+        <TextView android:id="@+id/hint_text"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textSize="15sp" android:lineSpacingExtra="2dp"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <RadioGroup android:id="@+id/storage_mode_options"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/setup_section" android:padding="12dp"
             android:layout_marginTop="16dp" android:visibility="gone">
+            <RadioButton android:id="@+id/app_specific_storage_option"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:saveEnabled="false" android:text="@string/setup_local_storage" />
+            <TextView android:id="@+id/app_specific_storage_desc"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="32dp" android:layout_marginBottom="8dp"
+                android:clickable="true" android:focusable="true" android:gravity="center_vertical"
+                android:minHeight="48dp" android:text="@string/setup_local_storage_hint" />
+            <RadioButton android:id="@+id/sync_from_external_option"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:saveEnabled="false" android:text="@string/sync_from_external" />
+            <TextView android:id="@+id/sync_from_external_desc"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="32dp" android:clickable="true" android:focusable="true"
+                android:minHeight="48dp" android:gravity="center_vertical" android:text="@string/setup_external_storage_hint" />
+        </RadioGroup>
+
+        <LinearLayout android:id="@+id/input_options"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+            <TextView style="@style/SetupSectionTitle" android:text="@string/setup__layout_label" />
+            <RadioGroup android:id="@+id/input_layout_options"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:baselineAligned="false"
+                android:background="@drawable/setup_section">
+                <RadioButton style="@style/SetupChoice" android:id="@+id/full_pinyin_option"
+                    android:text="@string/setup__full_pinyin" />
+                <RadioButton style="@style/SetupChoice" android:id="@+id/nine_key_option"
+                    android:text="@string/setup__nine_key" />
+            </RadioGroup>
+
+            <TextView style="@style/SetupSectionTitle" android:text="@string/quick_settings_variant" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/setup_section" android:orientation="vertical">
+                <RadioGroup android:id="@+id/charset_options"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:baselineAligned="false">
+                    <RadioButton style="@style/SetupChoice" android:id="@+id/simplified_option"
+                        android:text="@string/setup__simplified" />
+                    <RadioButton style="@style/SetupChoice" android:id="@+id/traditional_option"
+                        android:text="@string/setup__traditional" />
+                </RadioGroup>
+                <View
+                    android:layout_width="match_parent" android:layout_height="1dp"
+                    android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
+                    android:background="@color/setup_divider" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/keyboard_font_button"
+                    style="@style/SetupRow" app:drawableStartCompat="@drawable/ic_baseline_text_fields_24"
+                    app:drawableTint="@color/setup_accent" />
+            </LinearLayout>
+            <TextView android:id="@+id/input_status"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
+                android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/trial_options"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
             <com.osfans.trime.ui.setup.SetupTrialEditText android:id="@+id/trial_input"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="96dp" android:gravity="top|start" android:inputType="textMultiLine"
+                android:background="@drawable/setup_section" android:padding="12dp"
                 android:imeOptions="flagNoExtractUi|flagNoPersonalizedLearning"
                 android:saveEnabled="false" android:hint="@string/setup__trial_hint" />
-            <TextView android:id="@+id/trial_status" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                android:accessibilityLiveRegion="polite" />
-            <Button android:id="@+id/trial_later_button" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="@string/setup__trial_later" />
+            <TextView android:id="@+id/trial_status"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
+            <Button android:id="@+id/trial_later_button"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:textAllCaps="false"
+                android:background="?android:attr/selectableItemBackground"
+                android:text="@string/setup__trial_later" />
         </LinearLayout>
-        <Button android:id="@+id/action_button" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="24dp" />
-        <FrameLayout android:id="@+id/done_row" android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp">
-            <androidx.appcompat.widget.AppCompatTextView android:id="@+id/done_text" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="@string/done"
-                android:gravity="center_vertical" app:drawableStartCompat="@drawable/ic_baseline_check_circle_24"
-                android:drawablePadding="8dp"
-                android:textColor="?android:attr/colorAccent" android:textSize="20sp" android:textStyle="bold" />
+
+        <Button android:id="@+id/action_button"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:background="@drawable/setup_action"
+            android:minHeight="48dp" android:padding="10dp"
+            android:textColor="@android:color/white" android:textAllCaps="false" />
+        <FrameLayout android:id="@+id/done_row"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="18dp">
+            <androidx.appcompat.widget.AppCompatTextView android:id="@+id/done_text"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/done" android:gravity="center_vertical"
+                app:drawableStartCompat="@drawable/ic_baseline_check_circle_24" android:drawablePadding="8dp"
+                app:drawableTint="@color/setup_accent" android:textColor="@color/setup_accent"
+                android:textSize="16sp" android:textStyle="bold" />
         </FrameLayout>
-        <Button android:id="@+id/advanced_button" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="16dp"
-            android:text="@string/setup__advanced" android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/dictionary_button"
+            style="@style/SetupRow" android:layout_marginTop="12dp" android:visibility="gone"
+            android:text="@string/settings_import_dictionary"
+            app:drawableStartCompat="@drawable/ic_baseline_book_24" app:drawableTint="@color/setup_accent" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/advanced_button"
+            style="@style/SetupRow" android:text="@string/setup__advanced" android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_baseline_settings_24" app:drawableTint="@color/setup_accent" />
     </LinearLayout>
 </ScrollView>

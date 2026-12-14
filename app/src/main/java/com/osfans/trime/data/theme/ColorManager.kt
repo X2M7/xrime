@@ -19,6 +19,7 @@ import androidx.collection.LruCache
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.math.MathUtils
 import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.util.ColorUtils
 import com.osfans.trime.util.NinePatchBitmapFactory
 import com.osfans.trime.util.WeakHashSet
@@ -39,6 +40,9 @@ object ColorManager {
     private val prefs = ThemeManager.prefs
 
     private var isNightMode = false
+    private val followSystemListener = PreferenceDelegate.OnChangeListener<Boolean> { _, _ ->
+        activateScheme(notify = true)
+    }
 
     val activeColorScheme: ColorScheme
         get() = requireNotNull(requireScope().activeColorScheme) { "ColorManager is not initialized" }
@@ -73,6 +77,7 @@ object ColorManager {
     }
 
     fun init(configuration: Configuration) {
+        prefs.followSystemDayNight.registerOnChangeListener(followSystemListener)
         isNightMode = configuration.isNightMode()
         activateScheme(notify = false)
 

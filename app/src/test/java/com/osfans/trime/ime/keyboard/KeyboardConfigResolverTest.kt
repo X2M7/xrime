@@ -22,8 +22,18 @@ class KeyboardConfigResolverTest :
                 paired.verticalGap shouldBe t9.verticalGap
                 paired.keys.map { it.click } shouldBe numeric.keys.map { it.click }
                 paired.keys.map { it.width } shouldBe numeric.keys.map { it.width }
-                paired.keys.first().keyBackColor shouldBe t9.keys.first().keyBackColor
+                val firstKey = t9.keys.first { it.click != null }
+                paired.keys.first().keyBackColor shouldBe firstKey.keyBackColor
+                paired.keys.first().keyTextColor shouldBe firstKey.keyTextColor
             }
+        }
+
+        "the numeric page ignores empty sidebar slots when taking colors from each T9 row" {
+            fun key(color: String) = TextKeyboard.TextKey(click = KeyActionToken.Plain("1"), keyBackColor = color, width = 50f)
+            val blank = TextKeyboard.TextKey(width = 50f, keyBackColor = "sidebar")
+            val t9 = TextKeyboard(keys = listOf(blank, key("row1"), blank, key("row2")))
+            val number = TextKeyboard(keys = List(4) { key("old") })
+            pairNumberStyle(number, t9).keys.map { it.keyBackColor } shouldBe listOf("row1", "row1", "row2", "row2")
         }
 
         "paired style respects explicit columns and zero-width empty keys" {

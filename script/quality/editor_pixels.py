@@ -8,6 +8,9 @@ from PIL import Image
 BOUNDS = re.compile(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]')
 
 
+T9_KEY_DESCRIPTIONS = ('abc 2', 'def 3', 'ghi 4', 'jkl 5', 'mno 6', 'pqrs 7', 'tuv 8', 'wxyz 9')
+
+
 def normalize_screenshot(image, root, display_rotation):
     """Align a screencap with the logical coordinates in a UI hierarchy.
 
@@ -55,7 +58,7 @@ def audit_t9_pixels(image, root, expected_size):
     if image.size != tuple(expected_size):
         raise ValueError('Screenshot and portrait display coordinates differ')
     checks = {}
-    for label in ('2 ABC', '3 DEF', '4 GHI', '5 JKL', '6 MNO', '7 PQRS', '8 TUV', '9 WXYZ'):
+    for label in T9_KEY_DESCRIPTIONS:
         matches = [n for n in root.iter('node') if n.get('content-desc') == label]
         if len(matches) != 1:
             raise ValueError('Expected exactly one visible key: ' + label)

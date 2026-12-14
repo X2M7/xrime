@@ -85,11 +85,11 @@ internal object DictionaryTextFormats {
     }
 
     /** Same phrase/code/weight column order as Rime TableDb; refuse silently skipped rows. */
-    fun validateTable(file: File): Int = validateTable(file.inputStream())
+    fun validateTable(file: File, forImport: Boolean = false): Int = validateTable(file.inputStream(), forImport)
 
     fun validateTable(bytes: ByteArray): Int = validateTable(bytes.inputStream())
 
-    private fun validateTable(input: InputStream): Int {
+    private fun validateTable(input: InputStream, forImport: Boolean = false): Int {
         var count = 0
         var comments = true
         lines(input) { line, number ->
@@ -102,8 +102,11 @@ internal object DictionaryTextFormats {
 
                 else -> {
                     val row = line.split('\t')
+                    // UserDbImporter uses negative counts as deletion markers and
+                    // TableDb adds one to the count before calculating its weight.
+                    val weight = if (row.size == 3) row[2].toIntOrNull() else 0
                     if (row.size !in 2..3 || row[0].isBlank() || row[1].isBlank() ||
-                        (row.size == 3 && row[2].toIntOrNull() == null)
+                        weight == null || (forImport && weight !in 0 until Int.MAX_VALUE)
                     ) {
                         throw IOException("Invalid dictionary entry at line $number")
                     }

@@ -15,6 +15,17 @@ import com.osfans.trime.data.prefs.PreferenceDelegateOwner
 class ThemePrefs(
     sharedPrefs: SharedPreferences,
 ) : PreferenceDelegateOwner(sharedPrefs, R.string.theme) {
+    enum class KeyboardFont(override val stringRes: Int) : PreferenceDelegateEnum {
+        THEME(R.string.settings_font_theme),
+        SYSTEM(R.string.settings_font_system),
+        BOLD(R.string.settings_font_bold),
+        SERIF(R.string.settings_font_serif),
+        MONOSPACE(R.string.settings_font_monospace),
+    }
+
+    // The picker lives with simplified/traditional output in both setup and settings.
+    val keyboardFont = enum("keyboard_font_family", KeyboardFont.THEME).apply { register() }
+
     val selectedTheme =
         string(
             R.string.selected_theme,

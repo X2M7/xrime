@@ -139,6 +139,7 @@ fallback_colors:
 preset_color_schemes:
   default:
     name: 預設／default #方案名稱
+    dark_scheme: graphite
     author: osfans #作者資訊
     back_color: 0xe4e7e9 #候選區背景
     border_color: 0xc1c7ca #邊框
@@ -172,6 +173,35 @@ preset_color_schemes:
     shadow_color: 0x000000 #按鍵文字陰影
     text_color: 0x5a676e #編碼
     text_back_color: 0xcce4e7e9 #編碼區背景
+
+  graphite:
+    name: 石墨黑／Graphite
+    light_scheme: default
+    back_color: 0x18181a
+    keyboard_back_color: 0x000000
+    border_color: 0x323235
+    candidate_separator_color: 0x323235
+    candidate_text_color: 0xf5f5f7
+    comment_text_color: 0xc2c2c7
+    hilited_candidate_back_color: 0x38383d
+    hilited_candidate_text_color: 0xffffff
+    hilited_comment_text_color: 0xe2e2e6
+    text_back_color: 0xee242427
+    text_color: 0xf5f5f7
+    hilited_back_color: 0x38383d
+    hilited_text_color: 0xffffff
+    key_back_color: 0x3b3b3e
+    key_text_color: 0xffffff
+    key_symbol_color: 0xc2c2c7
+    off_key_back_color: 0x19191b
+    off_key_text_color: 0xf5f5f7
+    on_key_back_color: 0xe3e3e8
+    on_key_text_color: 0x151517
+    hilited_key_back_color: 0x5b5b60
+    hilited_key_text_color: 0xffffff
+    hilited_key_symbol_color: 0xffffff
+    preview_back_color: 0x55555a
+    preview_text_color: 0xffffff
 
   aqua:
     name: 碧水／Aqua
@@ -821,9 +851,10 @@ liquid_keyboard:
 
 preset_keys:
   private_copy: {label: "私有複製", send: FUNCTION, command: private_copy}
-  T9_separator: {label: '|', send: apostrophe}
+  T9_separator: {label: 分词, send: apostrophe}
+  T9_retype: {label: 重输, command: t9_cancel}
   T9_backspace: {label: 'ic@backspace_outline', send: BackSpace, repeatable: true, slide_delete: true}
-  T9_enter: {label: enter_labels, send: Return}
+  T9_enter: {label: 'ic@keyboard_return', send: Return}
   T9_space: {label: 'ic@keyboard_space', send: space, slide_cursor: true}
   T9_digit_0: {label: '0', command: t9_digit, option: '0'}
   T9_digit_1: {label: '1', command: t9_digit, option: '1'}
@@ -857,9 +888,9 @@ preset_keys:
   Return1: {label: Enter, send: Return }
   Return2: {label: 回车, send: Return }
   Hide: {label: 隱藏, send: BACK}
-  BackSpace: {label: 退格, repeatable: true, send: BackSpace}
-  space: {repeatable: false, functional: false, send: space}
-  space1: {label: 空格, repeatable: false, functional: false, send: space}
+  BackSpace: {label: 'ic@backspace_outline', repeatable: true, send: BackSpace}
+  space: {label: 'ic@keyboard_space', send: space, slide_cursor: true}
+  space1: {label: 空格, repeatable: false, functional: false, slide_cursor: true, send: space}
   Escape: {label: Esc, send: Escape}
   Home: {label: 行首, send: Home}
   Insert: {label: 插入, send: Insert}
@@ -900,13 +931,13 @@ preset_keys:
   Keyboard_number: {label: 數字, send: Eisu_toggle, select: number}
   Keyboard_mini: {label: 迷你, send: Eisu_toggle, select: mini}
   Keyboard_letter: {label: 字母, send: Eisu_toggle, select: default}
-  Keyboard_default: {label: 返回, send: Eisu_toggle, select: .default}
+  Keyboard_default: {label: 'ic@arrow_left', send: Eisu_toggle, select: .default}
   Keyboard_ascii: {label: EN, send: Eisu_toggle, select: .ascii}
   Keyboard_native: {label: 中文, send: Eisu_toggle, select: .native}
-  Keyboard_return: {label: 返回, send: Eisu_toggle, select: .return}
+  Keyboard_return: {label: 'ic@arrow_left', send: Eisu_toggle, select: .return}
   Keyboard_switch: {label: 鍵盤, send: Eisu_toggle, select: .next}
   liquid_keyboard_switch: { label: 更多, send: FUNCTION, command: liquid_keyboard, option: "更多" }
-  liquid_keyboard_exit: {label: 返回, send: FUNCTION, command: liquid_keyboard, option: "-1"}  #退出liquidkeyboard
+  liquid_keyboard_exit: {label: 'ic@arrow_left', send: FUNCTION, command: liquid_keyboard, option: "-1"}  #退出liquidkeyboard
   liquid_keyboard_emoji: { label: 🙂, send: FUNCTION, command: liquid_keyboard, option: "emoji" }
   clipboard_window: { label: "剪贴", send: FUNCTION, command: "clipboard_window", option: '0' } #0剪贴板，1收藏夹
   set_color_ink: { label: 切换到ink配色, send: FUNCTION, command: set_color_scheme, option: "ink" }
@@ -1026,7 +1057,7 @@ preset_keyboards:
       - {click: Shift_L}
       - {click: Keyboard_symbols, long_click: Keyboard_number}
       - {click: Mode_switch, ascii: Keyboard_native, long_click: Menu}
-      - {click: space, width: 30}
+      - {click: space, long_click: VOICE_ASSIST, width: 30}
       - {click: "'", long_click: '"'}
       - {click: BackSpace, width: 15}
       - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
@@ -1120,7 +1151,7 @@ preset_keyboards:
     - {click: Mode_switch, long_click: Menu, width: 15}
     - {click: Keyboard_symbols, long_click: Keyboard_number}
     - {click: ',', long_click: '<'}
-    - {click: space, width: 30}
+    - {click: space, long_click: VOICE_ASSIST, width: 30}
     - {click: '.', long_click: '>'}
     - {click: '/', long_click: '?'}
     - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
@@ -1219,7 +1250,7 @@ preset_keyboards:
     - {click: Mode_switch, long_click: Menu, width: 15}
     - {click: Keyboard_symbols, long_click: Keyboard_number}
     - {click: ',', long_click: '<'}
-    - {click: space, width: 30}
+    - {click: space, long_click: VOICE_ASSIST, width: 30}
     - {click: '.', long_click: '>'}
     - {click: '/', long_click: '?'}
     - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
@@ -1299,33 +1330,40 @@ preset_keyboards:
     name: 拼音九键
     author: "Rime community"
     t9_layout: true
+    t9_sidebar: true
     ascii_mode: 0
-    width: 26
+    width: 22
     height: 55
     keyboard_height: 240
     keyboard_height_land: 200
-    horizontal_gap: 4
-    vertical_gap: 4
+    horizontal_gap: 7
+    vertical_gap: 7
     lock: true
     ascii_keyboard: letter
+    round_corner: 6
     keys:
-      - {click: T9_separator, width: 26, label: '|', hint: '1', long_click: T9_digit_1}
-      - {click: '2', width: 26, label: 'ABC', hint: '2', long_click: T9_digit_2}
-      - {click: '3', width: 26, label: 'DEF', hint: '3', long_click: T9_digit_3}
-      - {click: T9_backspace, width: 22}
-      - {click: '4', width: 26, label: 'GHI', hint: '4', long_click: T9_digit_4}
-      - {click: '5', width: 26, label: 'JKL', hint: '5', long_click: T9_digit_5}
-      - {click: '6', width: 26, label: 'MNO', hint: '6', long_click: T9_digit_6}
-      - {click: T9_enter, width: 22}
-      - {click: '7', width: 26, label: 'PQRS', hint: '7', long_click: T9_digit_7}
-      - {click: '8', width: 26, label: 'TUV', hint: '8', long_click: T9_digit_8}
-      - {click: '9', width: 26, label: 'WXYZ', hint: '9', long_click: T9_digit_9}
-      - {click: Keyboard_symbols, width: 22, label: '符号', long_click: Menu}
-      - {click: Keyboard_number, width: 18, label: '123', hint: EN, long_click: Keyboard_ascii}
-      - {click: ',', width: 16, label: '，'}
-      - {click: T9_space, width: 32}
-      - {click: '.', width: 16, label: '。'}
-      - {click: T9_digit_0, width: 18, label: '0'}
+      # The leading spaces belong to the scrolling spelling / punctuation column.
+      - {width: 17}
+      - {click: T9_separator, width: 22, label: '分词', hint: '1', long_click: T9_digit_1, key_text_size: 16}
+      - {click: '2', width: 22, label: 'abc', hint: '2', long_click: T9_digit_2, key_text_size: 21}
+      - {click: '3', width: 22, label: 'def', hint: '3', long_click: T9_digit_3, key_text_size: 21}
+      - {click: T9_backspace, width: 17, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {width: 17}
+      - {click: '4', width: 22, label: 'ghi', hint: '4', long_click: T9_digit_4, key_text_size: 21}
+      - {click: '5', width: 22, label: 'jkl', hint: '5', long_click: T9_digit_5, key_text_size: 21}
+      - {click: '6', width: 22, label: 'mno', hint: '6', long_click: T9_digit_6, key_text_size: 21}
+      - {click: T9_retype, width: 17, key_text_size: 16, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {width: 17}
+      - {click: '7', width: 22, label: 'pqrs', hint: '7', long_click: T9_digit_7, key_text_size: 21}
+      - {click: '8', width: 22, label: 'tuv', hint: '8', long_click: T9_digit_8, key_text_size: 21}
+      - {click: '9', width: 22, label: 'wxyz', hint: '9', long_click: T9_digit_9, key_text_size: 21}
+      - {click: T9_digit_0, width: 17, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: Keyboard_symbols, width: 17, label: '!@#', long_click: Menu, key_text_size: 19, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: Keyboard_ascii, width: 22, label: 'ic@web', key_text_size: 24, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: T9_space, width: 22, long_click: VOICE_ASSIST}
+      - {click: Keyboard_number, width: 22, label: '123', key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: T9_enter, width: 17, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+
   number:
     name: 預設數字
     author: "osfans <waxaca@163.com>"
