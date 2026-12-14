@@ -4,9 +4,11 @@ package com.osfans.trime
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
-import android.system.Os
 import android.system.ErrnoException
+import android.system.Os
 import android.system.OsConstants
+import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.soundeffect.SoundFileAccess
 import java.io.File
 import java.util.UUID
@@ -24,6 +26,11 @@ class SoundFileAccessInstrumentation : Instrumentation() {
         var created = false
         val base = File(targetContext.cacheDir, "sound-open-${UUID.randomUUID()}")
         try {
+            waitForIdleSync()
+            if (DataManager.resolvedUserDataDir() == null) {
+                check(SoundEffectManager.getAllSoundEffects().isEmpty())
+                result.putBoolean("unavailable_storage_empty_list", true)
+            }
             check(base.mkdir()) { "Cannot create unique sound fixture" }
             created = true
             val root = File(base, "soundeffect")
@@ -58,16 +65,17 @@ class SoundFileAccessInstrumentation : Instrumentation() {
             check(SoundFileAccess.open(root, "音效/层", "/etc/passwd") == null)
             check(SoundFileAccess.open(root, "音效/层", "bad\u0000.wav") == null)
             check(SoundFileAccess.open(root, "音效/层", "missing.wav") == null)
+            verifySoundConfigs(root)
         } catch (t: Throwable) {
             failure = t
         } finally {
             try {
                 if (created) {
-                    // Unlink fixture symlinks before recursive cleanup; never follow them.
-                    for (link in listOf(File(base, "soundeffect/音效/层/link.wav"), File(base, "soundeffect/linkdir"))) {
+                    // Unlink symlinks and supplementary names before Java enumerates the fixture.
+                    val root = File(base, "soundeffect")
+                    for (name in listOf("音效/层/link.wav", "linkdir", "alias.sound.yaml", "敲😀.sound.yaml", "音效/层/敲😀.wav")) {
                         try {
-                            // POSIX remove unlinks a symlink itself, without traversing it.
-                            Os.remove(link.absolutePath)
+                            Os.remove(File(root, name).absolutePath)
                         } catch (missing: ErrnoException) {
                             if (missing.errno != OsConstants.ENOENT) throw missing
                         }
@@ -79,7 +87,23 @@ class SoundFileAccessInstrumentation : Instrumentation() {
             }
         }
         result.putBoolean("passed", failure == null)
-        result.putString("stream", if (failure == null) "PASS: native sound file boundary and fd ownership\n" else "FAIL: ${failure.stackTraceToString()}\n")
+        result.putString("stream", if (failure == null) "PASS: sound configuration scan, native file boundary and fd ownership\n" else "FAIL: ${failure.stackTraceToString()}\n")
         finish(if (failure == null) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
+    }
+
+    private fun verifySoundConfigs(root: File) {
+        val descriptor = File(root, "敲😀.sound.yaml")
+        val link = File(root, "alias.sound.yaml")
+        val pipe = File(root, "pipe.sound.yaml")
+        descriptor.writeText("folder: tones\nkeyset: []\n")
+        File(root, "ignored.yaml").writeText(descriptor.readText())
+        File(root, "bad.sound.yaml").writeText("not a mapping")
+        File(root, "other.sound.yaml").writeText("name: other\nfolder: sounds\nkeyset: []\n")
+        Os.symlink(descriptor.absolutePath, link.absolutePath)
+        Os.mkfifo(pipe.absolutePath, 0x180)
+        repeat(3) {
+            val names = SoundEffectManager.sounds(root).map { it.name }.toList()
+            check(names.size == 2 && names.toSet() == setOf("敲😀", "other"))
+        }
     }
 }

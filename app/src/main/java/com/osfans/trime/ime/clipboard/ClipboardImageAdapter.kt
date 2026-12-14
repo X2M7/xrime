@@ -101,10 +101,15 @@ internal class ClipboardImageAdapter(
             setPadding(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
         }
         val image = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        val label = TextView(ctx).apply { setTextColor(scope.colors.keyTextColor) }
+        val label = TextView(ctx)
         row.addView(image, LinearLayout.LayoutParams(ctx.dp(72), ctx.dp(72)))
         row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return Holder(row, image, label).also(holders::add)
+    }
+
+    fun refreshColors() {
+        val color = scope.colors.keyboardLabelColor
+        holders.forEach { it.label.setTextColor(color) }
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -117,6 +122,7 @@ internal class ClipboardImageAdapter(
         if (!current(ticket, epoch, owner)) return
         fun stillBound(): Boolean = current(ticket, epoch, owner) &&
             holder.bindingAdapterPosition != RecyclerView.NO_POSITION && getItem(holder.bindingAdapterPosition)?.id == item.id
+        holder.label.setTextColor(scope.colors.keyboardLabelColor)
         holder.label.text = holder.row.context.getString(R.string.clipboard_image_description, item.width, item.height)
         holder.row.contentDescription = holder.label.text
         holder.row.setOnClickListener {

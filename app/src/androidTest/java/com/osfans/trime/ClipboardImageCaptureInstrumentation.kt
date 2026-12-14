@@ -14,6 +14,7 @@ import androidx.room.Room
 import com.osfans.trime.data.db.ClipboardImageEventGeneration
 import com.osfans.trime.data.db.ClipboardImageRepository
 import com.osfans.trime.data.db.ClipboardImageUriAdmission
+import com.osfans.trime.data.db.ClipboardReadSafety
 import com.osfans.trime.data.db.Database
 import com.osfans.trime.data.db.ImageCaptureAuthorization
 import com.osfans.trime.data.db.ImageClipboardCapture
@@ -106,10 +107,24 @@ class ClipboardImageCaptureInstrumentation : Instrumentation() {
                     val opened = checkNotNull(context.contentResolver.call(source, "openCount", null, null)).getInt("count")
                     check(opened > 0) { "Foreign provider was not actually opened" }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        val description = android.content.ClipDescription("sensitive fixture", arrayOf("image/png"))
-                        description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-                        val sensitive = ClipData(description, ClipData.Item(source))
-                        check(capture.capture(sensitive, auth) == null)
+                        val key = "android.content.extra.IS_SENSITIVE"
+                        fun clipWithExtras(configure: PersistableBundle.() -> Unit): ClipData {
+                            val description = android.content.ClipDescription("sensitive fixture", arrayOf("image/png"))
+                            description.extras = PersistableBundle().apply(configure)
+                            return ClipData(description, ClipData.Item(source))
+                        }
+                        check(!ClipboardReadSafety.sensitiveOrUnreadable(clipWithExtras { putInt("other", 1) }))
+                        check(!ClipboardReadSafety.sensitiveOrUnreadable(clipWithExtras { putBoolean(key, false) }))
+                        val blocked = listOf(
+                            clipWithExtras { putBoolean(key, true) },
+                            clipWithExtras { putString(key, "true") },
+                            clipWithExtras { putInt(key, 1) },
+                            clipWithExtras { putString(key, null) },
+                        )
+                        for (sensitive in blocked) {
+                            check(ClipboardReadSafety.sensitiveOrUnreadable(sensitive))
+                            check(capture.capture(sensitive, auth) == null)
+                        }
                         check(checkNotNull(context.contentResolver.call(source, "openCount", null, null)).getInt("count") == opened)
                     }
                     val malformed = object : ClipData(
@@ -118,7 +133,7 @@ class ClipboardImageCaptureInstrumentation : Instrumentation() {
                         override fun getDescription(): android.content.ClipDescription =
                             throw android.os.BadParcelableException("broken fixture")
                     }
-                    check(com.osfans.trime.data.db.ClipboardReadSafety.sensitiveOrUnreadable(malformed))
+                    check(ClipboardReadSafety.sensitiveOrUnreadable(malformed))
                     check(capture.capture(malformed, auth) == null)
                     check(checkNotNull(context.contentResolver.call(source, "openCount", null, null)).getInt("count") == opened)
                     val cancelled = object : ClipData(
@@ -127,8 +142,10 @@ class ClipboardImageCaptureInstrumentation : Instrumentation() {
                         override fun getDescription(): android.content.ClipDescription =
                             throw java.util.concurrent.CancellationException("fixture cancellation")
                     }
-                    check(runCatching { com.osfans.trime.data.db.ClipboardReadSafety.sensitiveOrUnreadable(cancelled) }
-                        .exceptionOrNull() is java.util.concurrent.CancellationException)
+                    check(
+                        runCatching { ClipboardReadSafety.sensitiveOrUnreadable(cancelled) }
+                            .exceptionOrNull() is java.util.concurrent.CancellationException,
+                    )
                     check(runCatching { capture.capture(cancelled, auth) }.exceptionOrNull() is java.util.concurrent.CancellationException)
                     context.contentResolver.call(source, "slow", null, null)
                     val listening = java.util.concurrent.atomic.AtomicBoolean(true)

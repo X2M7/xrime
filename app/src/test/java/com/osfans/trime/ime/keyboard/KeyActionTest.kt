@@ -103,6 +103,19 @@ class KeyActionTest :
                     action.text shouldBe ""
                 }
             }
+            `when`("a shortcut spells its letter in uppercase") {
+                then("T9 and editor shortcuts receive Android letter keys with only the requested modifiers") {
+                    val keys = listOf("Z" to KeyEvent.KEYCODE_Z, "Y" to KeyEvent.KEYCODE_Y, "A" to KeyEvent.KEYCODE_A)
+                    for ((letter, code) in keys) {
+                        val action = plain("Control+$letter")
+                        action.code shouldBe code
+                        action.modifier shouldBe KeyEvent.META_CTRL_ON
+                    }
+                    val shifted = plain("Control+Shift+Z")
+                    shifted.code shouldBe KeyEvent.KEYCODE_Z
+                    shifted.modifier shouldBe (KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+                }
+            }
             `when`("it is a single uppercase letter") {
                 then("it resolves to the letter key with the shift mask") {
                     val action = plain("A")

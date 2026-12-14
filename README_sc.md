@@ -11,9 +11,18 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 
 ## 下载与状态
 
-当前版本为 **[v0.1.0-alpha.1](https://github.com/X2M7/xrime/releases/tag/v0.1.0-alpha.1)**，是支持 Android 5.0 及以上版本的 Alpha 预发布版。兼容的手机请选择 ARM64 APK；x86_64 APK 适用于对应设备或模拟器。测试前请将词典和配置备份到独立位置。
+正式版 **[v1.0.0](https://github.com/X2M7/xrime/releases/tag/v1.0.0)** 支持 Android 5.0 及以上版本。
 
-部分上游问题仍待处理；完整 lint 仍有构建插件升级提示；音效包目录扫描在特定文件名和 Android 运行环境下存在崩溃风险。ARM64 安装包尚未在实体设备上验证。已测范围和未解决问题详见 [验证记录](docs/xrime-verification.md)与[上游问题清单](docs/xrime-upstream-issues.md)。
+> [!WARNING]
+> **Alpha 用户请先备份，再卸载。** 包名仍为 `com.x2m7.xrime`，但发布签名已更换，无法直接覆盖安装 v1.0.0。
+>
+> 1. 保留并启用备用输入法。将词典和配置导出到 xrime 应用目录之外的独立位置，确认备份可用。
+> 2. 确认备份后再卸载 Alpha 版。卸载会删除应用的私有数据。
+> 3. 安装 v1.0.0 并导入备份。
+
+兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.0/xrime-1.0.0-x86_64.apk)。
+
+ARM64 安装包尚未在真机上验证。部分上游问题仍待处理，完整 lint 仍有构建插件升级提示。详见[验证记录](docs/xrime-verification.md)和[上游问题清单](docs/xrime-upstream-issues.md)。
 
 ## 获取源码与构建
 

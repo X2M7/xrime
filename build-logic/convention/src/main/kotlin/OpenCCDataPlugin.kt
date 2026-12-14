@@ -312,6 +312,8 @@ class OpenCCDataPlugin : Plugin<Project> {
                 workingDir = output
                 commandLine = listOf(
                     pythonExecutable.get(),
+                    // __pycache__ in the source tree invalidates the next host dictionary build.
+                    "-B",
                     input.resolve("scripts/${generated.script}").absolutePath,
                     dictionary.resolve("${generated.source}.txt").absolutePath,
                     "$name.txt",
