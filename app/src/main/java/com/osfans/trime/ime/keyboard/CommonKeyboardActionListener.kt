@@ -9,7 +9,6 @@ import android.app.Dialog
 import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.view.KeyEvent
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifiers
@@ -39,6 +38,7 @@ import com.osfans.trime.ime.dialog.EnabledSchemaPickerDialog
 import com.osfans.trime.ime.switches.SwitchOptionWindow
 import com.osfans.trime.ime.symbol.LiquidWindow
 import com.osfans.trime.ime.window.BoardWindowManager
+import com.osfans.trime.ui.common.withSettingsLocale
 import com.osfans.trime.ui.main.settings.ColorPickerDialog
 import com.osfans.trime.ui.main.settings.SoundEffectPickerDialog
 import com.osfans.trime.ui.main.settings.ThemePickerDialog
@@ -64,6 +64,7 @@ import timber.log.Timber
 class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
     private val context: ContextThemeWrapper by instance()
+    private val settingsContext get() = context.withSettingsLocale()
     private val service: TrimeInputMethodService by instance()
     private val theme: Theme by instance()
     private val rime: RimeSession by instance()
@@ -82,10 +83,10 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
         }
     }
 
-    private fun showThemePicker() {
+    internal fun showThemePicker() {
         val editorToken = service.editorToken
         showDialog {
-            ThemePickerDialog.build(service.lifecycleScope, context) {
+            ThemePickerDialog.build(service.lifecycleScope, settingsContext) {
                 service.postRimeJob {
                     if (service.isCurrentEditor(editorToken)) commitComposition()
                 }.join()
@@ -95,18 +96,18 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
     private var colorPickerRequest: Job? = null
 
-    private fun showColorPicker() {
+    internal fun showColorPicker() {
         if (colorPickerRequest?.isActive == true) return
         val editorToken = service.editorToken
         val active = { service.isCurrentEditor(editorToken) && service.isInputViewShown && inputView.isAttachedToWindow && inputView.isShown }
         val failed: (Exception) -> Unit = { failure ->
             Timber.e(failure, "Unable to load or apply a color scheme")
-            service.toast(R.string.color_scheme_unavailable)
+            settingsContext.toast(R.string.color_scheme_unavailable)
         }
         val request = service.postRimeJob {
             presentColorPicker(
                 create = {
-                    ColorPickerDialog.build(service.lifecycleScope, context, ownerActive = active, reportFailure = failed) {
+                    ColorPickerDialog.build(service.lifecycleScope, settingsContext, ownerActive = active, reportFailure = failed) {
                         service.postRimeJob {
                             if (service.isCurrentEditor(editorToken)) commitComposition()
                         }.join()
@@ -129,13 +130,13 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
     private fun showSoundEffectPicker() {
         showDialog {
-            SoundEffectPickerDialog.build(service.lifecycleScope, context)
+            SoundEffectPickerDialog.build(service.lifecycleScope, settingsContext)
         }
     }
 
     private fun showEnabledSchemaPicker() {
         showDialog { api ->
-            EnabledSchemaPickerDialog.build(api, service.lifecycleScope, context) {
+            EnabledSchemaPickerDialog.build(api, service.lifecycleScope, settingsContext) {
                 setNegativeButton(R.string.enable_schemata) { _, _ ->
                     AppUtils.launchMainToSchemaList(context)
                 }
@@ -172,7 +173,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     setup?.reason == InputSetupFailure.UNSUPPORTED_CONFIGURATION -> R.string.quick_settings_unsupported
                     else -> R.string.quick_settings_apply_failed
                 }
-                if (active()) context.toast(message)
+                if (active()) settingsContext.toast(message)
                 return@postRimeJob
             }
             if (active()) keyboardWindow.switchLanguage(false)
@@ -253,6 +254,9 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 }
                 service.postRimeJob {
                     setRuntimeOption(option, !getRuntimeOption(option))
+                    if (option == "simplification" || option == "zh_simp") {
+                        InputSetupController.rememberVariant(inspectInputSetup())
+                    }
                 }
             }
 
@@ -279,7 +283,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     return
                 }
                 val arg = expandThemeCommand(action.option, service::getActiveText) ?: run {
-                    context.toast(R.string.theme_command_failed)
+                    settingsContext.toast(R.string.theme_command_failed)
                     return
                 }
 
@@ -390,7 +394,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
                     service.startActivity(intent)
                 }
-                if (!launched) context.toast(R.string.theme_command_failed)
+                if (!launched) settingsContext.toast(R.string.theme_command_failed)
             }
 
             private fun handleApplyCommand(arg: String) {
@@ -410,7 +414,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                         rime.launchOnReady { api ->
                             api.updateConfig()
                             service.lifecycleScope.launch {
-                                Toast.makeText(service, R.string.done, Toast.LENGTH_SHORT).show()
+                                settingsContext.toast(R.string.done)
                             }
                         }
                     }
@@ -424,7 +428,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
                     service.startActivity(intent)
                 }
-                if (!launched) context.toast(R.string.theme_command_failed)
+                if (!launched) settingsContext.toast(R.string.theme_command_failed)
             }
 
             private fun handleSelectCandidate(arg: String) {
@@ -467,7 +471,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     val (id, subType) = voiceInputSubType
                     InputMethodUtils.switchInputMethod(service, id, subType)
                 } else {
-                    service.toast(R.string.no_voice_input_installed)
+                    settingsContext.toast(R.string.no_voice_input_installed)
                 }
             }
 

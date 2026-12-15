@@ -7,6 +7,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
 <resources>
+    <!-- Inherit the host theme lazily while overriding only the settings locale. -->
+    <style name="SettingsLocaleOverlay" parent="" />
+
     <style name="Theme.TrimeAppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>

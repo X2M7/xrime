@@ -23,6 +23,7 @@ import com.osfans.trime.ui.common.PaddingPreferenceFragment
 import com.osfans.trime.ui.main.MainViewModel
 import com.osfans.trime.ui.main.settings.KeyboardFontPicker
 import com.osfans.trime.util.addCategory
+import com.osfans.trime.ui.common.withSettingsLocale
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -129,7 +130,7 @@ class SchemaListFragment : PaddingPreferenceFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 state = viewModel.rime.runOnReady { InputSetupController.apply(this, selection) }
-                context?.toast(R.string.quick_settings_applied)
+                context?.withSettingsLocale()?.toast(R.string.quick_settings_applied)
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: InputSetupException) {

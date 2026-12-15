@@ -7,6 +7,7 @@ package com.osfans.trime.ui.setup
 
 import android.app.AlertDialog
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.database.ContentObserver
 import android.os.Bundle
@@ -16,6 +17,8 @@ import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.Button
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.Keep
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -43,11 +46,13 @@ import com.osfans.trime.data.prefs.InputSetupException
 import com.osfans.trime.data.prefs.InputSetupFailure
 import com.osfans.trime.data.prefs.InputSetupSelection
 import com.osfans.trime.data.prefs.InputSetupState
+import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.databinding.ActivitySetupBinding
 import com.osfans.trime.ui.common.dialog.PublicAlertDialogs
+import com.osfans.trime.ui.common.settingsLocale
+import com.osfans.trime.ui.common.withSettingsLocale
 import com.osfans.trime.ui.main.settings.userdict.pickAndImportDictionary
 import com.osfans.trime.util.InputMethodUtils
-import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
 import com.osfans.trime.util.importErrorDialog
 import com.osfans.trime.util.toast
@@ -61,9 +66,31 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import splitties.systemservices.notificationManager
 import timber.log.Timber
+import java.util.Locale
 import java.util.UUID
 
 class SetupActivity : FragmentActivity() {
+    private var attachedLocale: Locale? = null
+    private var recreatingForScript = false
+
+    @Keep
+    private val scriptChanged = PreferenceDelegate.OnChangeListener<String> { _, _ ->
+        runOnUiThread { refreshSettingsLocale() }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        attachedLocale = settingsLocale()
+        super.attachBaseContext(newBase.withSettingsLocale(attachedLocale))
+    }
+
+    private fun refreshSettingsLocale() {
+        // Wait for the wizard to save its checkpoint and advance the pager before recreating.
+        if (changingInput || changingStorageMode || isFinishing || isDestroyed || recreatingForScript) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || settingsLocale() == attachedLocale) return
+        recreatingForScript = true
+        ActivityCompat.recreate(this)
+    }
+
     private lateinit var viewPager: ViewPager2
 
     private lateinit var skipButton: Button
@@ -117,6 +144,12 @@ class SetupActivity : FragmentActivity() {
         inputSession = it
     }
 
+    private fun InputSetupState.displayName(): String = when (selection?.layout) {
+        InputLayout.FULL_PINYIN -> getString(R.string.quick_settings_full_pinyin)
+        InputLayout.T9 -> getString(R.string.quick_settings_t9)
+        null -> schemaName.ifEmpty { schemaId }
+    }
+
     fun loadInputState() {
         if (inputLoaded || changingInput || changingStorageMode || !isPageDone(SetupPage.Select)) return
         inputTask = InputTask.READING
@@ -132,7 +165,7 @@ class SetupActivity : FragmentActivity() {
                 inputStatus = if (draftEdited) {
                     getString(R.string.setup_pending_choice)
                 } else {
-                    getString(R.string.setup__input_current, state.schemaName.ifEmpty { state.schemaId })
+                    getString(R.string.setup__input_current, state.displayName())
                 }
                 inputLoaded = true
             } catch (e: TimeoutCancellationException) {
@@ -189,7 +222,7 @@ class SetupActivity : FragmentActivity() {
                 SetupProgress.confirmInput(true)
                 completedPages = completedPages + SetupPage.Input
                 AppPrefs.defaultInstance().profile.freshInputSetupPending.setValue(false)
-                inputStatus = getString(R.string.setup__input_applied, state.schemaName.ifEmpty { state.schemaId })
+                inputStatus = getString(R.string.setup__input_applied, state.displayName())
                 if (keyboardReady && currentSetupPage == SetupPage.Input && !isFinishing) {
                     viewPager.currentItem = SetupPage.Try.ordinal
                 }
@@ -211,6 +244,7 @@ class SetupActivity : FragmentActivity() {
                 inputTask = null
                 storageRevision++
                 refreshCurrentFragment()
+                refreshSettingsLocale()
             }
         }
     }
@@ -491,7 +525,7 @@ class SetupActivity : FragmentActivity() {
         shown = true
         createNotificationChannel(
             CHANNEL_ID,
-            appContext.getString(R.string.setup_channel),
+            getString(R.string.setup_channel),
         )
     }
 
@@ -537,9 +571,11 @@ class SetupActivity : FragmentActivity() {
             inputMethodObserver,
         )
         observingInputMethods = true
+        AppPrefs.defaultInstance().general.pinyinVariant.registerOnChangeListener(scriptChanged)
     }
 
     override fun onStop() {
+        AppPrefs.defaultInstance().general.pinyinVariant.unregisterOnChangeListener(scriptChanged)
         observingInputMethods = false
         contentResolver.unregisterContentObserver(inputMethodObserver)
         super.onStop()
@@ -577,6 +613,7 @@ class SetupActivity : FragmentActivity() {
     override fun onResume() {
         notificationManager.cancel(NOTIFY_ID)
         super.onResume()
+        refreshSettingsLocale()
         refreshCurrentFragment()
     }
 

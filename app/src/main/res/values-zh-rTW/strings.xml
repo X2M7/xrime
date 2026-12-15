@@ -287,7 +287,7 @@
     <string name="disable_privacy_mode">關閉隱私模式</string>
     <string name="update_config">更新配置</string>
     <string name="share">分享</string>
-    <string name="word_segment">分词</string>
+    <string name="word_segment">分詞</string>
     <string name="star_success">收藏成功</string>
     <string name="ignore_system_gesture_insets">忽略系統手勢插邊</string>
     <string name="t9_key_height">九鍵按鍵高度（使用主題尺寸時生效，最低 48 dp）</string>
@@ -310,6 +310,12 @@
     <string name="t9_source_adjacent">鄰鍵</string>
     <string name="t9_source_missing">漏按</string>
     <string name="t9_source_repeat">重複</string>
+    <string name="t9_unlock">解除拼音鎖定</string>
+    <string name="t9_cancel">取消組合</string>
+    <string name="t9_current_segment">目前：%1$s</string>
+    <string name="t9_locked_syllable">已鎖定拼音：%1$s</string>
+    <string name="t9_input_segment">編碼段：%1$s</string>
+    <string name="t9_completion">%1$s（補全）</string>
     <string name="t9_suggestion_source">%1$s（%2$s）</string>
 
     <string name="clipboard_search">搜尋剪貼簿</string>

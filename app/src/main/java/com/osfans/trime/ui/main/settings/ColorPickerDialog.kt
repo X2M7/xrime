@@ -21,6 +21,8 @@ object ColorPickerDialog {
         afterConfirm: (suspend () -> Unit)? = null,
     ): AlertDialog {
         ThemeManager.init(context.resources.configuration)
+        val names = ThemeDisplayNames(context)
+        val themeId = ThemeManager.prefs.selectedTheme.getValue()
         val presetSchemes = ThemeManager.activeTheme.presetColorSchemes.entries.toList()
         val currentScheme = ColorManager.activeColorScheme
         val currentIndex = presetSchemes.indexOfFirst { it.value == currentScheme }
@@ -32,7 +34,7 @@ object ColorPickerDialog {
                     setMessage(R.string.no_color_to_select)
                 } else {
                     setSingleChoiceItems(
-                        presetSchemes.map { it.value["name"] }.toTypedArray(),
+                        presetSchemes.map { (id, scheme) -> names.color(themeId, id, scheme["name"]) }.toTypedArray(),
                         currentIndex,
                     ) { dialog, which ->
                         scope.launch {

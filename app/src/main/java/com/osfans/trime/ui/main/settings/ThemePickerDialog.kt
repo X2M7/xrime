@@ -36,6 +36,8 @@ object ThemePickerDialog {
             }
         val selectedTheme by ThemeManager.prefs.selectedTheme
         val selectedIndex = allThemes.indexOfFirst { it.configId == selectedTheme }
+        val names = ThemeDisplayNames(context)
+        val labels = allThemes.map { names.theme(it.configId, it.name) }.toTypedArray()
         return AlertDialog
             .Builder(context)
             .apply {
@@ -44,7 +46,7 @@ object ThemePickerDialog {
                     setMessage(R.string.no_theme_to_select)
                 } else {
                     setSingleChoiceItems(
-                        allThemes.map { it.name }.toTypedArray(),
+                        labels,
                         selectedIndex,
                     ) { dialog, which ->
                         scope.launch {
@@ -66,8 +68,9 @@ object ThemePickerDialog {
                                     val resolvedThemeId = ThemeManager.selectTheme(newItem.configId)
                                     if (resolvedThemeId != newItem.configId) {
                                         // Chosen theme unavailable: report the one actually in effect.
-                                        val fallbackName = allThemes.firstOrNull { it.configId == resolvedThemeId }?.name ?: resolvedThemeId
-                                        context.toast(context.getString(R.string.theme_unavailable_fallback, newItem.name, fallbackName), Toast.LENGTH_LONG)
+                                        val fallback = allThemes.indexOfFirst { it.configId == resolvedThemeId }
+                                        val fallbackName = labels.getOrNull(fallback) ?: resolvedThemeId
+                                        context.toast(context.getString(R.string.theme_unavailable_fallback, labels[which], fallbackName), Toast.LENGTH_LONG)
                                     }
                                 }
                             } catch (failure: Exception) {

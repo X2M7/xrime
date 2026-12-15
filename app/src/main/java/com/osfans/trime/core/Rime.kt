@@ -84,6 +84,7 @@ class Rime :
         private set
 
     private val optionCache = RuntimeOptionCache()
+    private var scriptOptionRevision = 0L
     private val candidateSnapshots = CandidateSnapshotState()
     private var activeRequest: InputRequest? = null
     private val candidatePins = CandidatePinStore()
@@ -620,7 +621,7 @@ class Rime :
     override suspend fun simulateKeySequence(sequence: String): Boolean = withRimeContext {
         invalidateCandidates()
         Timber.d("simulateKeySequence")
-        if (simulateRimeKeySequence(sequence)) {
+        if (trackScriptShortcut { simulateRimeKeySequence(sequence) }) {
             val commit = getRimeCommit()
             val input = getRimeRawInput()
             if (!commit.text.isNullOrEmpty() || input.isNotEmpty()) {
@@ -973,10 +974,22 @@ class Rime :
         }
     }
 
-    private fun processKeyInner(value: Int, modifiers: Int, isVirtual: Boolean): Boolean {
+    // Key bindings can toggle the script inside Rime. Only inspect a confirmed
+    // change during key processing, never an option reset during setup or deploy.
+    private suspend inline fun trackScriptShortcut(process: () -> Boolean): Boolean {
+        val revision = scriptOptionRevision
+        val schema = schemaCached
+        val handled = process()
+        if (revision != scriptOptionRevision && schema === schemaCached) {
+            InputSetupController.rememberVariant(InputSetupController.inspect(RimeInputSetupEngine(this)))
+        }
+        return handled
+    }
+
+    private suspend fun processKeyInner(value: Int, modifiers: Int, isVirtual: Boolean): Boolean {
         invalidateCandidates()
         lastAsciiTipsText = asciiTipsText(getRimeStatus())
-        val handled = processRimeKey(value, modifiers)
+        val handled = trackScriptShortcut { processRimeKey(value, modifiers) }
         emitResponse()
         if (!handled) {
             publishSnapshotMessage(
@@ -1048,6 +1061,7 @@ class Rime :
             is RimeMessage.OptionMessage -> {
                 invalidateCandidates()
                 optionCache.update(it.data.option, it.data.value)
+                if (it.data.option == "simplification" || it.data.option == "zh_simp") scriptOptionRevision++
                 // Option change won't trigger response update
                 val status = getRimeStatus()
                 statusCached = status

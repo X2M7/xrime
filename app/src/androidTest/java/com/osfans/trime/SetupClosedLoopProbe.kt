@@ -30,6 +30,7 @@ import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.RadioButton
 import android.widget.TextView
+import androidx.core.os.ConfigurationCompat
 import androidx.core.view.children
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeMessage
@@ -45,6 +46,7 @@ import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
 import com.osfans.trime.ime.core.InputView
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyboardWindow
+import com.osfans.trime.ui.common.settingsLocale
 import com.osfans.trime.ui.main.MainActivity
 import com.osfans.trime.ui.setup.SetupActivity
 import com.osfans.trime.ui.setup.SetupFragment
@@ -60,6 +62,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.kodein.di.direct
 import org.kodein.di.instance
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -103,7 +106,9 @@ object SetupClosedLoopProbe {
         val node = view.createAccessibilityNodeInfo()
         try {
             check(node.packageName?.toString() == view.context.packageName) { "Touch node belongs to another package" }
-            check(node.windowId >= 0) { "The real touch View has no public window ID" }
+            // The window may still be registering when UiAutomation first connects.
+            // Retry inside the existing deadline. Never inject without a verified ID.
+            if (node.windowId < 0) return null
             return PublicTouchTarget(node.windowId, checkNotNull(view.display).displayId, bounds, screenX, screenY)
         } finally {
             @Suppress("DEPRECATION")
@@ -910,24 +915,49 @@ object SetupClosedLoopProbe {
                 main { activity.currentSetupPage == SetupPage.Input && !activity.changingInput && activity.inputState != null }
             }
         }
-        fun confirmInput(activity: SetupActivity) {
-            main {
-                check(activity.currentSetupPage == SetupPage.Input)
-                check(activity.findViewById<Button>(R.id.next_button).run { isShown && isEnabled && performClick() })
+        fun awaitReplacement(previous: SetupActivity, monitor: Instrumentation.ActivityMonitor): SetupActivity {
+            var replacement: SetupActivity? = null
+            await("Setup recreation did not produce a replacement Activity") {
+                val seen = monitor.waitForActivityWithTimeout(100) as? SetupActivity
+                if (seen != null && seen !== previous && main { !seen.isDestroyed && !seen.isFinishing }) replacement = seen
+                replacement != null
+            }
+            return checkNotNull(replacement).also { activities += it }
+        }
+        fun confirmInput(previous: SetupActivity, expectedLocale: Locale): SetupActivity {
+            // A newly confirmed script replaces the Activity even if the system uses the same locale.
+            val changesLocale = settingsLocale() != expectedLocale
+            val monitor = instrumentation.addMonitor(SetupActivity::class.java.name, null, false)
+            val activity = try {
+                main {
+                    check(previous.currentSetupPage == SetupPage.Input)
+                    check(previous.findViewById<Button>(R.id.next_button).run { isShown && isEnabled && performClick() })
+                }
+                if (changesLocale) awaitReplacement(previous, monitor) else previous
+            } finally {
+                instrumentation.removeMonitor(monitor)
             }
             await("Applying the input choice did not open the optional trial") {
                 main {
-                    activity.isPageDone(SetupPage.Input) && !activity.changingInput && activity.currentSetupPage == SetupPage.Try &&
+                    (!changesLocale || previous.isDestroyed) && activity.hasWindowFocus() &&
+                        activity.isPageDone(SetupPage.Input) && !activity.changingInput && activity.currentSetupPage == SetupPage.Try &&
                         activity.findViewById<Button>(R.id.next_button).isEnabled &&
                         activity.supportFragmentManager.fragments.filterIsInstance<SetupFragment>()
-                            .firstOrNull { it.setupPage == SetupPage.Try }?.trialInput()?.isShown == true
+                            .firstOrNull { it.setupPage == SetupPage.Try }?.trialInput()?.run { isShown && isEnabled } == true
                 }
             }
             main {
+                val actual = ConfigurationCompat.getLocales(activity.resources.configuration)[0]
+                check(settingsLocale() == expectedLocale && actual == expectedLocale) {
+                    "Trial page uses $actual after confirming $expectedLocale"
+                }
+                val trial = checkNotNull(fragment(activity, SetupPage.Try).trialInput())
+                check(trial.hint.toString() == activity.getString(R.string.setup__trial_hint))
                 check(!activity.findViewById<Button>(R.id.skip_button).isShown)
                 check(!activity.isPageDone(SetupPage.Try))
             }
             check(!SetupPage.hasUndonePage()) { "An optional trial must not reopen the wizard" }
+            return activity
         }
         fun finishWithoutSettings(activity: SetupActivity) {
             val monitor = instrumentation.addMonitor(MainActivity::class.java.name, null, false)
@@ -976,9 +1006,22 @@ object SetupClosedLoopProbe {
             fun verifyFreshWizardRecommendation(): SetupActivity {
                 check(checkpoints.edit().clear().commit())
                 profile.freshInputSetupPending.setValue(true)
+                variantPreference.setValue("")
                 val fresh = launch()
                 inputReady(fresh)
                 main {
+                    // Under instrumentation the application context can retain the system
+                    // locale while Android applies a per-app language to the Activity.
+                    val appLocale = if (Build.VERSION.SDK_INT >= 33) {
+                        fresh.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.get(0)
+                    } else {
+                        null
+                    }
+                    val expected = appLocale ?: ConfigurationCompat.getLocales(fresh.applicationContext.resources.configuration)[0]
+                    val actual = ConfigurationCompat.getLocales(fresh.resources.configuration)[0]
+                    check(settingsLocale() == null && actual == expected) {
+                        "An unconfirmed recommendation changed the app locale from $expected to $actual"
+                    }
                     val view = fragment(fresh, SetupPage.Input).requireView()
                     check(view.findViewById<ViewGroup>(R.id.input_layout_options).childCount == 2)
                     check(view.findViewById<ViewGroup>(R.id.charset_options).childCount == 2)
@@ -1026,12 +1069,12 @@ object SetupClosedLoopProbe {
             verifyDictionaryShortcut()
             fun verifyFreshTrialAndRecreation(initialFresh: SetupActivity) {
                 result.putAll(verifyInputFooterTouch(instrumentation, initialFresh, session, ::passed))
-                val fresh = verifySkipDialogOwnerRecreation(instrumentation, initialFresh, session, result) { activities += it }
+                val inputPage = verifySkipDialogOwnerRecreation(instrumentation, initialFresh, session, result) { activities += it }
                 check(
                     result.getBoolean("setup_skip_recreation_mandatory") && result.getBoolean("setup_skip_recreation_completed") &&
                         result.getInt("setup_skip_recreation_checks") == 1,
                 )
-                confirmInput(fresh)
+                val fresh = confirmInput(inputPage, Locale.SIMPLIFIED_CHINESE)
                 val applied = runBlocking { session.runOnReady { inspectInputSetup() } }
                 check(applied.schemaId in setOf("luna_pinyin", "luna_pinyin_simp"))
                 check(applied.selection == InputSetupSelection(InputLayout.FULL_PINYIN, ChineseVariant.SIMPLIFIED))
@@ -1128,13 +1171,7 @@ object SetupClosedLoopProbe {
                     main { reportTrialFocus("before-recreate", fresh) }
                     val restoreTrialFocus = main { trial.hasFocus() }
                     main { fresh.recreate() }
-                    var replacement: SetupActivity? = null
-                    await("Setup recreation did not produce a replacement Activity") {
-                        val seen = monitor.waitForActivityWithTimeout(100) as? SetupActivity
-                        if (seen != null && seen !== fresh && main { !seen.isDestroyed && !seen.isFinishing }) replacement = seen
-                        replacement != null
-                    }
-                    val recreated = checkNotNull(replacement).also { activities += it }
+                    val recreated = awaitReplacement(fresh, monitor)
                     await("Completed trial state was lost after recreation") {
                         main { fresh.isDestroyed && recreated.currentSetupPage == SetupPage.Try && recreated.isPageDone(SetupPage.Try) }
                     }
@@ -1174,11 +1211,11 @@ object SetupClosedLoopProbe {
                     check(view.findViewById<RadioButton>(R.id.traditional_option).isChecked)
                     check(view.findViewById<RadioButton>(R.id.simplified_option).isEnabled)
                 }
-                confirmInput(existing)
+                val trialPage = confirmInput(existing, Locale.TRADITIONAL_CHINESE)
                 val retained = runBlocking { session.runOnReady { inspectInputSetup() } }
                 check(retained.schemaId == previous.schemaId && retained.selection == previous.selection)
                 passed("existing traditional nine-key input stays unchanged when keeping the current scheme")
-                finishWithoutSettings(existing)
+                finishWithoutSettings(trialPage)
                 check(!checkpoints.getBoolean("deferred", false) && !checkpoints.getBoolean("trial_completed", false))
                 passed("Done without a trial closes setup directly and does not record a trial or skipped setup")
                 check(deployments.get() == 0) { "Layout/charset selection unexpectedly started deployment" }

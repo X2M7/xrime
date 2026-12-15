@@ -14,21 +14,29 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
+import java.util.Locale
 
 /** Shared settings/diagnostics Window owner; no AppCompatDelegate is installed. */
 abstract class PublicWindowPilotActivity : FragmentActivity() {
     private var attachedUiMode = AppPrefs.Advanced.UiMode.AUTO
+    private var attachedLocale: Locale? = null
     private var listenerRegistered = false
     private var recreationRequested = false
 
     @Keep
     private val uiModeChanged = PreferenceDelegate.OnChangeListener<AppPrefs.Advanced.UiMode> { _, _ ->
-        runOnUiThread { recreateForChangedUiMode() }
+        runOnUiThread { recreateForChangedSettings() }
+    }
+
+    @Keep
+    private val scriptChanged = PreferenceDelegate.OnChangeListener<String> { _, _ ->
+        runOnUiThread { recreateForChangedSettings() }
     }
 
     override fun attachBaseContext(newBase: Context) {
         attachedUiMode = AppPrefs.defaultInstance().advanced.uiMode.getValue()
-        super.attachBaseContext(PublicWindowPilotConfiguration.wrap(newBase, attachedUiMode))
+        attachedLocale = settingsLocale()
+        super.attachBaseContext(PublicWindowPilotConfiguration.wrap(newBase, attachedUiMode, locale = attachedLocale))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +50,7 @@ abstract class PublicWindowPilotActivity : FragmentActivity() {
         }
         super.onCreate(savedInstanceState)
         AppPrefs.defaultInstance().advanced.uiMode.registerOnChangeListener(uiModeChanged)
+        AppPrefs.defaultInstance().general.pinyinVariant.registerOnChangeListener(scriptChanged)
         listenerRegistered = true
     }
 
@@ -58,12 +67,12 @@ abstract class PublicWindowPilotActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        recreateForChangedUiMode()
+        recreateForChangedSettings()
     }
 
-    private fun recreateForChangedUiMode() {
+    private fun recreateForChangedSettings() {
         if (isFinishing || isDestroyed || recreationRequested) return
-        if (AppPrefs.defaultInstance().advanced.uiMode.getValue() == attachedUiMode) return
+        if (AppPrefs.defaultInstance().advanced.uiMode.getValue() == attachedUiMode && settingsLocale() == attachedLocale) return
         // Recreate even if the resolved dark bit matches. AUTO must remove a prior forced override.
         recreationRequested = true
         ActivityCompat.recreate(this)
@@ -87,6 +96,7 @@ abstract class PublicWindowPilotActivity : FragmentActivity() {
     override fun onDestroy() {
         if (listenerRegistered) {
             AppPrefs.defaultInstance().advanced.uiMode.unregisterOnChangeListener(uiModeChanged)
+            AppPrefs.defaultInstance().general.pinyinVariant.unregisterOnChangeListener(scriptChanged)
             listenerRegistered = false
         }
         super.onDestroy()
