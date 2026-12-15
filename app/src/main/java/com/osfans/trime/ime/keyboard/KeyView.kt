@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -128,6 +129,9 @@ class KeyView(
         isRepeatable = key.click?.isRepeatable ?: false
         isSlideCursor = key.click?.isSlideCursor ?: false
         isSlideDelete = key.click?.isSlideDelete ?: false
+        if (keyboard.fullPinyin?.symbols == false && key.code in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) {
+            velocitySlop = ViewConfiguration.get(context).scaledTouchSlop
+        }
         hasLongPress = key.hasAction(KeyBehavior.LONG_CLICK)
         // Explicit theme double/lazy actions keep priority over built-in Shift locking.
         hasDouble = key.hasAction(KeyBehavior.DOUBLE_CLICK) || (key.isShift && !key.hasAction(KeyBehavior.LAZY_DOUBLE_CLICK))
@@ -166,7 +170,8 @@ class KeyView(
                     KeyBehavior.CLICK -> {
                         val pressedIdx = keyboard.firstPressedKeyIndex
                         val actionBehavior = if (pressedIdx != -1 && pressedIdx != id) KeyBehavior.COMBO else behavior
-                        key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior) }
+                        val target = if (actionBehavior == KeyBehavior.CLICK) keyboardView.tapTarget(key) else key
+                        target.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior) }
                     }
 
                     KeyBehavior.DOUBLE_CLICK -> {
@@ -182,6 +187,13 @@ class KeyView(
                     KeyBehavior.SWIPE_UP, KeyBehavior.SWIPE_DOWN, KeyBehavior.SWIPE_LEFT, KeyBehavior.SWIPE_RIGHT,
                     -> if (key.hasAction(behavior)) {
                         key.getAction(behavior)?.let { processKeyAction(it, behavior) }
+                    } else if (behavior != KeyBehavior.LAZY_DOUBLE_CLICK && keyboard.firstPressedKeyIndex == id) {
+                        // A low swipe threshold can capture even a short gap correction.
+                        // Only recover a settled neighboring letter, never a general swipe.
+                        val target = keyboardView.tapTarget(key)
+                        if (target !== key) {
+                            target.getAction(KeyBehavior.CLICK)?.let { processKeyAction(it, KeyBehavior.CLICK) }
+                        }
                     }
 
                     else -> {}

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.7 - 2026-12-16
+
+- Full pinyin can correct a tap that starts in a gap and settles on the adjacent letter, in both Chinese and English. Tiny movements are less likely to trigger a swipe.
+- Full pinyin and nine-key input share a temporary ranking boost for recently repeated selections with a complete spelling. The boost fades as you type and uses the existing local dictionary.
+- Simplified Chinese candidates skip characters the device cannot display. Supported rare characters stay in the list, and selection follows the same order in the compact and expanded views.
+
 ## xrime 1.0.6 - 2026-12-15
 
 - Browser address bars and search fields keep the selected pinyin layout. Email, password, phone and numeric fields use the new keyboards temporarily.

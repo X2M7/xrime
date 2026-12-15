@@ -75,6 +75,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     var isRepeatable = false
     var isSlideCursor = false
     var isSlideDelete = false
+    protected var velocitySlop = 0
 
     var hasLongPress = false
     var hasDouble = false
@@ -314,7 +315,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
         val isSwipe =
             (swipeTravel > 0 && distance >= dp(swipeTravel)) ||
-                (swipeVelocity > 0 && velocity >= dp(swipeVelocity))
+                (swipeVelocity > 0 && distance >= velocitySlop && velocity >= dp(swipeVelocity))
         swipeTriggered = swipeTriggered || isSwipe
 
         if (!isSwipe) return KeyBehavior.CLICK
