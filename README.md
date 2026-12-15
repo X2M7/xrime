@@ -11,12 +11,12 @@ xrime is an independent Android input method based on [Trime](https://github.com
 
 ## Download and status
 
-**[v1.0.3](https://github.com/X2M7/xrime/releases/tag/v1.0.3)** supports Android 5.0 and later. **If you already use a stable release, install the matching APK to update in place.**
+**[v1.0.4](https://github.com/X2M7/xrime/releases/tag/v1.0.4)** supports Android 5.0 and later. **If you already use a stable release, install the matching APK to update in place.**
 
 - During setup, choose full or nine-key pinyin, Simplified or Traditional Chinese, and a keyboard font. Tap **Done** to start typing. The practice step is optional.
-- On the nine-key keyboard, tap `123` for a number pad aligned with the pinyin keys. Tap `!@#` for four pages of symbols.
-- Drag vertically to scroll the symbols. When you lift your finger, the grid snaps to the nearest row. Tap the arrows on the right to turn pages. Disabled arrows fade without changing stroke width.
-- Chinese punctuation is now centered on each key. Switching between Chinese and English punctuation keeps your scroll position and the corresponding key positions.
+- On the main keyboard, tap the globe to switch between Chinese and English. Long-press it to switch between full and nine-key pinyin.
+- In the five-row full pinyin layout, long-press a number to type the symbol in its upper-right corner. Tap `!#1` for a single page of symbols with the same shortcuts across the top.
+- On the nine-key keyboard, tap `123` for a number pad aligned with the pinyin keys. Tap `!@#` for four pages of symbols. Scroll vertically or tap the arrows to turn pages.
 - Slide the spacebar left or right on either layout to move the cursor, even when other swipe gestures are off.
 - Find keyboard controls under **Common settings** and candidate and theme options under **Candidates and style**.
 - [Import a local dictionary](docs/user-dictionary-transfer.md) during setup or from **User dictionary**. Both layouts use the same entries.
@@ -26,9 +26,9 @@ xrime is an independent Android input method based on [Trime](https://github.com
 >
 > 1. Enable a backup keyboard. Export your dictionaries and configuration outside xrime’s app folders and verify the backup.
 > 2. Uninstall the Alpha version only after checking the backup. Uninstalling deletes private app data.
-> 3. Install v1.0.3 and import your backup.
+> 3. Install v1.0.4 and import your backup.
 
-Download the [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.3/xrime-1.0.3-arm64-v8a.apk) for compatible phones and tablets or the [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.3/xrime-1.0.3-x86_64.apk) for compatible devices and emulators.
+Download the [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.4/xrime-1.0.4-arm64-v8a.apk) for compatible phones and tablets or the [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.4/xrime-1.0.4-x86_64.apk) for compatible devices and emulators.
 
 The ARM64 package has not been tested on a physical device. Some upstream issues remain open, and full lint reports build plugin upgrade notices. See the [verification record](docs/xrime-verification.md) and [upstream issue checklist](docs/xrime-upstream-issues.md).
 
