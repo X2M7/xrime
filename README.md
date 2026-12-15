@@ -11,7 +11,15 @@ xrime is an independent Android input method based on [Trime](https://github.com
 
 ## Download and status
 
-**[v1.0.6](https://github.com/X2M7/xrime/releases/tag/v1.0.6)** supports Android 5.0 and later. **If you already use a stable release, install the matching APK to update in place.**
+**[v1.0.7](https://github.com/X2M7/xrime/releases/tag/v1.0.7)** supports Android 5.0 and later. **If you already use a stable release, install the matching APK to update in place.**
+
+### What's new
+
+- If you tap the gap between two letters in full pinyin, slide slightly onto the intended key and pause briefly before lifting your finger.
+- Words you've picked repeatedly in recent input get a temporary boost in the candidate list.
+- In Simplified Chinese, xrime skips candidates that contain Chinese characters Android can't display.
+
+### Getting started
 
 - During setup, choose full or nine-key pinyin, Simplified or Traditional Chinese, and a keyboard font. Tap **Done** to start typing. The practice step is optional.
 - On the main keyboard, tap the globe to switch between Chinese and English. Long-press it to switch between full and nine-key pinyin.
@@ -22,17 +30,17 @@ xrime is an independent Android input method based on [Trime](https://github.com
 - Find keyboard controls under **Common settings** and candidate and theme options under **Candidates and style**.
 - [Import a local dictionary](docs/user-dictionary-transfer.md) during setup or from **User dictionary**. Both layouts use the same entries.
 - Tap **… → Keyboard Colors** to change the palette. Settings, dialogs and built-in theme names follow your choice of Simplified or Traditional Chinese.
-- For math and physics terms, [download the optional dictionary (TXT)](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys.txt) and select it under **User dictionary → Import local dictionary**. The [bilingual index (CSV)](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-index.csv) lists input codes and [Math-Phys Wiki](https://math-phys.wiki/dictionary) sources.
-  - To keep names such as **Abel群** and **Schrödinger方程** in their original spelling, choose the [original-name dictionary (TXT)](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-original.txt) instead. See the [bilingual index (CSV)](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-original-index.csv) for pinyin. Imports merge with existing entries.
+- For math and physics terms, [download the optional dictionary (TXT)](https://github.com/X2M7/xrime/releases/download/v1.0.7/math-phys.txt) and select it under **User dictionary → Import local dictionary**. The [bilingual index (CSV)](https://github.com/X2M7/xrime/releases/download/v1.0.7/math-phys-index.csv) lists input codes and [Math-Phys Wiki](https://math-phys.wiki/dictionary) sources.
+  - To keep names such as **Abel群** and **Schrödinger方程** in their original spelling, choose the [original-name dictionary (TXT)](https://github.com/X2M7/xrime/releases/download/v1.0.7/math-phys-original.txt) instead. See the [bilingual index (CSV)](https://github.com/X2M7/xrime/releases/download/v1.0.7/math-phys-original-index.csv) for pinyin. Imports merge with existing entries.
 
 > [!WARNING]
 > **Alpha users must back up their data before uninstalling xrime.** Alpha and stable releases have the same package name (`com.x2m7.xrime`) and different signing keys. Android cannot install a stable release over Alpha.
 >
 > 1. Enable a backup keyboard. Export your dictionaries and configuration outside xrime’s app folders and verify the backup.
 > 2. Uninstall the Alpha version only after checking the backup. Uninstalling deletes private app data.
-> 3. Install v1.0.6 and import your backup.
+> 3. Install v1.0.7 and import your backup.
 
-Download the [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.6/xrime-1.0.6-arm64-v8a.apk) for compatible phones and tablets or the [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.6/xrime-1.0.6-x86_64.apk) for compatible devices and emulators.
+Download the [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.7/xrime-1.0.7-arm64-v8a.apk) for compatible phones and tablets or the [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.7/xrime-1.0.7-x86_64.apk) for compatible devices and emulators.
 
 The ARM64 package has not been tested on a physical device. Some upstream issues remain open, and full lint reports build plugin upgrade notices. See the [verification record](docs/xrime-verification.md) and [upstream issue checklist](docs/xrime-upstream-issues.md).
 
