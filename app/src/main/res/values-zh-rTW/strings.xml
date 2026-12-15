@@ -30,7 +30,6 @@
     <string name="build_info_format">建構者：%1$s\n建構 Git 雜湊值：%2$s\n建構時間：%3$s</string>
     <string name="selected_theme">主題</string>
     <string name="selected_theme_summary">選取想要的主題</string>
-    <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">選取想要的配色</string>
     <string name="reset">回廠</string>
     <string name="reset_hint">使用預設的內建設置覆蓋共享資料夾下相同檔案</string>
@@ -202,8 +201,8 @@
     <string name="navbar_background">導航欄背景</string>
     <string name="no_theme_to_select">當前沒有主題可選擇。</string>
     <string name="theme_unavailable_fallback">主題“%1$s”不可用，已切換為“%2$s”。</string>
-    <string name="no_color_to_select">當前沒有配色方案可選擇。</string>
-    <string name="color_scheme_unavailable">無法載入或套用配色方案，請重試。</string>
+    <string name="no_color_to_select">目前沒有可選的鍵盤配色。</string>
+    <string name="color_scheme_unavailable">無法載入或套用鍵盤配色，請重試。</string>
     <string name="no_effect_to_select">當前沒有按鍵音效可選擇。</string>
     <string name="setup_channel">設定精靈</string>
     <string name="forget_this_word">忘記該詞</string>

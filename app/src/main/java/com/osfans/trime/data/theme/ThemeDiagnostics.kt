@@ -29,7 +29,7 @@ import timber.log.Timber
  */
 object ThemeDiagnostics {
     /** Theme format version this build understands (theme `config_version`). */
-    const val SUPPORTED_CONFIG_VERSION = "3.1"
+    const val SUPPORTED_CONFIG_VERSION = "3.2"
 
     /** Keys the runtime consumes only as drawable backgrounds. */
     private val DRAWABLE_ONLY_KEYS =

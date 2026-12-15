@@ -11,26 +11,28 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 
 ## 下载与状态
 
-正式版 **[v1.0.5](https://github.com/X2M7/xrime/releases/tag/v1.0.5)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
+正式版 **[v1.0.6](https://github.com/X2M7/xrime/releases/tag/v1.0.6)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
 
 - 首次设置时，选好全拼或九键、简繁和键盘字体，点「完成」即可使用，也可以先试打。
 - 在主键盘上点地球键切换中英文，长按可在全拼和九键之间切换。
+- 地址栏和搜索框沿用当前输入方案。邮箱、密码、电话和应用明确要求英文的输入框会临时切换键盘，返回普通输入框时恢复。
 - 全拼采用五行布局，长按数字键可输入右上角的符号。点 `!#1` 打开单页符号，顶行符号与数字键角标一一对应。
 - 九键点 `123` 打开与拼音键位对齐的数字页，点 `!@#` 打开四页符号。可上下滑动浏览，也可点右侧箭头翻页。
 - 全拼和九键都能左右滑动空格键移动光标，关闭普通划键手势后仍可使用。
 - 键盘选项统一放在「常用设置」，候选和主题选项放在「候选与样式」。
 - 可在首次设置或「用户词典」中[导入本地词库](docs/user-dictionary-transfer.md)，全拼与九键共用。
 - 点「… → 键盘配色」即可换色。选择简体或繁体后，设置、弹窗和内置主题名称会同步切换。
-- [下载数学物理词库（TXT）](https://github.com/X2M7/xrime/releases/download/v1.0.5/math-phys.txt)，在「用户词典 → 导入本地词库」中选取该文件。可用[中英查词表（CSV）](https://github.com/X2M7/xrime/releases/download/v1.0.5/math-phys-index.csv)查拼音和[数理小仓库](https://math-phys.wiki/dictionary)原词条。
+- [下载数学物理词库（TXT）](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys.txt)，在「用户词典 → 导入本地词库」中选取该文件。可用[中英查词表（CSV）](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-index.csv)查拼音和[数理小仓库](https://math-phys.wiki/dictionary)原词条。
+  - 想用拼音打出 **Abel群**、**Schrödinger方程** 等写法，可选[人名原文版 TXT](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-original.txt) 和配套的[查词表 CSV](https://github.com/X2M7/xrime/releases/download/v1.0.6/math-phys-original-index.csv)。两版任选一份 TXT，导入会保留已有词条。
 
 > [!WARNING]
 > **Alpha 用户请先备份，再卸载。** Alpha 与正式版的包名均为 `com.x2m7.xrime`，签名不同，无法直接覆盖升级。
 >
 > 1. 保留并启用备用输入法。将词典和配置导出到 xrime 应用目录之外的独立位置，确认备份可用。
 > 2. 确认备份后再卸载 Alpha 版。卸载会删除应用的私有数据。
-> 3. 安装 v1.0.5 并导入备份。
+> 3. 安装 v1.0.6 并导入备份。
 
-兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.5/xrime-1.0.5-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.5/xrime-1.0.5-x86_64.apk)。
+兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.6/xrime-1.0.6-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.6/xrime-1.0.6-x86_64.apk)。
 
 ARM64 安装包尚未在真机上验证。部分上游问题仍待处理，完整 lint 仍有构建插件升级提示。详见[验证记录](docs/xrime-verification.md)和[上游问题清单](docs/xrime-upstream-issues.md)。
 

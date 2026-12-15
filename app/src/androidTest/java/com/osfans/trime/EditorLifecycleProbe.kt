@@ -916,7 +916,7 @@ object EditorLifecycleProbe {
                 until("full-pinyin fixture shows the standard 26-key layout") {
                     input()?.let {
                         it.di.direct.instance<Theme>() === ThemeManager.activeTheme &&
-                            keyboardId.get(it.di.direct.instance<KeyboardWindow>()) == "qwerty"
+                            keyboardId.get(it.di.direct.instance<KeyboardWindow>()) == "default"
                     } == true
                 }
                 val fullWindow = main { checkNotNull(input()).di.direct.instance<KeyboardWindow>() }
@@ -924,7 +924,7 @@ object EditorLifecycleProbe {
                 val original = main { fullWindow.currentKeyboard }
                 val expectedGeometry = main { geometry(original) }
                 main { fullWindow.switchLanguage(true) }
-                until("full-pinyin fixture switches to English") { keyboardId.get(fullWindow) == "qwerty_ascii" }
+                until("full-pinyin fixture switches to English") { keyboardId.get(fullWindow) == "letter" }
                 api { check(statusCached.isAsciiMode) }
                 main {
                     val english = fullWindow.currentKeyboard
@@ -933,7 +933,7 @@ object EditorLifecycleProbe {
                     }
                 }
                 main { fullWindow.switchLanguage(false) }
-                until("full-pinyin fixture returns to Chinese") { keyboardId.get(fullWindow) == "qwerty" }
+                until("full-pinyin fixture returns to Chinese") { keyboardId.get(fullWindow) == "default" }
                 api { check(!statusCached.isAsciiMode) }
                 main { check(geometry(fullWindow.currentKeyboard) == expectedGeometry) }
             } finally {
@@ -2581,6 +2581,7 @@ object EditorLifecycleProbe {
                             Triple("web-password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, EditorInfo.IME_ACTION_DONE),
                             Triple("visible-password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, EditorInfo.IME_ACTION_DONE),
                             Triple("address", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_GO),
+                            Triple("force-ascii", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_FORCE_ASCII),
                             Triple("phone", InputType.TYPE_CLASS_PHONE, EditorInfo.IME_ACTION_DONE),
                             Triple("integer", InputType.TYPE_CLASS_NUMBER, EditorInfo.IME_ACTION_DONE),
                             Triple("numeric-password", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE),
@@ -2606,10 +2607,15 @@ object EditorLifecycleProbe {
                                     "$name native privacy state mismatch"
                                 }
                             }
-                            val restricted = name !in setOf("search", "multiline")
+                            val restricted = name !in setOf("address", "search", "multiline")
                             api { check(statusCached.isAsciiMode == restricted) { "$name ASCII state mismatch" } }
                             check(main { keyboard().isT9Layout } != restricted) { "$name layout mismatch" }
                             if (restricted) {
+                                if (inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT) {
+                                    check(main { keyboard().fullPinyin?.mainEnglish == true }) { "$name must use the new English layout" }
+                                } else {
+                                    check(main { keyboard().isT9Number }) { "$name must use the new numeric layout" }
+                                }
                                 type(if (name == "decimal") "12.3" else "12")
                                 api { }
                                 until("$name direct text") { other.text.toString() == if (name == "decimal") "12.3" else "12" }
@@ -3006,7 +3012,7 @@ object EditorLifecycleProbe {
                                   preset_keyboards/luna_pinyin_t9: null
                                   preset_keyboards/number: null
                                   preset_keyboards/letter: null
-                                  preset_keyboards/bopomofo/ascii_keyboard: default
+                                  preset_keyboards/symbols: null
                                 """.trimIndent(),
                             )
                         }

@@ -84,7 +84,7 @@ internal object BuiltinKeyboardColorProbe {
         val theme = main(instrumentation) { ThemeManager.activeTheme }
         val activeConfig = main(instrumentation) { field(ThemeManager, "activeConfigId") as? String }
         check(activeConfig == "trime") { "Probe requires built-in trime theme; got $activeConfig" }
-        check(listOf("default", "qwerty").all { it in theme.presetKeyboards }) { "Required keyboard preset missing" }
+        check(listOf("default", "letter").all { it in theme.presetKeyboards }) { "Required keyboard preset missing" }
         check(listOf("google_plus", "google", "tantsing").all { it in theme.presetColorSchemes }) { "Required color scheme missing" }
         val originalScheme = main(instrumentation) { ColorManager.activeColorScheme }
         val originalKeyboard = main(instrumentation) { field(window, "currentKeyboardId") as String }
@@ -95,7 +95,7 @@ internal object BuiltinKeyboardColorProbe {
         )
         val results = JSONArray()
         try {
-            for (layout in listOf("default", "qwerty")) {
+            for (layout in listOf("default", "letter")) {
                 main(instrumentation) { window.switchKeyboard(layout) }
                 val deadline = SystemClock.uptimeMillis() + 15000
                 var selected: CapturedKey? = null

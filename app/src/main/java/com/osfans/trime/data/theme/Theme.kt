@@ -30,6 +30,7 @@ data class Theme(
     val presetColorSchemes: PresetColorSchemes = emptyMap(),
     val fallbackColors: Map<String, String> = emptyMap(),
     val toolBar: ToolBar = ToolBar(),
+    val xrimeLayouts: Boolean = false,
     @Transient
     val fallbackKeyboards: Map<String, String> = emptyMap(),
 ) {
@@ -66,6 +67,7 @@ data class Theme(
                 "tool_bar",
                 "preset_keys",
                 "preset_keyboards",
+                "xrime_layouts",
                 "preset_color_schemes",
                 "fallback_colors",
             )

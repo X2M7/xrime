@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.6 - 2026-12-15
+
+- Browser address bars and search fields keep the selected pinyin layout. Email, password, phone and numeric fields use the new keyboards temporarily.
+- Full pinyin now places the ellipsis and dash between the yuan sign and the enumeration comma. The English symbol page keeps the same key positions.
+- Both built-in themes use consistent Chinese and English palette names. Existing color selections carry over.
+- Clipboard search stays open when the language indicator fades. You can switch between letters, numbers and symbols without sending the query to the app.
+- The optional [Math-Phys dictionary](script/dictionaries/math-phys/README.md) now has a second edition that preserves original spellings, such as **Abel群** and **Schrödinger方程**.
+
 ## xrime 1.0.5 - 2026-12-15
 
 - Tap the palette in the third position of the keyboard’s **…** menu to change colors. The sliders open **Keyboard Style**.

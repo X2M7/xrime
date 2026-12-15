@@ -39,6 +39,7 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.ime.candidates.CandidateViewHolder
 import com.osfans.trime.ime.composition.T9DisambiguationView
+import com.osfans.trime.ime.core.EditorKeyboard
 import com.osfans.trime.ime.core.EditorPolicy
 import com.osfans.trime.ime.core.InlinePreeditMode
 import com.osfans.trime.ime.core.InputView
@@ -683,11 +684,7 @@ object MixedInputProbe {
             // Only current displayed actions are executable. No listener .ascii/switchKeyboard
             // substitute is allowed in task costs. Both actual paths and failures are preserved.
             if (layout(".ascii") && available()) return
-            if (layout("letter") && available()) return
-            if (layout("number") && layout("letter") && available()) return
-            if (theme == "trime") {
-                if (layout("symbols")) layout("mini")
-            }
+            if (layout(".return") && (available() || (layout(".ascii") && available()))) return
             throw Unsupported("No verified visible route to a letter layout; available actions=${visibleKeys().map { describe(it.action) }}", "no_visible_letter_route")
         }
 
@@ -841,7 +838,7 @@ object MixedInputProbe {
             }
             prepared = settled().put("manual_language_preference", manualPreference?.state() ?: JSONObject.NULL)
                 .put("effective_theme_sha256", effectiveThemes.getJSONObject(theme).getString("effective_theme_sha256"))
-            if (item.inputType == InputType.TYPE_CLASS_TEXT) {
+            if (EditorPolicy.keyboard(item.inputType, 0) == EditorKeyboard.USER) {
                 check(prepared.getBoolean("t9_layout") && !prepared.getBoolean("ascii_mode"))
             } else {
                 check(prepared.getBoolean("ascii_mode")) { "Real restricted editor did not force ASCII" }
@@ -1383,7 +1380,12 @@ object MixedInputProbe {
                 awaitRestrictedEditor(type)
                 val forced = settled()
                 record("forced_$type", forced)
-                check(forced.getBoolean("ascii_mode")) { "Restricted real editor did not enter ASCII" }
+                if (type == (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)) {
+                    check(forced.getBoolean("ascii_mode") == manualEnglish)
+                    check(forced.getString("keyboard_id") == before.getString("keyboard_id"))
+                } else {
+                    check(forced.getBoolean("ascii_mode")) { "Restricted real editor did not enter ASCII" }
+                }
                 current = chat
                 main {
                     chat.requestFocus()

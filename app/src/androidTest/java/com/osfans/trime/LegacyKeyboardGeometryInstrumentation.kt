@@ -108,8 +108,8 @@ class LegacyKeyboardGeometryInstrumentation : Instrumentation() {
                             check(native.horizontalGap == number.horizontalGap && native.verticalGap == number.verticalGap)
                             check(native.roundCorner == number.roundCorner && native.keyBorder == number.keyBorder)
                             if (themeId == "trime") {
-                                val chinese = Keyboard(context, theme, width, config("qwerty"))
-                                val english = Keyboard(context, theme, width, config("qwerty_ascii"))
+                                val chinese = Keyboard(context, theme, width, config("default"))
+                                val english = Keyboard(context, theme, width, config("letter"))
                                 valid(chinese, width)
                                 valid(english, width)
                                 check(!chinese.asciiMode && english.asciiMode)

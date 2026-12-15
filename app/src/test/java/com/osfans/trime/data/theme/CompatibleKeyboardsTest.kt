@@ -29,14 +29,33 @@ class CompatibleKeyboardsTest :
             patched.presetKeyboards.getValue(id).t9Layout shouldBe true
             patched.presetKeyboards.getValue(id).t9Sidebar shouldBe true
         }
-        "numeric stroke schemas are never inferred to be pinyin T9" {
-            matchKeyboard("stroke", "", false, "12345", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "stroke"
-            matchKeyboard("unknown_numeric", "", false, "12345", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "qwerty0"
+        "a derived theme can remove a template without keeping its empty dependent keyboard" {
+            val partial = thirdParty.copy(
+                presetKeyboards = thirdParty.presetKeyboards + mapOf("number" to TextKeyboard(), "symbols" to TextKeyboard()),
+            ).withXrimeKeyboards()
+            val complete = partial.withCompatibleKeyboards(builtin)
+            for (id in listOf("number", "symbols")) {
+                partial.presetKeyboards.containsKey(id) shouldBe false
+                val resolved = complete.fallbackKeyboards.getValue(id)
+                complete.presetKeyboards.getValue(resolved).keys.size shouldBe builtin.presetKeyboards.getValue(id).keys.size
+            }
         }
-        "full pinyin shuangpin and empty alphabet keep established defaults" {
-            matchKeyboard("luna_pinyin", "", false, "abc", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "qwerty"
-            matchKeyboard("shuangpin", "", false, "abc;", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "qwerty_"
-            matchKeyboard(".default", "", false, "", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "default"
+
+        "the reduced built-in layouts never infer T9 from a numeric alphabet" {
+            for (alphabet in listOf("12345", "abc", "abc;", "")) {
+                matchKeyboard("unknown", "", false, alphabet, patched.presetKeyboards, patched.fallbackKeyboards) shouldBe "default"
+            }
+        }
+        "third-party layouts are still selected by schema and alphabet" {
+            val layouts = listOf("stroke", "qwerty0", "qwerty", "qwerty_").associateWith {
+                TextKeyboard(name = it, keys = listOf(TextKeyboard.TextKey(click = KeyActionToken.Plain("q"))))
+            }
+            val presets = patched.presetKeyboards + layouts
+            matchKeyboard("stroke", "", false, "12345", presets, patched.fallbackKeyboards) shouldBe "stroke"
+            matchKeyboard("unknown_numeric", "", false, "12345", presets, patched.fallbackKeyboards) shouldBe "qwerty0"
+            matchKeyboard("luna_pinyin", "", false, "abc", presets, patched.fallbackKeyboards) shouldBe "qwerty"
+            matchKeyboard("shuangpin", "", false, "abc;", presets, patched.fallbackKeyboards) shouldBe "qwerty_"
+            matchKeyboard(".default", "", false, "", presets, patched.fallbackKeyboards) shouldBe "default"
         }
         "explicit schema layout takes priority over alphabet inference" {
             matchKeyboard("custom", "symbols", false, "12345", patched.presetKeyboards, patched.fallbackKeyboards) shouldBe
@@ -63,13 +82,15 @@ class CompatibleKeyboardsTest :
             val t9 = compatible.presetKeyboards.getValue(compatible.fallbackKeyboards.getValue("luna_pinyin_t9"))
             action(t9.keys.single { it.label == "ic@web" }.click).select shouldBe ".ascii"
             val letter = compatible.presetKeyboards.getValue(compatible.fallbackKeyboards.getValue("letter"))
-            val chinese = letter.keys.single { action(it.click).toggle == "ascii_mode" }
-            action(chinese.click).send shouldBe "SWITCH_CHARSET"
-            action(chinese.ascii).select shouldBe ".native"
+            val chinese = letter.keys.single { it.label == "ic@web" }
+            action(chinese.click).send shouldBe "Eisu_toggle"
+            action(chinese.click).select shouldBe ".native"
+            action(chinese.longClick).command shouldBe "toggle_pinyin_layout"
+            chinese.ascii shouldBe null
             chinese.sendBindings shouldBe true
             listOf("number", "symbols").forEach { layout ->
                 val keyboard = compatible.presetKeyboards.getValue(compatible.fallbackKeyboards.getValue(layout))
-                val back = keyboard.keys.single { action(it.click).select == ".return" }
+                val back = keyboard.keys.single { it.click is KeyActionToken.Plain && action(it.click).select == ".return" }
                 action(back.click).send shouldBe "Eisu_toggle"
                 back.composing shouldBe null
                 back.hasMenu shouldBe null
@@ -86,7 +107,7 @@ class CompatibleKeyboardsTest :
             patched.presetKeys.getValue((globe.click as KeyActionToken.Plain).token).select shouldBe ".ascii"
             t9.asciiKeyboard shouldBe patched.fallbackKeyboards.getValue("letter")
             val symbols = patched.presetKeyboards.getValue(patched.fallbackKeyboards.getValue("symbols"))
-            val actions = symbols.keys.map { patched.presetKeys.getValue((it.click as KeyActionToken.Plain).token) }
+            val actions = symbols.keys.mapNotNull { (it.click as? KeyActionToken.Plain)?.token }.map { patched.presetKeys.getValue(it) }
             actions.single { it.label == "ic@arrow_left" }.select shouldBe ".return"
             actions.single { it.label == "數字" }.select shouldBe patched.fallbackKeyboards.getValue("number")
         }
@@ -95,25 +116,24 @@ class CompatibleKeyboardsTest :
             patched.presetKeyboards.forEach { (id, value) -> twice.presetKeyboards[id] shouldBe value }
             (twice.fallbackKeyboards != patched.fallbackKeyboards) shouldBe true
         }
+        "the fallback symbol page preserves all literal commits even on preset collisions" {
+            val custom = thirdParty.copy(presetKeys = thirdParty.presetKeys + ("@" to PresetKey(commit = "wrong")))
+            val compatible = custom.withCompatibleKeyboards(builtin)
+            val symbols = compatible.presetKeyboards.getValue(compatible.fallbackKeyboards.getValue("symbols"))
+            val literals = symbols.keys.mapNotNull { it.click as? KeyActionToken.Inline }
+            literals.size shouldBe 40
+            literals.map { it.commit } shouldBe literals.map { it.label }
+            literals.map { it.commit }.take(10) shouldBe "!@#$%^&*()".map { it.toString() }
+            compatible.presetKeys.getValue("@").commit shouldBe "wrong"
+        }
         "unmapped literal parentheses stay text while mapped punctuation keeps key semantics" {
-            val keys = patched.presetKeyboards.getValue(patched.fallbackKeyboards.getValue("symbols")).keys
-            fun TextKeyboard.TextKey.actions() = listOfNotNull(
-                click,
-                doubleClick,
-                lazyDoubleClick,
-                longClick,
-                swipeUp,
-                swipeDown,
-                swipeLeft,
-                swipeRight,
-                composing,
-                hasMenu,
-                paging,
-                combo,
-                ascii,
+            val symbols = TextKeyboard(
+                keys = listOf("(", ")", ".").map { TextKeyboard.TextKey(click = KeyActionToken.Plain(it)) },
             )
-            val actions = keys.flatMap { it.actions() }.filterIsInstance<KeyActionToken.Plain>()
-                .map { patched.presetKeys.getValue(it.token) }
+            val fixture = builtin.copy(presetKeyboards = builtin.presetKeyboards + ("symbols" to symbols))
+            val compatible = thirdParty.withCompatibleKeyboards(fixture)
+            val keys = compatible.presetKeyboards.getValue(compatible.fallbackKeyboards.getValue("symbols")).keys
+            val actions = keys.map { compatible.presetKeys.getValue((it.click as KeyActionToken.Plain).token) }
             listOf("(", ")").forEach { symbol ->
                 actions.any { it.text == symbol && it.label == symbol && it.send.isEmpty() } shouldBe true
             }

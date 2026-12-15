@@ -66,7 +66,7 @@ internal data class ClipboardSearchKeyboardSnapshot(
     val lastKeyboardId: String,
     val lastLockKeyboardId: String,
     val auxiliaryReturn: EditorModeOverride?,
-    val restrictedEditor: Boolean,
+    val editorKeyboard: EditorKeyboard,
     val desiredAsciiMode: Boolean?,
     val lastAsciiMode: Boolean,
 )
@@ -116,7 +116,9 @@ class KeyboardWindow(di: DI) :
     private var currentKeyboardId = ""
     private var lastKeyboardId = ""
     private var lastLockKeyboardId = ""
-    private var restrictedEditor = false
+    private var editorKeyboard = EditorKeyboard.USER
+    private val restrictedEditor get() = editorKeyboard != EditorKeyboard.USER
+    private var numberKeyboardMode: EditorKeyboard? = null
     private var desiredAsciiMode: Boolean? = null
     private var preserveNativeModeOnNextStart = false
     private var auxiliaryReturn: EditorModeOverride?
@@ -298,30 +300,42 @@ class KeyboardWindow(di: DI) :
         val pairedHeight = pairedT9Height(target)
         val originalConfig = selectKeyboardConfig(target)
         val originConfig = auxiliaryReturn?.let { selectKeyboardConfig(it.keyboardId) }
-        val page = if (pairedHeight > 0 && isSymbolKeyboard(target)) symbols ?: T9SymbolPage() else null
         val symbolGrid = isSymbolKeyboard(target)
-        val source = if (symbolGrid) originConfig else originalConfig
-        val fullPinyin = if (pairedHeight == 0 && !restrictedEditor && originalConfig?.fullPinyinLayout == true &&
+        val page = if (pairedHeight > 0 && symbolGrid) symbols ?: T9SymbolPage() else null
+        // Restricted editors have no auxiliaryReturn. Derive their symbol page from
+        // the temporary English layout, never from the saved Chinese keyboard.
+        val source = when {
+            !symbolGrid -> originalConfig
+            restrictedEditor -> selectKeyboardConfig(evalKeyboard(".ascii"))
+            else -> originConfig
+        }
+        val fullPinyin = if (pairedHeight == 0 && originalConfig?.fullPinyinLayout == true &&
             source?.fullPinyinLayout == true
         ) {
-            val schema = rime.run { statusCached.schemaId }
-            val main = auxiliaryReturn
+            val english = restrictedEditor || source.asciiMode == 1
+            val punctuation = if (symbolGrid) restrictedEditor || (englishSymbols ?: english) else null
+            FullPinyinLayout(english, punctuation, editorKeyboard)
+        } else {
+            null
+        }
+        val numberMode = if (isNumberKeyboard(target) && theme.xrimeLayouts && originalConfig?.t9NumberKeys?.size == 20) {
             when {
-                schema != "luna_pinyin" && schema != "luna_pinyin_simp" &&
-                    !(schema == "luna_pinyin_t9" && source.asciiMode == 1) -> null
-                !symbolGrid -> FullPinyinLayout(source.asciiMode == 1)
-                main?.schemaId == schema -> FullPinyinLayout(main.asciiMode, englishSymbols ?: main.asciiMode)
-                else -> null
+                restrictedEditor -> editorKeyboard
+                auxiliaryReturn?.asciiMode == true -> EditorKeyboard.ASCII
+                else -> EditorKeyboard.USER
             }
         } else {
             null
         }
         if (activeKeyboard?.pairedHeightPx != pairedHeight || activeKeyboard?.t9SymbolPage != page ||
-            activeKeyboard?.fullPinyin != fullPinyin
+            activeKeyboard?.fullPinyin != fullPinyin || (numberMode != null && numberMode != numberKeyboardMode)
         ) cachedKeyboards.remove(target)
+        if (numberMode != null) numberKeyboardMode = numberMode
         val config = when {
-            fullPinyin != null && activeKeyboard == null ->
+            activeKeyboard != null -> originalConfig
+            fullPinyin != null && (symbolGrid || restrictedEditor || !theme.xrimeLayouts) ->
                 fullPinyin.layout(checkNotNull(source))
+            numberMode != null -> checkNotNull(originalConfig).forNumberEditor(numberMode)
             pairedHeight == 0 || originalConfig == null || originConfig == null -> originalConfig
             page != null -> page.layout(originConfig, originalConfig)
             else -> pairNumberStyle(originalConfig, originConfig, theme.style.keyWidth)
@@ -515,7 +529,7 @@ class KeyboardWindow(di: DI) :
 
     internal fun captureClipboardSearchKeyboard(): ClipboardSearchKeyboardSnapshot = ClipboardSearchKeyboardSnapshot(
         rime.run { statusCached.schemaId }, System.identityHashCode(theme), currentKeyboardId,
-        lastKeyboardId, lastLockKeyboardId, auxiliaryReturn, restrictedEditor, desiredAsciiMode, currentKeyboard.lastAsciiMode,
+        lastKeyboardId, lastLockKeyboardId, auxiliaryReturn, editorKeyboard, desiredAsciiMode, currentKeyboard.lastAsciiMode,
     )
 
     internal fun restoreClipboardSearchKeyboard(snapshot: ClipboardSearchKeyboardSnapshot) {
@@ -526,7 +540,7 @@ class KeyboardWindow(di: DI) :
             return
         }
         detachCurrentView()
-        restrictedEditor = snapshot.restrictedEditor
+        editorKeyboard = snapshot.editorKeyboard
         auxiliaryReturn = snapshot.auxiliaryReturn
         attachKeyboard(snapshot.keyboardId, updateMode = false)
         lastKeyboardId = snapshot.lastKeyboardId
@@ -535,9 +549,21 @@ class KeyboardWindow(di: DI) :
         currentKeyboard.lastAsciiMode = snapshot.lastAsciiMode
     }
 
+    /** Only allow navigation within the search keyboard, never arbitrary theme actions. */
+    internal fun switchSearchKeyboard(to: String) {
+        when (to) {
+            ".ascii", ".native" -> {
+                if (currentKeyboard.fullPinyin?.symbols == true) switchKeyboard(to) else switchSearchLanguage(to == ".ascii")
+            }
+            "number", "symbols", ".return", theme.fallbackKeyboards["number"], theme.fallbackKeyboards["symbols"] -> switchKeyboard(to)
+        }
+    }
+
     /** Search changes the temporary layout without changing the user's remembered language. */
     internal fun switchSearchLanguage(targetAscii: Boolean? = null) {
         val command = service.acceptKeyboardMode(targetAscii, rememberLanguage = false, KeyboardModeEffect.COMMIT) ?: return
+        // The outer editor's restrictions are restored with the search snapshot.
+        editorKeyboard = EditorKeyboard.USER
         auxiliaryReturn = null
         desiredAsciiMode = command.asciiMode
         detachCurrentView()
@@ -694,7 +720,7 @@ class KeyboardWindow(di: DI) :
         }
         val auxiliaryMode = auxiliaryReturn?.takeIf { it.schemaId == schema }?.asciiMode
         detachCurrentView()
-        restrictedEditor = policy != EditorKeyboard.USER
+        editorKeyboard = policy
         auxiliaryReturn = null
         attachKeyboard(target, updateMode = false)
         val targetMode = when {

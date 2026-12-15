@@ -130,13 +130,13 @@ class ThemeDiagnosticsTest :
                     it.code shouldBe Code.CONFIG_VERSION_UNSUPPORTED
                     it.severity shouldBe Severity.WARNING
                     it.message shouldBe
-                        "'config_version' 99.1 is newer than the supported 3.1; " +
+                        "'config_version' 99.1 is newer than the supported 3.2; " +
                         "settings added by the newer format are ignored"
                 }
             }
 
             Then("a newer minor version warns") {
-                lintCodes("config_version: \"3.2\"\n$base") shouldBe listOf(Code.CONFIG_VERSION_UNSUPPORTED)
+                lintCodes("config_version: \"3.3\"\n$base") shouldBe listOf(Code.CONFIG_VERSION_UNSUPPORTED)
             }
 
             Then("a value that is not a version warns") {

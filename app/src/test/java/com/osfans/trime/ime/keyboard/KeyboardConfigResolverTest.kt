@@ -4,6 +4,7 @@ package com.osfans.trime.ime.keyboard
 import com.osfans.trime.data.theme.ThemeTestSupport
 import com.osfans.trime.data.theme.model.KeyActionToken
 import com.osfans.trime.data.theme.model.TextKeyboard
+import com.osfans.trime.ime.core.EditorKeyboard
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
@@ -60,12 +61,24 @@ class KeyboardConfigResolverTest :
             paired.keys.map { it.click } shouldBe number.keys.map { it.click }
         }
 
-        "standard full-pinyin Chinese and English layouts share geometry and key actions" {
+        "standalone numeric editors and the English number page share the nine-key geometry" {
+            val number = ThemeTestSupport.decodeBuiltinTheme("trime.yaml").presetKeyboards.getValue("number")
+            val custom = number.copy(keys = number.keys.take(12))
+            custom.forNumberEditor(EditorKeyboard.NUMBER) shouldBe custom
+            val numeric = number.forNumberEditor(EditorKeyboard.NUMBER)
+            numeric.keys.map { it.width } shouldBe number.keys.map { it.width }
+            listOf(5, 10, 16).map { (numeric.keys[it].click as KeyActionToken.Inline).commit } shouldBe listOf("*", "#", "+")
+            number.forNumberEditor(EditorKeyboard.ASCII).keys[16].label shouldBe "ABC"
+            number.forNumberEditor(EditorKeyboard.USER).keys[16].label shouldBe "中文"
+        }
+
+        "standard full-pinyin Chinese and English layouts share geometry and letters" {
             val presets = ThemeTestSupport.decodeBuiltinTheme("trime.yaml").presetKeyboards
-            val chinese = presets.getValue("qwerty")
+            val chinese = presets.getValue("default")
             val english = presets.getValue(chinese.asciiKeyboard)
             english.asciiMode shouldBe 1
-            english.keys shouldBe chinese.keys
+            english.keys.map { it.width to it.height } shouldBe chinese.keys.map { it.width to it.height }
+            english.keys.take(20) shouldBe chinese.keys.take(20)
             english.width shouldBe chinese.width
             english.height shouldBe chinese.height
         }

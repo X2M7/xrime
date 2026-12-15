@@ -26,6 +26,15 @@ def read_pairs(file):
                 yield line.rstrip('\n').split('\t', 1)
 
 
+def overrides(filename):
+    table = {}
+    for source, value in read_pairs(HERE / filename):
+        if source in table or not source or not value or '\t' in value:
+            raise ValueError(f'Check {filename}: {source!r}')
+        table[source] = value
+    return table
+
+
 def converter(direction):
     # Use the same OpenCC vocabulary as xrime, including multi-character exceptions.
     table = {}
@@ -51,6 +60,7 @@ simplify = converter('TS')
 traditional = converter('ST')
 SYLLABLES = {s for _, fields in read_pairs(LUNA) for s in fields.split('\t')[0].split()}
 SECTIONS = dict(read_pairs(HERE / 'sections.tsv'))
+SECTION_ORIGINALS = overrides('section-originals.tsv')
 LOANS = dict(read_pairs(HERE / 'loanwords.tsv'))
 SKIP = set(dict(read_pairs(HERE / 'exclude.tsv')))
 
@@ -141,10 +151,14 @@ def readings(name):
         yield value
 
 
+def without_subject(title):
+    # Only drop the disambiguation label. Keep spaces in surnames such as De Rham.
+    return re.sub(r'(?:[ _]+\([^)]+\)|（(?:范畴论|系统|场论|图论)）)$', '', title)
+
+
 def clean(title):
     s = simplify(title).replace('\u200e', '').replace('馀', '余').replace('么', '幺').strip()
-    # Wikipedia disambiguation labels are not part of an input phrase.
-    s = re.sub(r'(?:[ _]+\([^)]+\)|（(?:范畴论|系统|场论|图论)）)$', '', s)
+    s = without_subject(s)
     s = re.sub(DASHES, '-', s)
     s = {'-1的平方根': '负一的平方根', '根号-1': '根号负一',
          'Harr测度': 'Haar测度', 'Linblad方程': 'Lindblad方程'}.get(s, s)
@@ -156,28 +170,39 @@ def clean(title):
 
 def spelling(word):
     # In mathematical compounds 复 typically means complex rather than restore.
-    word = re.sub('复(?=形|数|几何|变|值|合|四元|函数|分析|动力|包络|向量|射影|平面|底数|指数|时空|李群|泊松|流形|进制|共轭|光束|结构)', '複', word)
+    word = re.sub('复(?=形|数|几何|变|值|合|四元|函数|分析|动力|包络|向量|射影|平面|底数|指数|时空|李群|Lie群|泊松|Poisson|流形|进制|共轭|光束|结构)', '複', word)
     # Keep 坐標 distinct from 座標 and use 里 in transliterations such as 傅里葉.
     result = traditional(word.replace('坐标', '坐標'))
     return (result.replace('裏', '里').replace('羣', '群').replace('僞', '偽')
             .replace('範德', '范德').replace('中心繫', '中心系').replace('聯繫數', '聯係數'))
 
 
-def build(repo, dest):
+def build(repo, dest, original_names=False):
     catalog = json.loads((repo / 'data/dictionary/catalog.json').read_text(encoding='utf-8'))
     entries = catalog['entries']
-    if not entries or len({e['id'] for e in entries}) != len(entries):
+    ids = {e['id'] for e in entries}
+    if not entries or len(ids) != len(entries):
         raise ValueError('Empty catalog or duplicate Math-Phys IDs')
-    weights, index = {}, []
+    titles, aliases, pronunciations = {}, {}, {}
+    stem = 'math-phys'
+    if original_names:
+        stem += '-original'
+        titles = json.loads((repo / 'data/dictionary/eponyms.json').read_text(encoding='utf-8'))
+        aliases = overrides('original-aliases.tsv')
+        pronunciations = overrides('original-readings.tsv')
+        if not titles or titles.keys() - ids or pronunciations.keys() - titles.keys():
+            raise ValueError('Check the eponym IDs against the Math-Phys catalog')
+    weights, index = {}, {}
     names = defaultdict(set)
+    used_aliases = set()
 
-    def add(name, score, kind, path, zh='', en=''):
+    def add(name, score, kind, path, zh='', en='', *, spoken=None):
         if not name or name.startswith('#') or any(not c.isprintable() for c in name):
             raise ValueError(f'Invalid user dictionary name {name!r}')
         surface = spelling(name)
         if simplify(surface) != name:
             raise ValueError(f'Simplified round trip changed {name} -> {surface} -> {simplify(surface)}')
-        codes = list(dict.fromkeys(readings(name)))
+        codes = list(dict.fromkeys(readings(spoken or name)))
         for i, code in enumerate(codes):
             if not code or set(code.split()) - SYLLABLES:
                 raise ValueError((name, code, set(code.split()) - SYLLABLES))
@@ -188,14 +213,27 @@ def build(repo, dest):
                 weight = 1
             weights[key] = max(weight, weights.get(key, 0))
             names[code].add(surface)
-        # Keep ambiguous titles separate in the index even when their input rows merge.
-        index.append([name, surface, codes[0], ' / '.join(codes[1:]), kind, zh, en,
-                      'https://math-phys.wiki/' + path])
+        # Merge readings per source, preserving the main term's priority over aliases.
+        key = name, path
+        if key not in index:
+            index[key] = (surface, {}, kind, zh, en)
+        index[key][1].update(dict.fromkeys(codes))
 
     for e in sorted(entries, key=lambda x: x['id']):
         main = clean(e['zh'])
-        source = ('concepts/' + e['id'], e['zh'], e['en'])
-        add(main, 6, '主词', *source)
+        cid = e['id']
+        title = titles.get(cid, e['zh'])
+        source = ('concepts/' + cid, title, e['en'])
+        # Preserve the wiki's exact spelling, including accent marks, spaces and en dashes.
+        target = without_subject(title) if cid in titles else aliases.get(main, main)
+        add(target, 6, '主词', *source, spoken=pronunciations.get(cid, main))
+        if main in aliases:
+            used_aliases.add(main)
+        if cid in pronunciations:
+            # Keep the old input code. Independent terms such as 向量 stay available
+            # alongside the more specific Euclid向量.
+            alternate = aliases.get(main, target)
+            add(alternate, 4 if alternate != target else 1, '别名', *source, spoken=main)
         variants = set()
         for variant in e['variants']:
             if not HAN.search(variant):
@@ -206,33 +244,47 @@ def build(repo, dest):
             for alias in (name.replace('[', '').replace(']', ''), re.sub(r'\[[^]]*\]', '', name)):
                 if alias and alias != main and alias not in variants:
                     score = 4 if all(HAN.fullmatch(ch) for ch in alias) else 1
-                    add(alias, score, '别名', *source)
+                    add(aliases.get(alias, alias), score, '别名', *source, spoken=alias)
+                    used_aliases.add(alias)
                     variants.add(alias)
 
+    if aliases.keys() - used_aliases:
+        raise ValueError(f'Obsolete alias mappings: {sorted(aliases.keys() - used_aliases)}')
+    if SECTION_ORIGINALS.keys() - SECTIONS.keys():
+        raise ValueError('Obsolete supplemental terms in section-originals.tsv')
     for term, path in SECTIONS.items():
-        if term not in (repo / path).read_text(encoding='utf-8'):
+        target = SECTION_ORIGINALS.get(term, term)
+        content = (repo / path).read_text(encoding='utf-8')
+        if target not in content and (original_names or term not in content):
             raise ValueError(f'Missing section term {term} in {path}')
         slug = path.removeprefix('content/').removesuffix('.md').removesuffix('/index')
-        add(term, 3, '补充', slug)
+        add(target if original_names else term, 3, '补充', slug, spoken=term)
     text = ''.join(f'{name}\t{code}\t{weight}\n' for (name, code), weight in
                    sorted(weights.items(), key=lambda row: (row[0][1], -row[1], row[0][0])))
     dest.mkdir(exist_ok=True, parents=True)
-    (dest / 'math-phys.txt').write_bytes(text.encode())
-    with (dest / 'math-phys-index.csv').open('w', encoding='utf-8-sig', newline='') as out:
+    (dest / f'{stem}.txt').write_bytes(text.encode())
+    with (dest / f'{stem}-index.csv').open('w', encoding='utf-8-sig', newline='') as out:
         writer = csv.writer(out, lineterminator='\n')
         writer.writerow(['简体输出', '繁体输出', '输入拼音', '其他输入码', '类型', '原词条', '英文', '来源'])
-        for row in sorted(index, key=lambda r: (r[2], r[0], r[4])):
+        rows = []
+        for (name, path), (surface, codes, kind, zh, en) in index.items():
+            primary, *others = codes
+            rows.append([name, surface, primary, ' / '.join(others), kind, zh, en,
+                         'https://math-phys.wiki/' + path])
+        for row in sorted(rows, key=lambda r: (r[2], r[0], r[4])):
             # Quote possible spreadsheet formulas from source metadata.
             writer.writerow(["'" + s if s.lstrip().startswith(('=', '+', '-', '@')) else s for s in row])
     print(f"{len(entries)} concepts, {len(SECTIONS)} supplemental terms, "
           f"{len({s for s, p in weights})} unique surfaces, {len(weights)} rows, "
           f"{len(names)} distinct codes, {len(text.encode())} bytes")
-    print(hashlib.sha256(text.encode()).hexdigest(), 'math-phys.txt')
+    print(hashlib.sha256(text.encode()).hexdigest(), f'{stem}.txt')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('wiki', type=Path)
     parser.add_argument('--out', type=Path, default=ROOT / 'site/dictionaries')
+    parser.add_argument('--original-names', action='store_true',
+                        help='Write math-phys-original files with the wiki’s original surnames')
     args = parser.parse_args()
-    build(args.wiki, args.out)
+    build(args.wiki, args.out, args.original_names)

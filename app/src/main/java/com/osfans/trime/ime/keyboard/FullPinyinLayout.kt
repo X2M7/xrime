@@ -5,9 +5,14 @@ import com.osfans.trime.data.theme.model.KeyActionToken
 import com.osfans.trime.data.theme.model.KeyActionToken.Plain
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.data.theme.model.TextKeyboard.TextKey
+import com.osfans.trime.ime.core.EditorKeyboard
 
 /** The two built-in themes share the same physical slots, including the bottom row. */
-data class FullPinyinLayout(val mainEnglish: Boolean, private val punctuationEnglish: Boolean? = null) {
+data class FullPinyinLayout(
+    val mainEnglish: Boolean,
+    private val punctuationEnglish: Boolean? = null,
+    private val editor: EditorKeyboard = EditorKeyboard.USER,
+) {
     val symbols: Boolean get() = punctuationEnglish != null
     val english: Boolean get() = punctuationEnglish ?: mainEnglish
 
@@ -80,14 +85,24 @@ data class FullPinyinLayout(val mainEnglish: Boolean, private val punctuationEng
             add(controlKey("T9_backspace", "ic@backspace_outline", 24f).copy(width = 15f))
             add(
                 if (symbols) {
-                    controlKey("Keyboard_return", if (mainEnglish) "ABC" else "中文", 16f)
+                    val label = when {
+                        editor == EditorKeyboard.NUMBER -> "123"
+                        mainEnglish -> "ABC"
+                        else -> "中文"
+                    }
+                    controlKey("Keyboard_return", label, 16f)
                 } else {
                     controlKey("Keyboard_symbols", "!#1")
                 },
             )
             add(
-                controlKey(if (english) "Keyboard_native" else "Keyboard_ascii", "ic@web", 22f)
-                    .copy(longClick = Plain("TogglePinyinLayout")),
+                if (editor == EditorKeyboard.USER) {
+                    controlKey(if (english) "Keyboard_native" else "Keyboard_ascii", "ic@web", 22f)
+                        .copy(longClick = Plain("TogglePinyinLayout"))
+                } else {
+                    // A language switch is disabled here. Keep the slot useful in email and password fields.
+                    control.copy(click = literal("@"), longClick = literal("/"), label = "@", hint = "/", width = 14f, keyTextSize = 20f)
+                },
             )
             add(punctuation(",", "，"))
             add(rows[0].copy(click = Plain("space"), longClick = Plain("VOICE_ASSIST"), width = 24f))
@@ -112,12 +127,12 @@ data class FullPinyinLayout(val mainEnglish: Boolean, private val punctuationEng
         private val CHINESE = listOf(
             OPERATORS,
             listOf("【", "】", "{", "}", "《", "》", "“", "”", "（", "）"),
-            listOf("￥", "、", "：", "；", "？", "！", "……", "——"),
+            listOf("￥", "……", "——", "、", "：", "；", "？", "！"),
         )
         private val ENGLISH = listOf(
             OPERATORS,
             listOf("[", "]", "{", "}", "<", ">", "\"", "'", "‘", "’"),
-            listOf("¥", "`", ":", ";", "?", "€", "...", "—"),
+            listOf("¥", "...", "—", "`", ":", ";", "?", "€"),
         )
     }
 }

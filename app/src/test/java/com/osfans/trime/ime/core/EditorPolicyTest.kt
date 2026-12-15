@@ -63,9 +63,17 @@ class EditorPolicyTest :
                 EditorPolicy.keyboard(it, EditorInfo.IME_ACTION_SEARCH) shouldBe EditorKeyboard.USER
             }
         }
-        "URI email and all password variants use a temporary ASCII keyboard" {
+        "browser address and search fields respect the selected language unless ASCII is explicit" {
+            val uri = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            for (flags in listOf(0, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE)) {
+                for (action in listOf(0, EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH)) {
+                    EditorPolicy.keyboard(uri or flags, action) shouldBe EditorKeyboard.USER
+                    EditorPolicy.keyboard(uri or flags, action or EditorInfo.IME_FLAG_FORCE_ASCII) shouldBe EditorKeyboard.ASCII
+                }
+            }
+        }
+        "email and all password variants use a temporary ASCII keyboard" {
             listOf(
-                InputType.TYPE_TEXT_VARIATION_URI,
                 InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
                 InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
                 InputType.TYPE_TEXT_VARIATION_PASSWORD,
