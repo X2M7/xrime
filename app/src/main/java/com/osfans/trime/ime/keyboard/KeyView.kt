@@ -79,7 +79,13 @@ class KeyView(
         }
     }
     private val arrowPath = if (symbolNavigation == -1 || symbolNavigation == 1) Path() else null
-    private val symbolLayouts = if (keyboard.t9SymbolPage != null && key.row < T9SymbolPage.ROWS && key.column < T9SymbolPage.COLUMNS) {
+    private val symbolLayouts = if (
+        (keyboard.t9SymbolPage != null && key.row < T9SymbolPage.ROWS && key.column < T9SymbolPage.COLUMNS) ||
+        (keyboard.isFullPinyinGrid && (
+            !key.click?.commit.isNullOrEmpty() || key.code == KeyEvent.KEYCODE_APOSTROPHE ||
+                key.code == KeyEvent.KEYCODE_COMMA || key.code == KeyEvent.KEYCODE_PERIOD
+        ))
+    ) {
         HashMap<String, SymbolLayout>()
     } else {
         null
@@ -95,8 +101,7 @@ class KeyView(
         textAlign = Paint.Align.CENTER
     }
 
-    private var cachedIcon: IconicsDrawable? = null
-    private var cachedIconName: String? = null
+    private var cachedIcons: MutableMap<String, IconicsDrawable>? = null
 
     private val cachedLocation = intArrayOf(0, 0)
     private val cachedBounds = Rect()
@@ -543,7 +548,7 @@ class KeyView(
         val fonts = keyboardView.fonts()
         visualContentLayout(fonts).forEach { content ->
             val color = when {
-                content.original == "ic@magnify" && keyboard.t9SymbolPage != null -> 0xFF619BFF.toInt()
+                content.original == "ic@magnify" && (keyboard.isFullPinyinGrid || keyboard.t9SymbolPage != null) -> 0xFF619BFF.toInt()
                 content.isMain -> key.getTextColor()
                 else -> key.getSymbolColor()
             }
@@ -599,7 +604,7 @@ class KeyView(
 
     private fun symbolLayout(glyph: String, font: Typeface): SymbolLayout {
         val cache = checkNotNull(symbolLayouts)
-        val preferred = sp(T9SymbolPage.textSize(glyph))
+        val preferred = sp(if (keyboard.isFullPinyinGrid) key.keyTextSize else T9SymbolPage.textSize(glyph))
         val cached = cache[glyph]
         if (cached != null && cached.font == font && cached.preferredSize == preferred) return cached
 
@@ -697,7 +702,7 @@ class KeyView(
             return listOf(VisualContent(label, true, false, layout.area, box, text))
         }
         val label = when {
-            keyboard.t9SymbolPage != null && key.code == KeyEvent.KEYCODE_ENTER &&
+            (keyboard.t9SymbolPage != null || keyboard.isFullPinyinGrid) && key.code == KeyEvent.KEYCODE_ENTER &&
                 service.currentInputEditorInfo?.run {
                     EditorEnterAction.resolve(inputType, imeOptions, actionId, actionLabel)
                 } == EditorInfo.IME_ACTION_SEARCH -> "ic@magnify"
@@ -755,7 +760,9 @@ class KeyView(
             add(text, false, box, 0f, 0f, minOf(sp(12f), edge))
         }
         if (label == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
-            val language = if (!keyboard.isT9AuxiliaryGrid && RimeDaemon.readCached { statusCached.isAsciiMode } == true) "EN" else "中文"
+            val english = keyboard.fullPinyin?.english
+                ?: (!keyboard.isT9AuxiliaryGrid && RimeDaemon.readCached { statusCached.isAsciiMode } == true)
+            val language = if (english) "EN" else "中文"
             val caption = content.copy(top = content.top + content.height * 0.18f, bottom = content.bottom - content.height * 0.28f)
             add(language, true, caption, 0f, 0f, sp(12f))
             if (!keyboardView.hideKeySymbol && key.longClick?.code == KeyEvent.KEYCODE_VOICE_ASSIST) {
@@ -771,6 +778,21 @@ class KeyView(
             result.add(VisualContent(label, true, true, bar, bar, KeyContentLayout.Text(emptyList(), bar.height, bar.width, 0f, bar.height)))
             return result
         }
+        val globe = key.longClick?.command == "toggle_pinyin_layout"
+        if (keyboard.isFullPinyinGrid || globe) {
+            // Leave room for the corner shortcut without creating a second text band.
+            val cornerLabel = if (globe) "ic@keyboard" else hint.takeUnless { it == label }.orEmpty()
+            val main = if (cornerLabel.isEmpty()) content else content.copy(top = content.top + content.height * 0.1f)
+            add(label, true, main, key.keyTextOffsetX, key.keyTextOffsetY)
+            if (cornerLabel.isNotEmpty()) {
+                val edge = minOf(dp(if (globe) 12 else 11).toFloat(), content.height * 0.42f, content.width * 0.55f)
+                val right = width - paddingRight - dp(1f)
+                val top = paddingTop + dp(0.5f)
+                val box = KeyContentLayout.Box(right - edge, top, right, top + edge)
+                add(cornerLabel, false, box, 0f, 0f, edge)
+            }
+            return result
+        }
         if (keyboard.hasT9Sidebar || keyboard.isT9AuxiliaryGrid) {
             val main = if (hint.isEmpty()) content else content.copy(top = content.top + content.height * 0.10f)
             add(label, true, main, key.keyTextOffsetX, key.keyTextOffsetY)
@@ -784,15 +806,10 @@ class KeyView(
     }
 
     private fun drawIcon(canvas: Canvas, iconName: String, bounds: KeyContentLayout.Box, color: Int) {
-        val cmdName = iconName.toIconName()
-        val icon = if (cachedIconName == cmdName) {
-            cachedIcon!!
-        } else {
-            IconicsDrawable(context, cmdName).apply {
+        val icons = cachedIcons ?: mutableMapOf<String, IconicsDrawable>().also { cachedIcons = it }
+        val icon = icons.getOrPut(iconName) {
+            IconicsDrawable(context, iconName.toIconName()).apply {
                 sizeDp = bounds.width.toInt().coerceAtLeast(1)
-            }.also {
-                cachedIcon = it
-                cachedIconName = cmdName
             }
         }
         icon.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)

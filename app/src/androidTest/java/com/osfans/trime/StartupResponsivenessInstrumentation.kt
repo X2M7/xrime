@@ -50,6 +50,7 @@ class StartupResponsivenessInstrumentation : Instrumentation() {
     private var preeditTouchOnly = false
     private var t02Only = false
     private var t03Only = false
+    private var fullPinyinOnly = false
     private var t03GeometryOnly = false
     private var t05Only = false
     private var t08Only = false
@@ -100,6 +101,7 @@ class StartupResponsivenessInstrumentation : Instrumentation() {
         preeditTouchOnly = arguments?.getString("preeditTouch") == "true"
         t02Only = arguments?.getString("t02") == "true"
         t03Only = arguments?.getString("t03") == "true"
+        fullPinyinOnly = arguments?.getString("fullPinyin") == "true"
         t03GeometryOnly = arguments?.getString("t03GeometryOnly") == "true" || arguments?.getString("t05GeometryOnly") == "true"
         t05Only = arguments?.getString("t05") == "true"
         t08Only = arguments?.getString("t08") == "true"
@@ -224,8 +226,8 @@ class StartupResponsivenessInstrumentation : Instrumentation() {
             ConfigImportProbe.run(this, configImportTree)
             return
         }
-        if (t02Only || t03Only || t05Only) {
-            T9EditingProbe.run(this, t03Only, t03GeometryOnly, t05Only)
+        if (t02Only || t03Only || t05Only || fullPinyinOnly) {
+            T9EditingProbe.run(this, t03Only, t03GeometryOnly, t05Only, fullPinyinOnly)
             return
         }
         if (clipOnly) {

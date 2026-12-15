@@ -23,6 +23,9 @@ import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.InputLayout
+import com.osfans.trime.data.prefs.InputSetupController
+import com.osfans.trime.data.prefs.InputSetupSelection
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.ime.bar.InputBarDelegate
 import com.osfans.trime.ime.candidates.CandidateViewHolder
@@ -47,6 +50,7 @@ class T9LayoutProbe(
     private val field: EditText,
 ) {
     private val prefs = AppPrefs.defaultInstance().keyboard
+    private val shifted = "!@#$%^&*()"
 
     private fun <T> main(block: () -> T): T {
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return block()
@@ -624,18 +628,170 @@ class T9LayoutProbe(
         phase("PASS key semantics: separator, literal 0, comma/period, number-page round trip")
     }
 
-    suspend fun run(geometryOnly: Boolean = false) {
+    private suspend fun hold(view: View) {
+        val down = SystemClock.uptimeMillis()
+        touch(view, MotionEvent.ACTION_DOWN, down)
+        delay(prefs.longPressTimeout.getValue().toLong() + 200)
+        touch(view, MotionEvent.ACTION_UP, down)
+        api { }
+    }
+
+    private suspend fun checkFullGrid(english: Boolean, symbols: Boolean = false) {
+        withTimeout(30_000) {
+            while (!main {
+                    runCatching {
+                        val current = window().currentKeyboard
+                        current.isFullPinyinGrid && current.fullPinyin?.english == english &&
+                            current.fullPinyin.symbols == symbols && keyboard().width > 0
+                    }.getOrDefault(false)
+                }
+            ) delay(100)
+        }
+        main {
+            val model = window().currentKeyboard.keys
+            val rows = model.groupBy { it.row }.values.map { it.size }
+            check(rows == listOf(10, 10, if (symbols) 10 else 9, 9, 7)) { "Unexpected full-pinyin rows: $rows" }
+            check(keys().size == model.size && bounds().all { it.width() > 0 && it.height() > 0 })
+            val marks = model.take(10).joinToString("") { if (symbols) it.getLabel() else it.hint }
+            check(marks == shifted) { "Unexpected shifted symbols: $marks" }
+            val controls = model.takeLast(7)
+            check(controls[1].longClick?.command == "toggle_pinyin_layout")
+            if (symbols) {
+                check(controls[2].click?.commit == if (english) "," else "，")
+                check(controls[4].click?.commit == if (english) "." else "。")
+            } else {
+                check(controls[2].code == KeyEvent.KEYCODE_COMMA && controls[4].code == KeyEvent.KEYCODE_PERIOD)
+            }
+            check(controls[3].click?.code == KeyEvent.KEYCODE_SPACE)
+            check(controls[5].getLabel() == "123")
+            if (!symbols) {
+                check(controls[0].getLabel() == "!#1")
+                check(if (english) model[29].isShift else model[29].getLabel() == "'")
+            }
+        }
+    }
+
+    private suspend fun fullPinyin(theme: String) {
+        val label = "full-pinyin-$theme"
+        val schema = if (theme == "trime") "luna_pinyin" else "luna_pinyin_simp"
+        phase("Checking $label ($schema)")
+        reset()
+        api {
+            check(selectSchema(schema))
+            setRuntimeOption("ascii_mode", false)
+        }
+        main { window().switchLanguage(false) }
+        checkFullGrid(english = false)
+        for (letter in "nihao") tap(main { key(KeyEvent.KEYCODE_A + (letter - 'a')) })
+        check(main { input().di.direct.instance<PreeditDelegate>().ui.visible }) { "Full-pinyin floating preedit was hidden" }
+        api {
+            check(getRawInput() == "nihao") { "Full-pinyin taps changed after the gesture update" }
+            val candidate = getCandidates(0, 100).indexOfFirst { it.text == "你好" }
+            check(candidate >= 0 && selectCandidate(candidate, true))
+        }
+        verifySlideAfterCommit("Full pinyin")
+        verifySpaceSlide("Full pinyin")
+        phase("PASS full pinyin: real letter taps, Hanzi candidate commit and space slide")
+
+        fun bottom(slot: Int) = main { keys().takeLast(7)[slot] }
+        fun editor(expected: String) = main {
+            check(field.text.toString() == expected) { "$label: expected <$expected>, got <${field.text}>" }
+        }
+        val digits = "1234567890"
+        reset()
+        checkFullGrid(english = false)
+        screenshot(label)
+        for (i in digits.indices) tap(main { keys()[i] })
+        editor("P:$digits")
+        for (i in digits.indices) hold(main { keys()[i] })
+        editor("P:$digits$shifted")
+        tap(bottom(0))
+        checkFullGrid(english = false, symbols = true)
+        screenshot("$label-symbols")
+        for (i in digits.indices) tap(main { keys()[i] })
+        editor("P:$digits$shifted$shifted")
+        tap(bottom(1))
+        checkFullGrid(english = true, symbols = true)
+        screenshot("$label-symbols-english")
+        tap(bottom(0))
+        checkFullGrid(english = false)
+        editor("P:$digits$shifted$shifted")
+        phase("PASS $label: digits, shifted long presses and matching symbol slots")
+
+        reset()
+        for (letter in "ni") tap(main { key(KeyEvent.KEYCODE_A + (letter - 'a')) })
+        hold(bottom(1))
+        var candidate = ""
+        api {
+            check(selectedSchemaId() == schema && !getRuntimeOption("ascii_mode") && getRawInput() == "ni") {
+                "Layout switch lost pending pinyin"
+            }
+            candidate = getCandidates(0, 1).first().text
+        }
+        hold(main { keys().first() })
+        api { check(getRawInput().isEmpty()) }
+        editor("P:$candidate!")
+        reset()
+        tap(bottom(1))
+        checkFullGrid(english = true)
+        api { check(getRuntimeOption("ascii_mode")) }
+        screenshot("$label-english")
+        tap(bottom(1))
+        checkFullGrid(english = false)
+        lateinit var original: InputSetupSelection
+        api {
+            check(!getRuntimeOption("ascii_mode"))
+            original = checkNotNull(InputSetupController.inspect(this).selection)
+            check(original.layout == InputLayout.FULL_PINYIN)
+        }
+        // Start once in Chinese and once in English. Both routes must land on Chinese T9.
+        for (english in listOf(false, true)) {
+            if (english) tap(bottom(1))
+            hold(bottom(1))
+            settle()
+            api {
+                check(InputSetupController.inspect(this).selection == original.copy(layout = InputLayout.T9))
+                check(!getRuntimeOption("ascii_mode"))
+            }
+            val globe = main { keys()[window().currentKeyboard.keys.single { it.click?.select == ".ascii" }.index] }
+            if (english) {
+                tap(globe)
+                checkFullGrid(english = true)
+                hold(bottom(1))
+            } else {
+                hold(globe)
+            }
+            checkFullGrid(english = false)
+            api {
+                check(InputSetupController.inspect(this).selection == original)
+                check(!getRuntimeOption("ascii_mode"))
+            }
+            editor("P:")
+        }
+        phase("PASS $label: pending input, language and scheme round trips")
+    }
+
+    suspend fun run(geometryOnly: Boolean = false, fullPinyinOnly: Boolean = false) {
         val originalTheme = ThemeManager.prefs.selectedTheme.getValue()
         val originalHand = prefs.t9OneHand.getValue()
         val originalHeight = prefs.t9KeyHeight.getValue()
         val originalTravel = prefs.swipeTravel.getValue()
+        val general = AppPrefs.defaultInstance().general
+        val originalSettings = listOf(general.lastFullPinyinSchema, general.pinyinVariant, prefs.manualLanguageMode)
+            .associateWith { it.sharedPreferences.getString(it.key, null) }
+        val remembered = main { service.keyboardLanguage.remembered }
+        val themes = listOf("trime", "tongwenfeng.trime")
         try {
             prefs.swipeTravel.setValue(60)
-            for (theme in listOf("trime", "tongwenfeng.trime")) {
+            for (theme in themes) {
                 val selected = ThemeManager.selectTheme(theme)
                 check(selected == theme) { "Expected theme $theme, loaded $selected" }
                 prefs.t9OneHand.setValue(AppPrefs.Keyboard.OneHandMode.OFF)
                 prefs.t9KeyHeight.setValue(0)
+                if (fullPinyinOnly) {
+                    fullPinyin(theme)
+                    continue
+                }
                 settle()
                 val config = main { keyboard().resources.configuration }
                 val prefix = "t03-$theme-${config.screenWidthDp}x${config.screenHeightDp}-font${config.fontScale}"
@@ -649,26 +805,11 @@ class T9LayoutProbe(
                 prefs.t9KeyHeight.setValue(80)
                 snapshot("$prefix-height80")
             }
-            if (geometryOnly) return
-            reset()
-            api {
-                check(selectSchema("luna_pinyin_simp"))
-                setRuntimeOption("ascii_mode", false)
-            }
-            withTimeout(30_000) {
-                while (!main { !window().currentKeyboard.isT9Layout }) delay(100)
-            }
-            for (letter in "nihao") tap(main { key(KeyEvent.KEYCODE_A + (letter - 'a')) })
-            check(main { input().di.direct.instance<PreeditDelegate>().ui.visible }) { "Full-pinyin floating preedit was hidden" }
-            api {
-                check(getRawInput() == "nihao") { "Full-pinyin taps changed after the gesture update" }
-                val candidate = getCandidates(0, 100).indexOfFirst { it.text == "你好" }
-                check(candidate >= 0 && selectCandidate(candidate, true))
-            }
-            verifySlideAfterCommit("Full pinyin")
-            verifySpaceSlide("Full pinyin")
-            phase("PASS full pinyin: real letter taps, Hanzi candidate commit and space slide")
+            if (!geometryOnly && !fullPinyinOnly) fullPinyin(themes.last())
         } finally {
+            // A null original value removes the key, preserving an unset preference.
+            originalSettings.forEach { (pref, value) -> pref.sharedPreferences.edit().putString(pref.key, value).apply() }
+            main { service.keyboardLanguage.reloadRemembered(remembered) }
             prefs.t9OneHand.setValue(originalHand)
             prefs.t9KeyHeight.setValue(originalHeight)
             prefs.swipeTravel.setValue(originalTravel)

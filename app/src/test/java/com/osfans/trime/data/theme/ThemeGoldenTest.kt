@@ -117,7 +117,7 @@ class ThemeGoldenTest :
                     theme.presetColorSchemes.size shouldBe 38
                     theme.presetColorSchemes.getValue("default")["dark_scheme"] shouldBe "graphite"
                     theme.presetColorSchemes.getValue("graphite")["light_scheme"] shouldBe "default"
-                    theme.presetKeys.size shouldBe 126
+                    theme.presetKeys.size shouldBe 127
                     val brightnessDown = theme.presetKeys.getValue("BRIGHTNESS_DOWN")
                     brightnessDown.label shouldBe "亮度-"
                     brightnessDown.send shouldBe "BRIGHTNESS_DOWN"
@@ -239,7 +239,7 @@ class ThemeGoldenTest :
                         theme.presetKeys.getValue(it).label shouldBe "ic@arrow_left"
                     }
                     theme.presetKeyboards.size shouldBe if (name == "trime.yaml") 21 else 51
-                    theme.presetKeys.size shouldBe if (name == "trime.yaml") 126 else 259
+                    theme.presetKeys.size shouldBe if (name == "trime.yaml") 127 else 260
                     theme.presetKeys.getValue("private_copy").command shouldBe "private_copy"
                     val panel = if (name == "trime.yaml") "xrime_text_editor" else "editor"
                     key(panel, "copy").longClick shouldBe KeyActionToken.Plain("private_copy")
@@ -378,6 +378,7 @@ class ThemeGoldenTest :
                     bottom.map { it.click } shouldBe
                         listOf("Keyboard_symbols", "Keyboard_ascii", "T9_space", "Keyboard_number", "T9_enter")
                             .map { KeyActionToken.Plain(it) }
+                    bottom[1].longClick shouldBe KeyActionToken.Plain("TogglePinyinLayout")
                     bottom.map { it.label } shouldBe listOf("!@#", "ic@web", "", "123", "")
                     theme.presetKeys.getValue("T9_enter").label shouldBe "ic@keyboard_return"
                 }

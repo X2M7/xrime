@@ -38,6 +38,7 @@ data class TextKeyboard(
     val keyPressOffsetY: Float = 0f,
     val importPreset: String = "",
     val keys: List<TextKey> = emptyList(),
+    val fullPinyinLayout: Boolean = false,
     val t9Layout: Boolean = false,
     val t9Sidebar: Boolean = false,
     val t9NumberKeys: List<TextKey> = emptyList(),

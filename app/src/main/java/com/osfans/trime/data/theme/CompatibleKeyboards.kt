@@ -50,6 +50,7 @@ internal fun Theme.withCompatibleKeyboards(builtin: Theme): Theme {
     val keyboards = layouts.associate { name ->
         val keyboard = checkNotNull(resolveKeyboardConfig(name, builtin.presetKeyboards))
         ids.getValue(name) to keyboard.copy(
+            fullPinyinLayout = false,
             asciiKeyboard = ids.getValue("letter"),
             landscapeKeyboard = "",
             importPreset = "",

@@ -850,6 +850,7 @@ liquid_keyboard:
   
 
 preset_keys:
+  TogglePinyinLayout: {label: 方案切换, command: toggle_pinyin_layout}
   private_copy: {label: "私有複製", send: FUNCTION, command: private_copy}
   T9_separator: {label: 分词, send: apostrophe}
   T9_retype: {label: 重输, command: t9_cancel}
@@ -1007,6 +1008,7 @@ preset_keyboards:
       - {click: BackSpace}
       - {click: Keyboard_return, width: 100}
   default:
+    full_pinyin_layout: true
     name: &default_keyboard_name 預設40鍵
     author: &default_keyboard_author "osfans <waxaca@163.com>"
     ascii_mode: 0
@@ -1091,6 +1093,7 @@ preset_keyboards:
       - {click: Mode_switch, long_click: Menu}
       - {click: Return, composing: Return1, long_click: CommitComment}
   letter:
+    full_pinyin_layout: true
     name: *default_keyboard_name
     author: *default_keyboard_author
     width: *default_keyboard_width
@@ -1200,6 +1203,7 @@ preset_keyboards:
     - {click: BackSpace, width: 15}
     - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
   qwerty:
+    full_pinyin_layout: true
     name: 預設26鍵
     author: "osfans <waxaca@163.com>"
     ascii_mode: 0
@@ -1255,6 +1259,7 @@ preset_keyboards:
     - {click: '/', long_click: '?'}
     - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
   qwerty_ascii:
+    full_pinyin_layout: true
     name: 英文26键
     author: "osfans <waxaca@163.com>"
     ascii_mode: 1
@@ -1359,7 +1364,7 @@ preset_keyboards:
       - {click: '9', width: 22, label: 'wxyz', hint: '9', long_click: T9_digit_9, key_text_size: 21}
       - {click: T9_digit_0, width: 17, key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
       - {click: Keyboard_symbols, width: 17, label: '!@#', long_click: Menu, key_text_size: 19, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
-      - {click: Keyboard_ascii, width: 22, label: 'ic@web', key_text_size: 24, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+      - {click: Keyboard_ascii, long_click: TogglePinyinLayout, width: 22, label: 'ic@web', key_text_size: 24, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
       - {click: T9_space, width: 22, long_click: VOICE_ASSIST}
       - {click: Keyboard_number, width: 22, label: '123', key_text_size: 21, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
       - {click: T9_enter, width: 17, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
@@ -1417,6 +1422,7 @@ preset_keyboards:
     - {click: BackSpace}
     - {click: Return}
   symbols:
+    full_pinyin_layout: true
     name: 符號
     author: "天真可愛的滿滿"
     ascii_mode: 1

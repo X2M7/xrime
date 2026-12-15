@@ -285,7 +285,12 @@ class KeyboardWindow(di: DI) :
         return T9LayoutPolicy.modelHeight(source.requestedKeyboardHeight, budget, context.dp(192))
     }
 
-    private fun attachKeyboard(target: String, updateMode: Boolean = true, symbols: T9SymbolPage? = null) {
+    private fun attachKeyboard(
+        target: String,
+        updateMode: Boolean = true,
+        symbols: T9SymbolPage? = null,
+        englishSymbols: Boolean? = null,
+    ) {
         val layoutChanged = currentKeyboardId != target
         currentKeyboardId = target
         if (!restrictedEditor && !isAuxiliaryKeyboard(target)) lastKeyboardId = target
@@ -294,17 +299,38 @@ class KeyboardWindow(di: DI) :
         val originalConfig = selectKeyboardConfig(target)
         val originConfig = auxiliaryReturn?.let { selectKeyboardConfig(it.keyboardId) }
         val page = if (pairedHeight > 0 && isSymbolKeyboard(target)) symbols ?: T9SymbolPage() else null
+        val symbolGrid = isSymbolKeyboard(target)
+        val source = if (symbolGrid) originConfig else originalConfig
+        val fullPinyin = if (pairedHeight == 0 && !restrictedEditor && originalConfig?.fullPinyinLayout == true &&
+            source?.fullPinyinLayout == true
+        ) {
+            val schema = rime.run { statusCached.schemaId }
+            val main = auxiliaryReturn
+            when {
+                schema != "luna_pinyin" && schema != "luna_pinyin_simp" &&
+                    !(schema == "luna_pinyin_t9" && source.asciiMode == 1) -> null
+                !symbolGrid -> FullPinyinLayout(source.asciiMode == 1)
+                main?.schemaId == schema -> FullPinyinLayout(main.asciiMode, englishSymbols ?: main.asciiMode)
+                else -> null
+            }
+        } else {
+            null
+        }
+        if (activeKeyboard?.pairedHeightPx != pairedHeight || activeKeyboard?.t9SymbolPage != page ||
+            activeKeyboard?.fullPinyin != fullPinyin
+        ) cachedKeyboards.remove(target)
         val config = when {
+            fullPinyin != null && activeKeyboard == null ->
+                fullPinyin.layout(checkNotNull(source))
             pairedHeight == 0 || originalConfig == null || originConfig == null -> originalConfig
             page != null -> page.layout(originConfig, originalConfig)
             else -> pairNumberStyle(originalConfig, originConfig, theme.style.keyWidth)
         }
-        if (activeKeyboard?.pairedHeightPx != pairedHeight || activeKeyboard?.t9SymbolPage != page) cachedKeyboards.remove(target)
         activeKeyboard?.takeIf { it.isT9Layout }?.let { cached ->
             val expected = T9LayoutPolicy.modelHeight(cached.requestedKeyboardHeight, t9HeightBudgetPx, context.dp(192))
             if (cached.keyboardHeight != expected) cachedKeyboards.remove(target)
         }
-        val keyboard = activeKeyboard ?: Keyboard(context, theme, computeAllowedWidth(), config, t9HeightBudgetPx, pairedHeight, page)
+        val keyboard = activeKeyboard ?: Keyboard(context, theme, computeAllowedWidth(), config, t9HeightBudgetPx, pairedHeight, page, fullPinyin)
         val view = currentKeyboardView ?: KeyboardView(context, theme, keyboard, popup, service, keyboardActionListener, enterKeyDisplay)
 
         if (activeKeyboard == null) {
@@ -406,6 +432,12 @@ class KeyboardWindow(di: DI) :
 
     fun switchKeyboard(to: String) {
         service.lifecycleScope.launch(Dispatchers.Main.immediate) {
+            if (activeKeyboard?.fullPinyin?.symbols == true && (to == ".ascii" || to == ".native")) {
+                // The globe only swaps punctuation on this page. Preserve the main layout and composition.
+                detachCurrentView()
+                attachKeyboard(currentKeyboardId, updateMode = false, englishSymbols = to == ".ascii")
+                return@launch
+            }
             when (to) {
                 ".ascii" -> {
                     switchLanguage(true)
@@ -570,12 +602,24 @@ class KeyboardWindow(di: DI) :
         return job
     }
 
+    // Rime and hardware shortcuts can change language without tapping the globe.
+    // Reflect only settled mode changes and leave temporary layers in place.
+    private fun syncPinyinLayout(ascii: Boolean) {
+        val grid = activeKeyboard?.fullPinyin ?: return
+        if (grid.symbols || grid.mainEnglish == ascii) return
+        detachCurrentView()
+        attachKeyboard(languageKeyboard(ascii), updateMode = false)
+        currentKeyboard.lastAsciiMode = ascii
+    }
+
     private fun completeMode(command: KeyboardModeCommand, result: KeyboardModeResult) {
         if (!service.completeKeyboardMode(command, result)) return
         desiredAsciiMode = result.asciiMode
         if (!result.applied) {
             detachCurrentView()
             attachKeyboard(languageKeyboard(result.asciiMode), updateMode = false)
+        } else {
+            syncPinyinLayout(result.asciiMode)
         }
         if (!result.asciiMode) activeKeyboard?.resetShift()
         currentKeyboardView?.invalidateAllKeys()
@@ -590,7 +634,7 @@ class KeyboardWindow(di: DI) :
             cachedKeyboards.remove(id)
         }
         recordKeyboardCache()
-        attachKeyboard(id, updateMode = false, symbols = currentKeyboard.t9SymbolPage)
+        attachKeyboard(id, updateMode = false, symbols = currentKeyboard.t9SymbolPage, englishSymbols = currentKeyboard.fullPinyin?.english)
     }
 
     /** Reports existing layout/key counts only when the cache changes. */
@@ -778,6 +822,7 @@ class KeyboardWindow(di: DI) :
                     rime.run { statusCached.isAsciiMode },
                 )?.let {
                     desiredAsciiMode = it
+                    syncPinyinLayout(it)
                     if (!it) activeKeyboard?.resetShift()
                 }
             }

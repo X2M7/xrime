@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.4 - 2026-12-15
+
+Install the matching APK over any earlier stable release. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
+
+- Full pinyin now has a dedicated number row. Long-press 1 through 0 to type the symbols shown in the upper right, in order `! @ # $ % ^ & * ( )`.
+- Tap `!#1` for a single page of common symbols. Its top row matches the number shortcuts. The globe changes punctuation languages without changing your main keyboard.
+- On either main keyboard, tap the globe to switch between Chinese and English. Hold it to switch between full pinyin and nine-key input while keeping your script preference. Finish or clear any pending pinyin before switching layouts.
+
 ## xrime 1.0.3 - 2026-12-15
 
 Install the matching APK over any earlier stable release. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.

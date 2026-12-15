@@ -1048,6 +1048,7 @@ tool_bar:
 #键盘布局
 preset_keyboards:
   default:
+    full_pinyin_layout: true
     author: "暖暖"
     name: 26键默认布局
     width: 10
@@ -1096,6 +1097,7 @@ preset_keyboards:
       - {click: Return, label_symbol: "wiki", popup: ["TrimeWiki", "Settings"], composing: Return1, swipe_up: Escape, width: 15, key_back_color: benter, key_text_color: tenter, key_symbol_color: tenter}
 
   letter:
+    full_pinyin_layout: true
     author: "暖暖"
     name: 26键默认布局2
     width: 10
@@ -1177,7 +1179,7 @@ preset_keyboards:
       - {click: '9', width: 22, label: 'wxyz', hint: '9', long_click: T9_digit_9, key_text_size: 21, key_back_color: bh3, key_text_color: th3}
       - {click: T9_digit_0, width: 17, key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
       - {click: Keyboard_symbols, width: 17, label: '!@#', long_click: Menu, key_text_size: 19, key_back_color: bgn, key_text_color: tgn}
-      - {click: Keyboard_ascii, width: 22, label: 'ic@web', key_text_size: 24, key_back_color: bgn, key_text_color: tgn}
+      - {click: Keyboard_ascii, long_click: TogglePinyinLayout, width: 22, label: 'ic@web', key_text_size: 24, key_back_color: bgn, key_text_color: tgn}
       - {click: T9_space, width: 22, long_click: VOICE_ASSIST, key_back_color: bkg, key_text_color: tkg}
       - {click: Keyboard_number, width: 22, label: '123', key_text_size: 21, key_back_color: bgn, key_text_color: tgn}
       - {click: T9_enter, width: 17, key_text_size: 25, key_back_color: benter, key_text_color: tenter}
@@ -1275,6 +1277,7 @@ preset_keyboards:
 
 #符号键盘之二
   symbols:
+    full_pinyin_layout: true
     author: "暖暖"
     name: 各种符号
     width: 12
@@ -3994,6 +3997,7 @@ preset_keyboards:
 
 
 preset_keys:
+  TogglePinyinLayout: {label: 方案切换, command: toggle_pinyin_layout}
   private_copy: {label: "私有复制", send: FUNCTION, command: private_copy}
   T9_separator: {label: 分词, send: apostrophe}
   T9_retype: {label: 重输, command: t9_cancel}

@@ -296,7 +296,10 @@ class Key(
         val action = keyAction
         val ascii = RimeDaemon.readCached { statusCached.let { it.isAsciiMode || it.isAsciiPunct } } ?: true
         return when {
-            label.isNotEmpty() && action == click && !keyActions.containsKey(KeyBehavior.ASCII) && (!ascii || parent.isT9Layout || parent.isT9AuxiliaryGrid) -> label
+            parent.isFullPinyinGrid && !ascii && code == KeyEvent.KEYCODE_COMMA -> "，"
+            parent.isFullPinyinGrid && !ascii && code == KeyEvent.KEYCODE_PERIOD -> "。"
+            label.isNotEmpty() && action == click && !keyActions.containsKey(KeyBehavior.ASCII) &&
+                (!ascii || parent.isT9Layout || parent.isT9AuxiliaryGrid || parent.isFullPinyinGrid) -> label
             else -> action?.getLabel(parent).orEmpty() // 中文狀態顯示標籤
         }
     }

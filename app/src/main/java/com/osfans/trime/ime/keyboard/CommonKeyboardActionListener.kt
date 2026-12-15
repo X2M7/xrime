@@ -21,13 +21,19 @@ import com.osfans.trime.core.T9Action
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.InputLayout
+import com.osfans.trime.data.prefs.InputSetupController
+import com.osfans.trime.data.prefs.InputSetupException
+import com.osfans.trime.data.prefs.InputSetupFailure
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.ime.clipboard.ClipboardWindow
-import com.osfans.trime.ime.core.PrivacyModeState
+import com.osfans.trime.ime.core.EditorKeyboard
+import com.osfans.trime.ime.core.EditorPolicy
 import com.osfans.trime.ime.core.InputView
+import com.osfans.trime.ime.core.PrivacyModeState
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.dialog.EnabledSchemaPickerDialog
 import com.osfans.trime.ime.switches.SwitchOptionWindow
@@ -45,6 +51,7 @@ import com.osfans.trime.util.customFormatDateTime
 import com.osfans.trime.util.iso8601LocalDateTime
 import com.osfans.trime.util.isAsciiPrintable
 import com.osfans.trime.util.toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
@@ -136,6 +143,42 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
         }
     }
 
+    private var layoutSwitch: Job? = null
+
+    private fun togglePinyinLayout() {
+        val info = service.currentInputEditorInfo ?: return
+        if (layoutSwitch?.isActive == true || EditorPolicy.keyboard(info.inputType, info.imeOptions) != EditorKeyboard.USER) return
+        val editor = service.editorToken
+        fun active() = service.isCurrentEditor(editor) && !service.isClipboardSearchEditing && inputView.isAttachedToWindow
+
+        // Serialize the change with typing. The setup controller rejects unfinished input
+        // and preserves the script choice and the user's preferred full-pinyin schema.
+        layoutSwitch = service.postRimeJob {
+            if (!active()) return@postRimeJob
+            try {
+                val current = InputSetupController.inspect(this).selection
+                    ?: throw InputSetupException(InputSetupFailure.UNSUPPORTED_CONFIGURATION)
+                if (!active()) return@postRimeJob
+                val target = if (current.layout == InputLayout.FULL_PINYIN) InputLayout.T9 else InputLayout.FULL_PINYIN
+                InputSetupController.apply(this, current.copy(layout = target))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                val setup = failure as? InputSetupException
+                val message = when {
+                    setup?.previousRestored == false -> R.string.quick_settings_restore_failed
+                    setup?.reason == InputSetupFailure.PENDING_INPUT -> R.string.quick_settings_pending_input
+                    setup?.reason == InputSetupFailure.UNAVAILABLE_SCHEMA -> R.string.quick_settings_schema_unavailable
+                    setup?.reason == InputSetupFailure.UNSUPPORTED_CONFIGURATION -> R.string.quick_settings_unsupported
+                    else -> R.string.quick_settings_apply_failed
+                }
+                if (active()) context.toast(message)
+                return@postRimeJob
+            }
+            if (active()) keyboardWindow.switchLanguage(false)
+        }
+    }
+
     val listener by lazy {
         object : KeyboardActionListener {
             override fun onPress(keyEventCode: Int) {
@@ -148,7 +191,8 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
             override fun onAction(action: KeyAction) {
                 if (!service.allowInputAction()) return
-                val text = action.getText(keyboardWindow.currentKeyboard)
+                val keyboard = keyboardWindow.currentKeyboard
+                val text = action.getText(keyboard)
                 if (service.isClipboardSearchEditing) {
                     when {
                         action.commit.isNotEmpty() -> service.commitText(action.commit)
@@ -161,12 +205,13 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     return
                 }
                 val shouldHandle = when {
-                    action.commit.isNotEmpty() && keyboardWindow.currentKeyboard.t9SymbolPage != null -> {
-                        // Keep a literal (including braces) ordered after any pending T9 composition.
+                    action.commit.isNotEmpty() && (keyboard.isFullPinyinGrid || keyboard.t9SymbolPage != null) -> {
+                        // Keep literal punctuation (including braces) after pending pinyin.
                         val editor = service.editorToken
                         service.postRimeJob {
                             if (!service.isCurrentEditor(editor)) return@postRimeJob
-                            if ((statusCached.isComposing || t9Cached.input.isNotEmpty()) && !commitComposition()) return@postRimeJob
+                            val pending = t9Cached.input.isNotEmpty() || (statusCached.isComposing && !candidateSnapshotCached.isPrediction)
+                            if (pending && !commitComposition()) return@postRimeJob
                             if (service.isCurrentEditor(editor)) emitLiteralMacroText(action.commit)
                         }
                         false
@@ -220,6 +265,10 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
             }
 
             private fun handleFunctionCommand(action: KeyAction) {
+                if (action.command == "toggle_pinyin_layout") {
+                    togglePinyinLayout()
+                    return
+                }
                 // Private copy reads only the bounded selected text, on its own worker.
                 if (action.command == "private_copy") {
                     service.copySelectionPrivately()
