@@ -6,28 +6,33 @@ import com.osfans.trime.data.theme.model.TextKeyboard
 
 /** The punctuation selector changes glyphs in place, independently of the engine's ASCII mode. */
 data class T9SymbolPage(
-    val index: Int = 0,
+    val firstRow: Int = 0,
     val english: Boolean = false,
-    private val upwardAdvances: Boolean = false,
+    internal val downward: Boolean = false,
 ) {
     init {
-        require(index in pages.indices)
+        require(firstRow in 0..lastStart)
     }
 
-    val hasPrevious get() = index > 0
-    val hasNext get() = index < pages.lastIndex
-    val symbols = pages[index].map { (zh, en) -> if (english) en else zh }
+    val index get() = firstRow / ROWS
+    val hasPrevious get() = firstRow > 0
+    val hasNext get() = firstRow < lastStart
+    val symbols = List(ROWS * COLUMNS) { slot ->
+        glyph(topRow(firstRow) + slot / COLUMNS, slot % COLUMNS)
+    }
 
-    fun step(delta: Int) = copy(index = index + delta.coerceIn(-index, pages.lastIndex - index))
+    // Keep the three rows inside each page upright, even when pulling new pages in from above.
+    internal fun topRow(start: Int) = if (downward) lastStart - start else start
+
+    internal fun glyph(row: Int, column: Int): String {
+        val page = if (downward) pages.lastIndex - row / ROWS else row / ROWS
+        val pair = pages[page][row % ROWS * COLUMNS + column]
+        return if (english) pair.second else pair.first
+    }
+
+    fun step(delta: Int) = copy(firstRow = (firstRow + delta.coerceIn(-pages.size, pages.size) * ROWS).coerceIn(0, lastStart))
 
     fun toggle() = copy(english = !english)
-
-    /** A downward drag advances by default. Also accept a first upward flick and keep that scroll direction. */
-    fun swipe(direction: Int): T9SymbolPage {
-        if (direction == 0) return this
-        if (!hasPrevious) return copy(index = 1, upwardAdvances = direction < 0)
-        return step(if (upwardAdvances) -direction else direction)
-    }
 
     fun layout(t9: TextKeyboard, symbolsConfig: TextKeyboard? = null): TextKeyboard {
         require(supports(t9))
@@ -51,7 +56,7 @@ data class T9SymbolPage(
                             width = CELL,
                             label = glyph,
                             click = KeyActionToken.Inline(commit = glyph, label = glyph),
-                            keyTextSize = if (glyph.length > 1) 18f else 20f,
+                            keyTextSize = textSize(glyph),
                         ),
                     )
                 }
@@ -94,6 +99,10 @@ data class T9SymbolPage(
         // Only the five-column T9 layout supplies these companion actions.
         fun supports(t9: TextKeyboard): Boolean =
             t9.t9Layout && t9.t9Sidebar && t9.keys.size == 20 && t9.t9NumberKeys.size == 20
+
+        internal val lastStart get() = pages.lastIndex * ROWS
+
+        internal fun textSize(glyph: String) = if (glyph.length > 1) 18f else 20f
 
         private fun same(value: String) = value to value
 

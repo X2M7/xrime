@@ -27,7 +27,7 @@ class Keyboard(
     selfConfig: TextKeyboard? = null,
     heightBudgetPx: Int = 0,
     val pairedHeightPx: Int = 0,
-    val t9SymbolPage: T9SymbolPage? = null,
+    t9SymbolPage: T9SymbolPage? = null,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -87,6 +87,8 @@ class Keyboard(
     val asciiMode = selfConfig?.asciiMode == 1
     val isT9Layout = selfConfig?.t9Layout == true
     val isT9Number = pairedHeightPx > 0 && !selfConfig?.t9NumberKeys.isNullOrEmpty()
+    var t9SymbolPage: T9SymbolPage? = t9SymbolPage
+        private set
     val isT9AuxiliaryGrid = isT9Number || t9SymbolPage != null
     val hasT9Sidebar = isT9Layout && selfConfig?.t9Sidebar == true
     val resetAsciiMode = selfConfig?.resetAsciiMode ?: true
@@ -334,6 +336,15 @@ class Keyboard(
 
     val keys: List<Key>
         get() = mKeys
+
+    internal fun bindSymbols(page: T9SymbolPage) {
+        check(t9SymbolPage != null)
+        t9SymbolPage = page
+        page.symbols.forEachIndexed { slot, glyph ->
+            // The last column of each row is a fixed control.
+            mKeys[slot + slot / T9SymbolPage.COLUMNS].bindSymbol(glyph)
+        }
+    }
 
     private fun setModifier(
         mask: Int,

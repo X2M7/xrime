@@ -9,9 +9,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.KeyEvent
@@ -75,6 +77,12 @@ class KeyView(
             T9SymbolPage.TOGGLE -> 0
             else -> null
         }
+    }
+    private val arrowPath = if (symbolNavigation == -1 || symbolNavigation == 1) Path() else null
+    private val symbolLayouts = if (keyboard.t9SymbolPage != null && key.row < T9SymbolPage.ROWS && key.column < T9SymbolPage.COLUMNS) {
+        HashMap<String, SymbolLayout>()
+    } else {
+        null
     }
 
     private var keyPressed = false
@@ -273,7 +281,7 @@ class KeyView(
         if (symbolNavigation != null) {
             val page = keyboard.t9SymbolPage ?: return
             if (isEnabled && behavior == KeyBehavior.CLICK) {
-                keyboardView.onSymbolNavigation?.invoke(if (symbolNavigation == 0) page.toggle() else page.step(symbolNavigation))
+                keyboardView.navigateSymbols(if (symbolNavigation == 0) page.toggle() else page.step(symbolNavigation))
             }
             return
         }
@@ -363,6 +371,7 @@ class KeyView(
     private fun accessibilityActivationAllowed(): Boolean = isShown && isAttachedToWindow &&
         RimeDaemon.readCached { isReady } == true && keyboard.firstPressedKeyIndex == -1 &&
         keyboard.keys.none { it.isPressed } &&
+        !keyboardView.isScrollingSymbols &&
         keyboardView.children.none { (it as? GestureFrame)?.hasPendingTouchGesture == true }
 
     /** Cached key views describe current visible captions without reading editor content. */
@@ -521,9 +530,13 @@ class KeyView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
+        if (symbolLayouts != null) {
+            drawSymbolCell(canvas, key.getLabel())
+            return
+        }
         drawBackground(canvas, key)
-        if (symbolNavigation == -1 || symbolNavigation == 1) {
-            drawPageArrow(canvas, symbolNavigation)
+        if (arrowPath != null) {
+            drawPageArrow(canvas, arrowPath)
             return
         }
 
@@ -572,21 +585,67 @@ class KeyView(
         }
     }
 
-    // Keep both arrows equally legible even when a theme's font has narrow triangle glyphs.
-    private fun drawPageArrow(canvas: Canvas, direction: Int) {
+    private class SymbolLayout(
+        val font: Typeface,
+        val preferredSize: Float,
+        val area: KeyContentLayout.Box,
+        val glyph: KeyContentLayout.Glyph,
+    )
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (changed) symbolLayouts?.clear()
+    }
+
+    private fun symbolLayout(glyph: String, font: Typeface): SymbolLayout {
+        val cache = checkNotNull(symbolLayouts)
+        val preferred = sp(T9SymbolPage.textSize(glyph))
+        val cached = cache[glyph]
+        if (cached != null && cached.font == font && cached.preferredSize == preferred) return cached
+
+        val area = contentArea()
+        val ink = Rect()
+        textPaint.typeface = font
+        textPaint.textAlign = Paint.Align.LEFT
+        val plan = KeyContentLayout.centeredGlyph(preferred, area) { size ->
+            textPaint.textSize = size
+            textPaint.getTextBounds(glyph, 0, glyph.length, ink)
+            KeyContentLayout.Box(ink.left.toFloat(), ink.top.toFloat(), ink.right.toFloat(), ink.bottom.toFloat())
+        }
+        return SymbolLayout(font, preferred, area, plan).also { cache[glyph] = it }
+    }
+
+    /** The same key template draws the resting grid and the adjacent rows revealed during a drag. */
+    internal fun drawSymbolCell(canvas: Canvas, glyph: String) {
+        drawBackground(canvas, key)
+        val layout = symbolLayout(glyph, keyboardView.fonts().key)
+        val plan = layout.glyph
+        textPaint.color = key.getTextColor()
+        textPaint.typeface = layout.font
+        textPaint.textSize = plan.size
+        textPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(glyph, plan.originX, plan.baseline, textPaint)
+    }
+
+    // Stroke one closed outline so translucent corners never accumulate overlapping strokes.
+    private fun drawPageArrow(canvas: Canvas, path: Path) {
         val innerWidth = width - paddingLeft - paddingRight
         val innerHeight = height - paddingTop - paddingBottom
         val x = paddingLeft + innerWidth / 2f
         val y = paddingTop + innerHeight / 2f
         val halfWidth = minOf(dp(8f), innerWidth * 0.26f, innerHeight * 0.32f)
-        val offset = direction * halfWidth * 0.55f
+        val offset = if (symbolNavigation == -1) -halfWidth * 0.55f else halfWidth * 0.55f
+        path.rewind()
+        path.moveTo(x - halfWidth, y - offset)
+        path.lineTo(x + halfWidth, y - offset)
+        path.lineTo(x, y + offset)
+        path.close()
         symbolPaint.color = key.getTextColor()
-        if (!isEnabled) symbolPaint.alpha /= 4
+        if (!isEnabled) symbolPaint.alpha /= 3
+        symbolPaint.style = Paint.Style.STROKE
         symbolPaint.strokeWidth = dp(1.7f)
-        symbolPaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(x - halfWidth, y - offset, x + halfWidth, y - offset, symbolPaint)
-        canvas.drawLine(x + halfWidth, y - offset, x, y + offset, symbolPaint)
-        canvas.drawLine(x, y + offset, x - halfWidth, y - offset, symbolPaint)
+        symbolPaint.strokeJoin = Paint.Join.ROUND
+        canvas.drawPath(path, symbolPaint)
     }
 
     private fun drawBackground(canvas: Canvas, k: Key) {
@@ -615,8 +674,28 @@ class KeyView(
         val text: KeyContentLayout.Text,
     )
 
+    private fun contentArea(): KeyContentLayout.Box {
+        val horizontalInset = minOf(dp(4).toFloat(), (width - paddingLeft - paddingRight).coerceAtLeast(0) / 4f)
+        val verticalInset = minOf(dp(2).toFloat(), (height - paddingTop - paddingBottom).coerceAtLeast(0) / 4f)
+        return KeyContentLayout.Box(
+            paddingLeft + horizontalInset,
+            paddingTop + verticalInset,
+            (width - paddingRight - horizontalInset).coerceAtLeast(paddingLeft + horizontalInset),
+            (height - paddingBottom - verticalInset).coerceAtLeast(paddingTop + verticalInset),
+        )
+    }
+
     /** The same finite plan drives Canvas drawing and the attached-view layout regression. */
     internal fun visualContentLayout(fonts: KeyboardView.Fonts = keyboardView.fonts()): List<VisualContent> {
+        if (symbolLayouts != null) {
+            val label = key.getLabel()
+            val layout = symbolLayout(label, fonts.key)
+            val glyph = layout.glyph
+            val ink = glyph.ink
+            val box = KeyContentLayout.place(layout.area, ink.width, ink.height, 0f, 0f)
+            val text = KeyContentLayout.Text(listOf(label), glyph.size, ink.width, ink.top, ink.bottom)
+            return listOf(VisualContent(label, true, false, layout.area, box, text))
+        }
         val label = when {
             keyboard.t9SymbolPage != null && key.code == KeyEvent.KEYCODE_ENTER &&
                 service.currentInputEditorInfo?.run {
@@ -628,14 +707,7 @@ class KeyView(
             keyboardView.hideKeySymbol || (keyboard.isT9Layout && it == key.hint)
         }.orEmpty()
         val hint = key.hint.takeUnless { keyboardView.hideKeyHint }.orEmpty()
-        val horizontalInset = minOf(dp(4).toFloat(), (width - paddingLeft - paddingRight).coerceAtLeast(0) / 4f)
-        val verticalInset = minOf(dp(2).toFloat(), (height - paddingTop - paddingBottom).coerceAtLeast(0) / 4f)
-        val content = KeyContentLayout.Box(
-            paddingLeft + horizontalInset,
-            paddingTop + verticalInset,
-            (width - paddingRight - horizontalInset).coerceAtLeast(paddingLeft + horizontalInset),
-            (height - paddingBottom - verticalInset).coerceAtLeast(paddingTop + verticalInset),
-        )
+        val content = contentArea()
         val bands = KeyContentLayout.bands(content, symbol.isNotEmpty(), hint.isNotEmpty(), dp(14).toFloat(), dp(1).toFloat())
         val result = ArrayList<VisualContent>(3)
         fun add(text: String, main: Boolean, area: KeyContentLayout.Box?, offsetX: Float, offsetY: Float, sizePx: Float? = null) {

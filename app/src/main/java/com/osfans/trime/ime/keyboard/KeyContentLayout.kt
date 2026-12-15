@@ -22,6 +22,25 @@ internal object KeyContentLayout {
         val height get() = lineHeight * lines.size
     }
 
+    data class Glyph(val size: Float, val ink: Box, val originX: Float, val baseline: Float)
+
+    /** Full-width punctuation can occupy only one corner of its nominal character cell. */
+    fun centeredGlyph(preferredSize: Float, area: Box, measure: (Float) -> Box): Glyph {
+        var size = preferredSize
+        var ink = measure(size)
+        if (ink.width > area.width || ink.height > area.height) {
+            // Allow a pixel for font hinting. A pair must stay intact even on a narrow keyboard.
+            size *= min(
+                (area.width - 1f).coerceAtLeast(1f) / ink.width.coerceAtLeast(1f),
+                (area.height - 1f).coerceAtLeast(1f) / ink.height.coerceAtLeast(1f),
+            )
+            ink = measure(size)
+        }
+        val x = (area.left + area.right - ink.left - ink.right) / 2f
+        val baseline = (area.top + area.bottom - ink.top - ink.bottom) / 2f
+        return Glyph(size, ink, x, baseline)
+    }
+
     fun bands(content: Box, hasTop: Boolean, hasBottom: Boolean, hintHeight: Float, gap: Float): Bands {
         // Even an unusually short third-party key retains at least half its area for the main label.
         val reserve = min(hintHeight + gap, content.height / 4f).coerceAtLeast(0f)

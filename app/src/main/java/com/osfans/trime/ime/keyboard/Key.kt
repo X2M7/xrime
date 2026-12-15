@@ -26,7 +26,7 @@ class Key(
 ) {
     var index: Int = -1
 
-    val keyActions: Map<KeyBehavior, KeyAction> = buildMap {
+    var keyActions: Map<KeyBehavior, KeyAction> = buildMap {
         if (keyDef == null) return@buildMap
 
         // A blank token means the behavior is unset, see [orAbsent].
@@ -47,6 +47,16 @@ class Key(
         bind(KeyBehavior.PAGING, keyDef.paging)
         bind(KeyBehavior.COMBO, keyDef.combo)
         bind(KeyBehavior.ASCII, keyDef.ascii)
+    }
+        private set
+
+    // Reuse the same physical keys when the symbol grid settles on a different row.
+    internal fun bindSymbol(glyph: String) {
+        if (label == glyph) return
+        val action = theme.resolveAction(KeyActionToken.Inline(commit = glyph, label = glyph))
+        keyActions = keyActions + (KeyBehavior.CLICK to action)
+        label = glyph
+        keyTextSize = T9SymbolPage.textSize(glyph)
     }
 
     var edgeFlags = 0
@@ -69,12 +79,13 @@ class Key(
     var extraWidthLeft = 0
     var extraWidthRight = 0
 
-    private val label = keyDef?.label ?: ""
+    private var label = keyDef?.label ?: ""
     private val labelSymbol = keyDef?.labelSymbol ?: ""
     val hint: String = keyDef?.hint ?: ""
     val popup = keyDef?.popup ?: emptyList()
 
-    val keyTextSize: Float = keyDef?.keyTextSize ?: 0f
+    var keyTextSize: Float = keyDef?.keyTextSize ?: 0f
+        private set
     val symbolTextSize: Float = keyDef?.symbolTextSize ?: 0f
     val roundCorner: Float = keyDef?.roundCorner?.takeIf { it >= 0 } ?: parent.roundCorner
     val keyBorder: Int = keyDef?.keyBorder?.takeIf { it >= 0 } ?: parent.keyBorder

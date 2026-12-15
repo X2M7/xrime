@@ -11,6 +11,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.EditText
@@ -367,9 +368,17 @@ class T9LayoutProbe(
         if (dragTo != index && !flick) {
             touch(view, MotionEvent.ACTION_MOVE, down, x, (start + end) / 2)
             touch(view, MotionEvent.ACTION_MOVE, down, x, end)
+            delay(150) // A stationary finger before lift should stop without coasting.
         }
         touch(view, MotionEvent.ACTION_UP, down, x, end)
+        awaitSymbolIdle()
+    }
+
+    private suspend fun awaitSymbolIdle() {
         api { }
+        withTimeout(3_000) {
+            while (main { keyboard().isScrollingSymbols }) delay(16)
+        }
     }
 
     private suspend fun symbolGestures(label: String) {
@@ -377,6 +386,7 @@ class T9LayoutProbe(
         symbolTouch(12) // !@#
         val first = T9SymbolPage()
         val geometry = main { bounds() }
+        val panel = main { keyboard() }
         fun expect(page: T9SymbolPage) = main {
             val active = window().currentKeyboard
             check(active.t9SymbolPage == page && bounds() == geometry) { "$label: expected stable layout on $page" }
@@ -389,6 +399,7 @@ class T9LayoutProbe(
         symbolTouch(13) // Disabled first-page arrow.
         expect(first)
         symbolTouch(20)
+        check(main { keyboard() === panel }) { "$label: arrow replaced the keyboard" }
         val second = first.step(1)
         expect(second)
         symbolTouch(22)
@@ -399,9 +410,37 @@ class T9LayoutProbe(
         symbolTouch(22)
         expect(first)
 
-        // Swiping from the question mark to the closing quote must not type either one.
+        // A fractional drag must scroll the grid while the finger is still down.
+        val cell = main { keys()[16] }
+        val start = cell.top + cell.height / 2f
+        val x = cell.left + cell.width / 2f
+        val slop = ViewConfiguration.get(panel.context).scaledTouchSlop
+        val down = SystemClock.uptimeMillis()
+        touch(panel, MotionEvent.ACTION_DOWN, down, x, start)
+        touch(panel, MotionEvent.ACTION_MOVE, down, x, start - slop - cell.height * 0.5f)
+        delay(80)
+        check(main { panel.isScrollingSymbols && keyboard() === panel && bounds() == geometry })
+        screenshot("$label-symbols-moving")
+        val end = start - slop - cell.height
+        touch(panel, MotionEvent.ACTION_MOVE, down, x, end)
+        delay(150)
+        touch(panel, MotionEvent.ACTION_UP, down, x, end)
+        awaitSymbolIdle()
+        val oneRow = first.copy(firstRow = 1)
+        expect(oneRow)
+        check(main { keyboard() === panel && field.text.toString() == before })
+        symbolTouch(22)
+        expect(oneRow.toggle())
+        symbolTouch(1)
+        check(main { field.text.toString() == before + ":" }) { "$label: wrong key after scrolling and changing language" }
+        symbolTouch(6)
+        symbolTouch(22)
+        symbolTouch(13)
+        expect(first)
+
+        // Pull down from the first row, then return without typing either endpoint.
         symbolTouch(2, 16)
-        expect(second)
+        expect(first.copy(firstRow = 2, downward = true))
         screenshot("$label-symbols-more")
         symbolTouch(16, 2, flick = true) // A fast upward flick can arrive without any MOVE.
         expect(first)
