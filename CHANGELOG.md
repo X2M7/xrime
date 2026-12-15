@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.5 - 2026-12-15
+
+- Tap the palette in the third position of the keyboard’s **…** menu to change colors. The sliders open **Keyboard Style**.
+- Setup, settings, dialogs and built-in theme and palette names follow the selected Chinese script. The keyboard menu and script shortcuts also update the saved choice.
+- The optional [Math-Phys dictionary](script/dictionaries/math-phys/README.md) contains 8,677 terms for full and nine-key pinyin. The bilingual lookup table lists alternate input codes and source pages.
+
 ## xrime 1.0.4 - 2026-12-15
 
 Install the matching APK over any earlier stable release. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
