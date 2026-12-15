@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.3 - 2026-12-15
+
+Install the matching APK over any earlier stable release. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.
+
+- Drag the nine-key symbol grid to scroll smoothly and stop on the nearest row. Tap the arrows to move a page at a time. The controls stay in place and switching punctuation languages keeps the same rows visible.
+- Center symbols using their visible outlines, including full-width Chinese punctuation, quotes and paired brackets.
+- Keep the same outline and stroke width for both enabled and disabled arrows. Only the opacity changes at the ends of the list.
+
 ## xrime 1.0.2 - 2026-12-15
 
 Install the matching APK over xrime 1.0.0 or 1.0.1. Alpha users should follow the [backup and migration steps](README.md#download-and-status) first.

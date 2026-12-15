@@ -11,10 +11,12 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 
 ## 下载与状态
 
-正式版 **[v1.0.2](https://github.com/X2M7/xrime/releases/tag/v1.0.2)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
+正式版 **[v1.0.3](https://github.com/X2M7/xrime/releases/tag/v1.0.3)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
 
 - 首次设置时，选好全拼或九键、简繁和键盘字体，点「完成」即可使用，也可以先试打。
-- 在九键键盘上点 `123`，打开与拼音键位对齐的数字页。点 `!@#` 打开四页符号，上下滑动或点右侧箭头翻页。切换中英文标点时，页码和对应键位保持不变。
+- 在九键键盘上点 `123`，打开与拼音键位对齐的数字页。点 `!@#` 打开四页符号。
+- 上下拖动时，符号跟随手指滚动，松手后就近对齐到整行。点右侧箭头可翻页，无法翻页时箭头只变淡，线宽不变。
+- 中文标点在键帽上居中显示。切换中英文标点时，滚动位置和对应键位保持不变。
 - 全拼和九键都能左右滑动空格键移动光标，关闭普通划键手势后仍可使用。
 - 键盘选项统一放在「常用设置」，候选和主题选项放在「候选与样式」。
 - 可在首次设置或「用户词典」中[导入本地词库](docs/user-dictionary-transfer.md)，全拼与九键共用。
@@ -24,9 +26,9 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 >
 > 1. 保留并启用备用输入法。将词典和配置导出到 xrime 应用目录之外的独立位置，确认备份可用。
 > 2. 确认备份后再卸载 Alpha 版。卸载会删除应用的私有数据。
-> 3. 安装 v1.0.2 并导入备份。
+> 3. 安装 v1.0.3 并导入备份。
 
-兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.2/xrime-1.0.2-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.2/xrime-1.0.2-x86_64.apk)。
+兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.3/xrime-1.0.3-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.3/xrime-1.0.3-x86_64.apk)。
 
 ARM64 安装包尚未在真机上验证。部分上游问题仍待处理，完整 lint 仍有构建插件升级提示。详见[验证记录](docs/xrime-verification.md)和[上游问题清单](docs/xrime-upstream-issues.md)。
 
