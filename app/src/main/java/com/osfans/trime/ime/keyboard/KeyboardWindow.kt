@@ -157,6 +157,7 @@ class KeyboardWindow(di: DI) :
     val hasPendingInputGesture get() = ::currentKeyboard.isInitialized &&
         (
             currentKeyboard.firstPressedKeyIndex != -1 || currentKeyboard.keys.any { it.isPressed } ||
+                currentKeyboardView?.isScrollingSymbols == true ||
                 currentKeyboardView?.children?.any { (it as? GestureFrame)?.hasPendingTouchGesture == true } == true
             )
 
@@ -307,15 +308,6 @@ class KeyboardWindow(di: DI) :
         val view = currentKeyboardView ?: KeyboardView(context, theme, keyboard, popup, service, keyboardActionListener, enterKeyDisplay)
 
         if (activeKeyboard == null) {
-            if (page != null) {
-                view.onSymbolNavigation = { next ->
-                    if (next != page && currentKeyboard === keyboard && service.allowInputAction()) {
-                        // Page navigation is local to this panel. Never toggle Rime or flush a syllable.
-                        detachCurrentView()
-                        attachKeyboard(target, updateMode = false, symbols = next)
-                    }
-                }
-            }
             cachedKeyboards[target] = keyboard to view
             recordKeyboardCache()
             keyboard.lastAsciiMode = keyboard.asciiMode

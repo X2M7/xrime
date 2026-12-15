@@ -15,6 +15,31 @@ class KeyContentLayoutTest :
             text.size shouldBe 24f
         }
 
+        "symbol cells center the visible ink of low commas, high quotes and asymmetric brackets" {
+            val area = KeyContentLayout.Box(7f, 9f, 65f, 69f)
+            for (ink in listOf(
+                KeyContentLayout.Box(2f, -4f, 9f, 3f),
+                KeyContentLayout.Box(16f, -31f, 24f, -24f),
+                KeyContentLayout.Box(18f, -27f, 29f, 4f),
+                KeyContentLayout.Box(-1f, -27f, 10f, 4f),
+            )) {
+                val glyph = KeyContentLayout.centeredGlyph(32f, area) { ink }
+                glyph.size shouldBe 32f
+                glyph.originX + (ink.left + ink.right) / 2f shouldBe 36f
+                glyph.baseline + (ink.top + ink.bottom) / 2f shouldBe 39f
+            }
+        }
+
+        "a narrow symbol cell refits the whole pair and centers its final ink" {
+            val area = KeyContentLayout.Box(6f, 5f, 28f, 41f)
+            val glyph = KeyContentLayout.centeredGlyph(36f, area) { size ->
+                KeyContentLayout.Box(size / 4, -size, size * 1.75f, 0f)
+            }
+            (glyph.size < 36f && glyph.ink.width <= area.width) shouldBe true
+            glyph.originX + (glyph.ink.left + glyph.ink.right) / 2f shouldBe 17f
+            glyph.baseline + (glyph.ink.top + glyph.ink.bottom) / 2f shouldBe 23f
+        }
+
         "narrow symbol keys reserve disjoint top main and bottom bands" {
             val bands = KeyContentLayout.bands(KeyContentLayout.Box(4f, 4f, 68f, 96f), true, true, 28f, 2f)
             val top = checkNotNull(bands.top)

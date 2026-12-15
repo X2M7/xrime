@@ -12,7 +12,7 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.ViewConfiguration
+import android.view.View
 import android.widget.FrameLayout
 import androidx.core.view.children
 import com.osfans.trime.data.prefs.AppPrefs
@@ -35,8 +35,12 @@ class KeyboardView(
 
     private val keys get() = keyboard.keys
 
-    internal var onSymbolNavigation: ((T9SymbolPage) -> Unit)? = null
-    private var symbolSwipe: T9SymbolSwipe? = null
+    private val symbolPanel = keyboard.t9SymbolPage?.let { T9SymbolPanel(this, keyboard) }
+    internal val isScrollingSymbols get() = symbolPanel?.scrolling == true
+
+    internal fun navigateSymbols(target: T9SymbolPage) {
+        symbolPanel?.navigate(target)
+    }
 
     internal val labelEnter: String
         get() = enterKeyDisplay.keyLabel
@@ -85,49 +89,14 @@ class KeyboardView(
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        val page = keyboard.t9SymbolPage ?: return super.dispatchTouchEvent(event)
-        val action = event.actionMasked
-        if (action == MotionEvent.ACTION_DOWN) {
-            clearSymbolSwipe()
-            val x = event.x.toInt() - paddingLeft
-            val y = event.y.toInt() - paddingTop
-            val inGrid = keys.any {
-                it.row < T9SymbolPage.ROWS && it.column < T9SymbolPage.COLUMNS && it.isInside(x, y)
-            }
-            if (inGrid && onSymbolNavigation != null) {
-                symbolSwipe = T9SymbolSwipe(event.x, event.y, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
-                // In compact landscape the surrounding panel can itself be scrollable.
-                parent?.requestDisallowInterceptTouchEvent(true)
-            }
-        }
-        val swipe = symbolSwipe ?: return super.dispatchTouchEvent(event)
-        if (event.pointerCount > 1) {
-            swipe.cancel()
-        } else if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
-            for (i in 0 until event.historySize) swipe.move(event.getHistoricalX(i), event.getHistoricalY(i))
-            swipe.move(event.x, event.y)
-        }
-
-        // Interception makes Android cancel the pressed KeyView, including a flick with no MOVE.
-        val handled = super.dispatchTouchEvent(event)
-        if (action == MotionEvent.ACTION_CANCEL || (action == MotionEvent.ACTION_DOWN && !handled)) {
-            clearSymbolSwipe()
-        } else if (action == MotionEvent.ACTION_UP && symbolSwipe === swipe) {
-            clearSymbolSwipe()
-            val direction = swipe.direction()
-            if (direction != 0) onSymbolNavigation?.invoke(page.swipe(direction))
-        }
-        return handled || swipe.captured
+        val panel = symbolPanel ?: return super.dispatchTouchEvent(event)
+        panel.beforeDispatch(event)
+        // Android cancels the pressed KeyView on interception, even for a flick with no MOVE.
+        return panel.afterDispatch(event.actionMasked, super.dispatchTouchEvent(event))
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
-        symbolSwipe?.captured == true || super.onInterceptTouchEvent(event)
-
-    private fun clearSymbolSwipe() {
-        if (symbolSwipe == null) return
-        symbolSwipe = null
-        parent?.requestDisallowInterceptTouchEvent(false)
-    }
+        symbolPanel?.captured == true || super.onInterceptTouchEvent(event)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val fullWidth = keyboard.minWidth + paddingLeft + paddingRight
@@ -159,6 +128,12 @@ class KeyboardView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        symbolPanel?.draw(canvas)
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (symbolPanel?.scrolling == true && symbolPanel.inGrid(child.id)) return false
+        return super.drawChild(canvas, child, drawingTime)
     }
 
     fun invalidateAllKeys() {
@@ -185,7 +160,7 @@ class KeyboardView(
 
     /** Cancel gestures and erase per-key undo text at every editor or privacy boundary. */
     fun clearTransientContent() {
-        clearSymbolSwipe()
+        symbolPanel?.reset()
         children.filterIsInstance<GestureFrame>().forEach { it.cancelGesture() }
         popup.dismissAll()
     }
