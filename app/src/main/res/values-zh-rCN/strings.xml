@@ -29,7 +29,6 @@
     <string name="build_info_format">构建者：%1$s\n构建 Git 哈希：%2$s\n构建时间：%3$s</string>
     <string name="selected_theme">主题</string>
     <string name="selected_theme_summary">选取主题</string>
-    <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">选取配色</string>
     <string name="sound_on_keypress">按键声音</string>
     <string name="sound_volume">按键音量</string>
@@ -201,8 +200,8 @@
     <string name="navbar_background">导航栏背景</string>
     <string name="no_theme_to_select">当前没有主题可选择。</string>
     <string name="theme_unavailable_fallback">主题“%1$s”不可用，已切换为“%2$s”。</string>
-    <string name="no_color_to_select">当前没有配色方案可选择。</string>
-    <string name="color_scheme_unavailable">无法加载或应用配色方案，请重试。</string>
+    <string name="no_color_to_select">暂无可选的键盘配色。</string>
+    <string name="color_scheme_unavailable">无法加载或应用键盘配色，请重试。</string>
     <string name="no_effect_to_select">当前没有按键音效可选择。</string>
     <string name="setup_channel">设置向导</string>
     <string name="forget_this_word">忘记该词</string>

@@ -88,7 +88,7 @@ class Keyboard(
     val asciiMode = selfConfig?.asciiMode == 1
     val isFullPinyinGrid get() = fullPinyin != null
     val isT9Layout = selfConfig?.t9Layout == true
-    val isT9Number = pairedHeightPx > 0 && !selfConfig?.t9NumberKeys.isNullOrEmpty()
+    val isT9Number = !isT9Layout && !selfConfig?.t9NumberKeys.isNullOrEmpty()
     var t9SymbolPage: T9SymbolPage? = t9SymbolPage
         private set
     val isT9AuxiliaryGrid = isT9Number || t9SymbolPage != null

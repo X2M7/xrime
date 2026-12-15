@@ -18,6 +18,7 @@ import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.db.DatabaseBean
 import com.osfans.trime.data.db.DatabaseDao
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.clipboard.ClipboardWindow
 import com.osfans.trime.ime.clipboard.ClipboardLayout
 import com.osfans.trime.ime.bar.ui.ToolButton
@@ -70,6 +71,7 @@ internal object ClipboardSearchUiProbe {
         val returnPreference = AppPrefs.defaultInstance().clipboard.clipboardReturnAfterPaste
         val oldReturn = returnPreference.getValue()
         var checkedNarrowTitle = false
+        var checkedSearchPages = false
         suspend fun startQuery() {
             main {
                 val view = checkNotNull(input())
@@ -121,6 +123,27 @@ internal object ClipboardSearchUiProbe {
                 check(button.performClick())
             }
             until { service.isClipboardSearchEditing }
+            if (!checkedSearchPages) {
+                // Let the one-second language indicator expire before using the local editor.
+                delay(1250)
+                main {
+                    check(service.isClipboardSearchEditing) { "Language tip dismissed the clipboard search editor" }
+                    val di = checkNotNull(input()).di.direct
+                    val theme = di.instance<Theme>()
+                    if (theme.xrimeLayouts) {
+                        val window = di.instance<KeyboardWindow>()
+                        val listener = di.instance<CommonKeyboardActionListener>().listener
+                        val original = window.currentKeyboard
+                        listener.onAction(theme.resolveAction("Keyboard_number"))
+                        check(window.currentKeyboard.isT9Number)
+                        listener.onAction(theme.resolveAction("Keyboard_symbols"))
+                        check(window.currentKeyboard.fullPinyin?.symbols == true || window.currentKeyboard.t9SymbolPage != null)
+                        listener.onAction(theme.resolveAction("Keyboard_return"))
+                        check(window.currentKeyboard.fullPinyin == original.fullPinyin && window.currentKeyboard.isT9Layout == original.isT9Layout)
+                    }
+                }
+                checkedSearchPages = true
+            }
             main { checkNotNull(input()).di.direct.instance<CommonKeyboardActionListener>().listener.onText(query) }
             until {
                 input()?.let { root -> descendants(root).filterIsInstance<TextView>().any {

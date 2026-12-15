@@ -223,7 +223,7 @@ class KeyActionTest :
         given("a preset that repeats a send value") {
             `when`("the send value is spelled in the flow mapping") {
                 then("it resolves like the canonical preset") {
-                    val action = plain("Return1")
+                    val action = plain("T9_enter")
                     action.code shouldBe KeyEvent.KEYCODE_ENTER
                     action.command shouldBe ""
                 }

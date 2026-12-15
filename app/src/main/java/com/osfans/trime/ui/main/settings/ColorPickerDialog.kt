@@ -29,7 +29,7 @@ object ColorPickerDialog {
         return AlertDialog
             .Builder(context)
             .apply {
-                setTitle(R.string.normal_mode_color)
+                setTitle(R.string.keyboard_colors)
                 if (presetSchemes.isEmpty()) {
                     setMessage(R.string.no_color_to_select)
                 } else {

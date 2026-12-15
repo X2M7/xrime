@@ -1,7 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 package com.osfans.trime.ime.keyboard
 
+import com.osfans.trime.data.theme.model.KeyActionToken
 import com.osfans.trime.data.theme.model.TextKeyboard
+import com.osfans.trime.ime.core.EditorKeyboard
+
+/** Keep the same 20 slots when the editor opens directly on the numeric page. */
+internal fun TextKeyboard.forNumberEditor(mode: EditorKeyboard): TextKeyboard {
+    if (mode == EditorKeyboard.USER || keys.size != 20) return this
+    val buttons = keys.toMutableList()
+    if (mode == EditorKeyboard.NUMBER) {
+        // Phone and signed number fields need these without a detour via symbols.
+        for ((index, mark) in listOf(5 to "*", 10 to "#", 16 to "+")) {
+            buttons[index] = buttons[index].copy(click = KeyActionToken.Inline(commit = mark, label = mark), label = mark)
+        }
+    } else {
+        buttons[16] = buttons[16].copy(label = "ABC")
+    }
+    return copy(keys = buttons)
+}
 
 /** Pair the number page with its originating T9 layout. Older themes only share colors. */
 internal fun pairNumberStyle(number: TextKeyboard, t9: TextKeyboard, defaultWidth: Float = 10f): TextKeyboard {

@@ -69,7 +69,7 @@ class ColorPickerColdStartInstrumentation : Instrumentation() {
                 }
             }
             openThemeSettings()
-            val title = targetContext.getString(R.string.normal_mode_color)
+            val title = targetContext.getString(R.string.keyboard_colors)
             fun findText(text: String): AccessibilityNodeInfo? = uiAutomation.rootInActiveWindow?.let { root ->
                 nodes(root).firstOrNull { it.text?.toString()?.equals(text, ignoreCase = true) == true && it.isEnabled }
             }

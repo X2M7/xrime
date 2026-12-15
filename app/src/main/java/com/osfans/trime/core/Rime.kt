@@ -36,6 +36,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1140,7 +1141,9 @@ class Rime :
         val owner = editorToken
         val tips = CompositionProto(tipsText)
         handleRimeMessage(6, arrayOf(tips))
-        asciiSwitchTipsJob = lifecycleScope.launch {
+        // The delayed redraw belongs to the same editor as the tip. An untagged
+        // composition would make clipboard search abort when the tip expires.
+        asciiSwitchTipsJob = lifecycleScope.launch(RimeInputAdmissionContext.current.asContextElement()) {
             delay(1000L)
             // A finished editor, native restart or import invalidates this transient UI work.
             // Check before dispatch as well as before JNI so it cannot add maintenance backlog.

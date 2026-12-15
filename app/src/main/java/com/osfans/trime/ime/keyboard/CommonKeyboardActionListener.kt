@@ -199,8 +199,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                         action.commit.isNotEmpty() -> service.commitText(action.commit)
                         text.isNotEmpty() && '{' !in text && '}' !in text -> onText(text)
                         action.code == KeyEvent.KEYCODE_SWITCH_CHARSET && action.toggle == "ascii_mode" -> keyboardWindow.switchSearchLanguage()
-                        action.code == KeyEvent.KEYCODE_EISU && action.select == ".ascii" -> keyboardWindow.switchSearchLanguage(true)
-                        action.code == KeyEvent.KEYCODE_EISU && action.select == ".native" -> keyboardWindow.switchSearchLanguage(false)
+                        action.code == KeyEvent.KEYCODE_EISU -> keyboardWindow.switchSearchKeyboard(action.select)
                         searchKeyAllowed(action.code) -> handleDefaultKeyAction(action)
                     }
                     return

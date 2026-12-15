@@ -4,6 +4,7 @@ package com.osfans.trime.ime.keyboard
 import com.osfans.trime.data.theme.ThemeTestSupport
 import com.osfans.trime.data.theme.model.KeyActionToken.Inline
 import com.osfans.trime.data.theme.model.KeyActionToken.Plain
+import com.osfans.trime.ime.core.EditorKeyboard
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 
@@ -18,12 +19,34 @@ class FullPinyinLayoutTest :
                 boards.getValue("luna_pinyin_t9").fullPinyinLayout shouldBe false
                 theme.presetKeys.getValue("TogglePinyinLayout").command shouldBe "toggle_pinyin_layout"
             }
-            val names = if (file == "trime.yaml") listOf("qwerty", "qwerty_ascii", "letter") else listOf("default", "letter")
-            for (name in names) {
+            "$file uses the same five rows for password, email and forced ASCII, including their symbols" {
+                val letters = boards.getValue("letter")
+                for (symbols in listOf(null, true)) {
+                    val layout = FullPinyinLayout(true, symbols, EditorKeyboard.ASCII).layout(letters)
+                    measureKeyboardRows(layout, 360, 10f, 50).map { it.widthWeight } shouldBe List(5) { 100f }
+                    layout.asciiMode shouldBe 1
+                    (layout.keys.takeLast(7)[1].click as Inline).commit shouldBe "@"
+                    layout.keys.none { it.longClick == Plain("TogglePinyinLayout") } shouldBe true
+                }
+            }
+            for (name in listOf("default", "letter")) {
                 val source = boards.getValue(name)
                 val english = source.asciiMode == 1
                 val main = FullPinyinLayout(english).layout(source)
                 val symbols = FullPinyinLayout(english, punctuationEnglish = english).layout(source)
+                "$file $name places the ellipsis and dash after yuan in both punctuation languages" {
+                    for (punctuationEnglish in listOf(false, true)) {
+                        val layout = FullPinyinLayout(english, punctuationEnglish).layout(source)
+                        val row = layout.keys.drop(30).take(8)
+                        val expected = if (punctuationEnglish) {
+                            listOf("¥", "...", "—", "`", ":", ";", "?", "€")
+                        } else {
+                            listOf("￥", "……", "——", "、", "：", "；", "？", "！")
+                        }
+                        row.map { it.label } shouldBe expected
+                        row.map { (it.click as Inline).commit } shouldBe expected
+                    }
+                }
                 "$file $name keeps the same five rows, bottom controls and backspace across layers" {
                     source.fullPinyinLayout shouldBe true
                     for (board in listOf(main, symbols)) {

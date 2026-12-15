@@ -5,7 +5,8 @@
 # Trime default style settings
 # encoding: utf-8
 
-config_version: "3.1"
+config_version: "3.2"
+xrime_layouts: true
 name: 預設 #方案名稱
 author: osfans #作者資訊
 
@@ -138,7 +139,7 @@ fallback_colors:
 
 preset_color_schemes:
   default:
-    name: 預設／default #方案名稱
+    name: 预设／Default #方案名稱
     dark_scheme: graphite
     author: osfans #作者資訊
     back_color: 0xe4e7e9 #候選區背景
@@ -274,7 +275,7 @@ preset_color_schemes:
     comment_text_color: 0xff6c60
 
   starcraft:
-    name: 星際我爭霸／StarCraft
+    name: 星际争霸／StarCraft
     author: Contralisk <contralisk@gmail.com>, original artwork by Blizzard Entertainment
     text_color: 0x88aacc
     candidate_text_color: 0x55bb30
@@ -298,7 +299,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x3975CE
 
   solarized_rock:
-    name: 曬經石／Solarized Rock
+    name: 晒经石／Solarized Rock
     author: "Aben <tntaben@gmail.com>, based on Ethan Schoonover's Solarized color scheme"
     back_color: 0x002b36
     border_color: 0x002b36
@@ -309,7 +310,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xd33682
 
   tintin:
-    name: "丁丁／ Tintin"
+    name: 丁丁／Tintin
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x0095d9
@@ -324,7 +325,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xf16421
 
   dota_2:
-    name: "DOTA 2"
+    name: 刀塔2／Dota 2
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x100f12
@@ -339,7 +340,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xdd4118
 
   brasil:
-    name: "笆悉／Brasil"
+    name: 巴西／Brazil
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x119355
@@ -354,7 +355,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xf7c716
 
   doraemon:
-    name: "銅鑼衛門／Doraemon"
+    name: 哆啦A梦／Doraemon
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xe50012
     back_color: 0xffffff
@@ -369,7 +370,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x009fe8
 
   espagna:
-    name: "埃斯巴尼亞／España"
+    name: 西班牙／Spain
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0xc30d23
@@ -384,7 +385,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xf7b52c
 
   gholabok:
-    name: "胡蘿菔／Gholabok"
+    name: 胡萝卜／Carrot
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0xe83929
@@ -399,7 +400,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xed6d3d
 
   kuma_shuzboz:
-    name: "熊出沒／Kuma Shuzboz"
+    name: 熊出没／Boonie Bears
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0x000000
     back_color: 0xf8b62d
@@ -414,7 +415,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x000000
 
   kuon:
-    name: "琨／Kuon"
+    name: 琨／Kuon
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x3eb370
@@ -429,7 +430,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xffffff
 
   macau:
-    name: "澳門／Macau"
+    name: 澳门／Macau
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffd900
     back_color: 0x00a381
@@ -444,7 +445,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xffffff
 
   nba:
-    name: "NBA"
+    name: 美职篮／NBA
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x006ab7
@@ -459,7 +460,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xd71e54
 
   ps4:
-    name: "遊驛四／PS4"
+    name: 电玩蓝／PS4
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x000000
@@ -474,7 +475,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x009fe8
 
   skype:
-    name: "斯蓋普／Skype"
+    name: 天际蓝／Skype
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x00adef
@@ -489,7 +490,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xffffff
 
   xbox_silver:
-    name: "銀色叉盒／Xbox Silver"
+    name: 银色主机／Xbox Silver
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0x8dc21f
     back_color: 0xeeeeef
@@ -504,7 +505,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x288c44
 
   youtube:
-    name: "YouTube"
+    name: 影音红／YouTube
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0x000000
     back_color: 0xdedede
@@ -519,7 +520,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xc30d23
 
   so_young:
-    name: "致青春／So Young"
+    name: 致青春／So Young
     author: "五磅兔 <zcunlin@foxmail.com>"
     text_color: 0xd33682
     back_color: 0xfdf6e3
@@ -534,7 +535,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x2aa198
 
   smurfs:
-    name: "藍精靈／Smurfs"
+    name: 蓝精灵／Smurfs
     author: "skoj <skoj@qq.com>"
     text_color: 0xffffff
     back_color: 0x1778bf
@@ -549,7 +550,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x6dbcdb
 
   wii:
-    name: "Wii"
+    name: 体感白／Wii
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0x595757
     back_color: 0xefefef
@@ -564,7 +565,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x33ccff
 
   android:
-    name: "安卓／Android"
+    name: 安卓／Android
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x1c7399
@@ -579,7 +580,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xa8c450
 
   cool_breeze:
-    name: "清風／Cool Breeze"
+    name: 清风／Cool Breeze
     author: "skoj <skoj@qq.com>"
     text_color: 0xFF0000
     back_color: 0xFBFBFF
@@ -591,7 +592,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xACD6FF
 
   google_plus:
-    name: "Google+"
+    name: 谷歌红／Google+
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xc8c9ca
     back_color: 0xffffff
@@ -606,7 +607,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xdd4b39
 
   modern_warfare:
-    name: "現代戰爭／Modern Warfare"
+    name: 现代战争／Modern Warfare
     author: P1461
     text_color: 0x70bc14
     back_color: 0x0d1b0a
@@ -619,7 +620,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x636f67
 
   brisk:
-    name: "輕盈／Brisk"
+    name: 轻盈／Brisk
     author: "skoj <skoj@qq.com>"
     text_color: 0xdc3822
     back_color: 0xffffff
@@ -631,7 +632,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0xffffff
 
   starcraft_ii:
-    name: "星際爭霸Ⅱ／StarCraft Ⅱ"
+    name: 星际争霸Ⅱ／StarCraft II
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0xffffff
     back_color: 0x0a1929
@@ -646,7 +647,7 @@ preset_color_schemes:
     hilited_candidate_back_color: 0x1eadef
 
   steam:
-    name: "Steam"
+    name: 蒸汽／Steam
     author: "Patricivs <ipatrickmac@me.com>"
     text_color: 0x528ccd
     back_color: 0x171614
@@ -665,7 +666,7 @@ preset_color_schemes:
     #   小鶴飛揚：白底藍字，紅色標明。
     #   根據小鶴雙拼官網圖片製作
     #   http://www.flypy.com/images/mr.png
-    name: "小鶴飛揚／flypy"
+    name: 小鹤飞扬／Flypy
     author: "Pal.lxk <Pal.lxk@gmail.com>"
     text_color: 0x000000
     back_color: 0xffffff
@@ -679,7 +680,7 @@ preset_color_schemes:
     hilited_comment_text_color: 0xb00000
     hilited_candidate_back_color: 0xffffff
   tantsing:
-    name: 丹青
+    name: 丹青／Ink and Color
     author: Mijiag
     back_color: 0xe3e3e3
     border_color: 0x000000
@@ -708,7 +709,7 @@ preset_color_schemes:
     hilited_text_color: 0x7f7f7f
     key_text_color: 0x7f7f7f
     label_color: 0x7f7f7f
-    name: "一葉孤城"
+    name: 一叶孤城／Lone City
     off_key_text_color: 0x7f7f7f
     text_color: 0x7f7f7f
 
@@ -886,7 +887,6 @@ preset_keys:
   # 編輯
   Shift_L: {label: Shift, send: Shift_L, shift_lock: ascii_long}
   Return: {label: enter_labels, send: Return}
-  Return1: {label: Enter, send: Return }
   Return2: {label: 回车, send: Return }
   Hide: {label: 隱藏, send: BACK}
   BackSpace: {label: 'ic@backspace_outline', repeatable: true, send: BackSpace}
@@ -894,6 +894,7 @@ preset_keys:
   space1: {label: 空格, repeatable: false, functional: false, slide_cursor: true, send: space}
   Escape: {label: Esc, send: Escape}
   Home: {label: 行首, send: Home}
+  Tab: {label: Tab, send: Tab}
   Insert: {label: 插入, send: Insert}
   Delete: {label: 刪除, send: Delete}
   End: {label: 行尾, send: End}
@@ -930,19 +931,14 @@ preset_keys:
   #切换键盘
   Keyboard_symbols: {label: 符號, send: Eisu_toggle, select: symbols}
   Keyboard_number: {label: 數字, send: Eisu_toggle, select: number}
-  Keyboard_mini: {label: 迷你, send: Eisu_toggle, select: mini}
-  Keyboard_letter: {label: 字母, send: Eisu_toggle, select: default}
-  Keyboard_default: {label: 'ic@arrow_left', send: Eisu_toggle, select: .default}
   Keyboard_ascii: {label: EN, send: Eisu_toggle, select: .ascii}
   Keyboard_native: {label: 中文, send: Eisu_toggle, select: .native}
   Keyboard_return: {label: 'ic@arrow_left', send: Eisu_toggle, select: .return}
-  Keyboard_switch: {label: 鍵盤, send: Eisu_toggle, select: .next}
   liquid_keyboard_switch: { label: 更多, send: FUNCTION, command: liquid_keyboard, option: "更多" }
   liquid_keyboard_exit: {label: 'ic@arrow_left', send: FUNCTION, command: liquid_keyboard, option: "-1"}  #退出liquidkeyboard
   liquid_keyboard_emoji: { label: 🙂, send: FUNCTION, command: liquid_keyboard, option: "emoji" }
   clipboard_window: { label: "剪贴", send: FUNCTION, command: "clipboard_window", option: '0' } #0剪贴板，1收藏夹
-  set_color_ink: { label: 切换到ink配色, send: FUNCTION, command: set_color_scheme, option: "ink" }
-  set_theme_ink: { label: 切换到ink主题, send: FUNCTION, command: set_theme, option: "ink" } #空参数为刷新主题
+  set_color_ink: { label: 切换到墨池配色, send: FUNCTION, command: set_color_scheme, option: "ink" }
   # trime設定
   IME_switch: { label: 🌐, send: LANGUAGE_SWITCH } #彈出對話框選擇輸入法
   IME_last: { label: 上一輸入法, send: LANGUAGE_SWITCH, select: .last } #直接切換到上一輸入法
@@ -951,12 +947,12 @@ preset_keys:
   one_hand_switch_1: {toggle: _one_hand_mode_1, send: SWITCH_CHARSET, states: [ 左手, 普通 ]}
   one_hand_switch_2: {toggle: _one_hand_mode_2, send: SWITCH_CHARSET, states: [ 右手, 普通 ]}
   one_hand_switch_3: {toggle: _one_hand_mode_3, send: SWITCH_CHARSET, states: [ 左手, 右手 ]}
-  Color_switch: {label: 配色, send: PROG_RED}
+  Color_switch: {label: 键盘配色, send: PROG_RED}
   Help: {label: 說明, send: HELP}
   Info: {label: 關於, send: INFO}
   Menu: {label: 方案, send: MENU}
   Settings: {label: 設定, send: SETTINGS}
-  Color_settings: {label: 配色, send: SETTINGS, option: "color"}
+  Color_settings: {label: 键盘配色, send: SETTINGS, option: "color"}
   Theme_settings: {label: 主題, send: SETTINGS, option: "theme"}
   Schema_settings: {label: 方案, send: SETTINGS, option: "schema"}
   Candidate_switch: {toggle: _hide_candidate, send: SWITCH_CHARSET, states: [ 有候選, 無候選]}
@@ -969,8 +965,6 @@ preset_keys:
   TimestampISO8601: {label: ISO 8601, command: date_iso8601}
   TrimeApp: {label: xrime, command: run, option: "com.x2m7.xrime"} #運行程序: run 包名
   TrimeCmp: {label: xrime組件, command: run, option: "com.x2m7.xrime/com.osfans.trime.ui.main.MainActivity"} #運行程序指定組件: run 包名/組件名
-  Homepage: {label: 同文主頁, command: run, option: "https://github.com/osfans/trime"} #查看網頁: run 網址
-  CommitHomepage: {label: 同文網址, commit: https://github.com/osfans/trime} #直接上屏
   Wiki: {label: 維基, command: run, option: "https://zh.wikipedia.org/wiki/%s"} #搜索網頁: %s或者%1$s爲當前字符
   Google: {label: 谷歌, command: run, option: "https://www.google.com/search?q=%s"} #搜索網頁: %s或者%1$s爲當前字符
   MoeDict: {label: 萌典, command: run, option: "https://www.moedict.tw/%3$s"} #搜索網頁: %3$s爲光標前字符
@@ -986,351 +980,49 @@ preset_keys:
   RepeatCommit: { label: 重复,  command: commit, option: "%1$s" } #重复输入刚上屏的内容
 
 preset_keyboards:
-  xrime_text_editor:
-    name: "文字編輯"
-    width: 20
-    height: 44
-    keys:
-      - {click: select_all}
-      - {click: Home}
-      - {click: Up}
-      - {click: End}
-      - {click: clipboard_window}
-      - {click: cut}
-      - {click: Left}
-      - {click: Down}
-      - {click: Right}
-      - {click: copy, long_click: private_copy}
-      - {click: paste}
-      - {click: undo}
-      - {click: Tab}
-      - {click: redo}
-      - {click: BackSpace}
-      - {click: Keyboard_return, width: 100}
+  # FullPinyinLayout uses these shortcuts and colors to build the five rows.
   default:
+    name: 全拼
     full_pinyin_layout: true
-    name: &default_keyboard_name 預設40鍵
-    author: &default_keyboard_author "osfans <waxaca@163.com>"
     ascii_mode: 0
-    width: &default_keyboard_width 10
-    height: &default_keyboard_height 44
-    lock: true #切換程序時記憶鍵盤
-    keys: &default_keyboard_keys
-      - {click: '1', long_click: '!'}
-      - {click: '2', long_click: '@'}
-      - {click: '3', long_click: '#'}
-      - {click: '4', long_click: '$'}
-      - {click: '5', long_click: '%'}
-      - {click: '6', long_click: '^'}
-      - {click: '7', long_click: '&'}
-      - {click: '8', long_click: '*'}
-      - {click: '9', long_click: '('}
-      - {click: '0', long_click: ')'}
-      - {click: 'q', long_click: '_'}
-      - {click: 'w', long_click: '-'}
-      - {click: 'e', long_click: '+'}
-      - {click: 'r', long_click: '='}
-      - {click: 't', long_click: '|'}
-      - {click: 'y', long_click: '\'}
-      - {click: 'u', long_click: '['}
-      - {click: 'i', long_click: ']'}
-      - {click: 'o', long_click: '{'}
-      - {click: 'p', long_click: '}'}
-      - {click: 'a', long_click: select_all }
-      - {click: 's', long_click: Home}
-      - {click: 'd', long_click: End}
-      - {click: 'f', long_click: Page_Up}
-      - {click: 'g', long_click: Page_Down}
-      - {click: 'h', long_click: Left}
-      - {click: 'j', long_click: Down}
-      - {click: 'k', long_click: Up}
-      - {click: 'l', long_click: Right}
-      - {click: ';', long_click: ':'}
-      - {click: 'z', long_click: '`'}
-      - {click: 'x', long_click: cut}
-      - {click: 'c', long_click: copy}
-      - {click: 'v', long_click: paste}
-      - {click: 'b', long_click: '~', swipe_down: TimestampISO8601}
-      - {click: 'n', long_click: Insert}
-      - {click: 'm', long_click: Delete}
-      - {click: ',', long_click: '<'}
-      - {click: '.', long_click: '>'}
-      - {click: '/', long_click: '?'}
-      - {click: Shift_L}
-      - {click: Keyboard_symbols, long_click: Keyboard_number}
-      - {click: Mode_switch, ascii: Keyboard_native, long_click: Menu}
-      - {click: space, long_click: VOICE_ASSIST, width: 30}
-      - {click: "'", long_click: '"'}
-      - {click: BackSpace, width: 15}
-      - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
-  mini:
-    name: 精简键盘
-    author: "tumuyan"
-    ascii_mode: 0
-    width: 10
-    height: 44
-    keyboard_height: 120
-    lock: true #切換程序時記憶鍵盤
-    keys:
-      - {click: '1', long_click: '!'}
-      - {click: '2', long_click: '@'}
-      - {click: '3', long_click: '#'}
-      - {click: '4', long_click: '$'}
-      - {click: '5', long_click: '%'}
-      - {click: '6', long_click: '^'}
-      - {click: '7', long_click: '&'}
-      - {click: '8', long_click: '*'}
-      - {click: '9', long_click: '('}
-      - {click: '0', long_click: ')'}
-      - {click: Shift_L}
-      - {click: Keyboard_symbols, long_click: Keyboard_number}
-      - {click: "'", long_click: '"'}
-      - {click: '-', long_click: '_'}
-      - {click: '=', long_click: '+'}
-      - {click: ',', long_click: '<'}
-      - {click: '.', long_click: '>'}
-      - {click: '/', long_click: '?'}
-      - {click: Mode_switch, long_click: Menu}
-      - {click: Return, composing: Return1, long_click: CommitComment}
+    ascii_keyboard: letter
+    lock: true
+    keys: &full_pinyin_keys
+      - {click: q, long_click: '!'}
+      - {click: w, long_click: '@'}
+      - {click: e, long_click: '#'}
+      - {click: r, long_click: '$'}
+      - {click: t, long_click: '%'}
+      - {click: y, long_click: '^'}
+      - {click: u, long_click: '&'}
+      - {click: i, long_click: '*'}
+      - {click: o, long_click: '(){Left}'}
+      - {click: p, long_click: Hide}
+      - {click: a, long_click: select_all}
+      - {click: s, long_click: '='}
+      - {click: d, long_click: '-'}
+      - {click: f, long_click: '+'}
+      - {click: g, long_click: '/'}
+      - {click: h, long_click: '[]{Left}'}
+      - {click: j, long_click: '{}{Left}'}
+      - {click: k, long_click: ':'}
+      - {click: l, long_click: ';'}
+      - {click: z, long_click: '`'}
+      - {click: x, long_click: cut}
+      - {click: c, long_click: copy}
+      - {click: v, long_click: paste}
+      - {click: b, long_click: Time, swipe_down: TimestampISO8601}
+      - {click: n, long_click: '"'}
+      - {click: m, long_click: '?'}
+      - {click: Keyboard_ascii, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
+
   letter:
+    name: 英文
     full_pinyin_layout: true
-    name: *default_keyboard_name
-    author: *default_keyboard_author
-    width: *default_keyboard_width
-    height: *default_keyboard_height
-    keys: *default_keyboard_keys
-    ascii_mode: 1
-    reset_ascii_mode: true  #显示键盘时重置为ascii_mode指定的状态
-    lock: false
-  qwerty0:
-    name: 預設36鍵
-    author: "osfans <waxaca@163.com>"
-    ascii_mode: 0
-    width: 10
-    height: 44
-    label_transform: uppercase #uppercase|none 中文模式下的字母標籤自動大寫
-    lock: true
-    keys:
-    - {click: '1', long_click: '!'}
-    - {click: '2', long_click: '@'}
-    - {click: '3', long_click: '#'}
-    - {click: '4', long_click: '$'}
-    - {click: '5', long_click: '%'}
-    - {click: '6', long_click: '^'}
-    - {click: '7', long_click: '&'}
-    - {click: '8', long_click: '*'}
-    - {click: '9', long_click: '('}
-    - {click: '0', long_click: ')'}
-    - {click: 'q', long_click: '_'}
-    - {click: 'w', long_click: '-'}
-    - {click: 'e', long_click: '+'}
-    - {click: 'r', long_click: '='}
-    - {click: 't', long_click: '|'}
-    - {click: 'y', long_click: '\'}
-    - {click: 'u', long_click: '['}
-    - {click: 'i', long_click: ']'}
-    - {click: 'o', long_click: '{'}
-    - {click: 'p', long_click: '}'}
-    - {width: 5}
-    - {click: 'a', long_click: select_all }
-    - {click: 's', long_click: Home}
-    - {click: 'd', long_click: End}
-    - {click: 'f', long_click: Page_Up}
-    - {click: 'g', long_click: Page_Down}
-    - {click: 'h', long_click: Left}
-    - {click: 'j', long_click: Down}
-    - {click: 'k', long_click: ':'}
-    - {click: 'l', long_click: ';'}
-    - {width: 5}
-    - {click: Shift_L, has_menu: "'", width: 15}
-    - {click: 'z', long_click: '`'}
-    - {click: 'x', long_click: cut}
-    - {click: 'c', long_click: copy}
-    - {click: 'v', long_click: paste}
-    - {click: 'b', long_click: '~'}
-    - {click: 'n', long_click: '"'}
-    - {click: 'm', long_click: "MoeDict"}
-    - {click: BackSpace, width: 15}
-    - {click: Mode_switch, long_click: Menu, width: 15}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: ',', long_click: '<'}
-    - {click: space, long_click: VOICE_ASSIST, width: 30}
-    - {click: '.', long_click: '>'}
-    - {click: '/', long_click: '?'}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
-  qwerty_:
-    name: 預設30鍵
-    author: "osfans <waxaca@163.com>"
-    ascii_mode: 0
-    width: 10
-    height: 55
-    lock: true
-    keys:
-    - {click: 'q', long_click: '!', swipe_up: 1}
-    - {click: 'w', long_click: '@', swipe_up: 2}
-    - {click: 'e', long_click: '#', swipe_up: 3}
-    - {click: 'r', long_click: '$', swipe_up: 4}
-    - {click: 't', long_click: '%', swipe_up: 5}
-    - {click: 'y', long_click: '^', swipe_up: 6}
-    - {click: 'u', long_click: '&', swipe_up: 7}
-    - {click: 'i', long_click: '*', swipe_up: 8}
-    - {click: 'o', long_click: '(', swipe_up: 9}
-    - {click: 'p', long_click: ')', swipe_up: 0}
-    - {click: 'a', long_click: select_all, swipe_left: Left, swipe_right: Right, swipe_up: Up, swipe_down: Down}
-    - {click: 's', long_click: '~', swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'd', long_click: '-', swipe_down: '_'}
-    - {click: 'f', long_click: '+', swipe_down: '='}
-    - {click: 'g', long_click: '\', swipe_down: '|'}
-    - {click: 'h', long_click: '[]{Left}', swipe_left: '[', swipe_right: ']'}
-    - {click: 'j', long_click: '{}{Left}', swipe_left: '{', swipe_right: '}'}
-    - {click: 'k', long_click: '"'}
-    - {click: 'l', long_click: "'"}
-    - {click: ';', long_click: ':'}
-    - {click: 'z', long_click: '`'}
-    - {click: 'x', long_click: cut}
-    - {click: 'c', long_click: copy}
-    - {click: 'v', long_click: paste}
-    - {click: 'b', long_click: Time, swipe_up: Date, swipe_down: TimestampISO8601}
-    - {click: 'n', long_click: Insert}
-    - {click: 'm', long_click: Delete}
-    - {click: ',', long_click: '<'}
-    - {click: '.', long_click: '>'}
-    - {click: '/', long_click: '?'}
-    - {click: Shift_L}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: Mode_switch, long_click: Menu}
-    - {click: space, width: 40}
-    - {click: BackSpace, width: 15}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
-  qwerty:
-    full_pinyin_layout: true
-    name: 預設26鍵
-    author: "osfans <waxaca@163.com>"
-    ascii_mode: 0
-    ascii_keyboard: qwerty_ascii
-    columns: 10 #鍵盤列數，超過則自動換行，默認30列
-    width: 10
-    height: 55
-    lock: true
-    key_symbol_offset_x: 0
-    key_symbol_offset_y: 0
-    key_text_offset_x: 0
-    key_text_offset_y: 0
-    key_hint_offset_x: 0
-    key_hint_offset_y: 0
-    key_press_offset_x: 2
-    key_press_offset_y: 2
-    keys: &qwerty_keys
-    - {click: 'q', long_click: '!', swipe_up: 1}
-    - {click: 'w', long_click: '@', swipe_up: 2}
-    - {click: 'e', long_click: '#', swipe_up: 3}
-    - {click: 'r', long_click: '$', swipe_up: 4}
-    - {click: 't', long_click: '%', swipe_up: 5}
-    - {click: 'y', long_click: '^', swipe_up: 6}
-    - {click: 'u', long_click: '&', swipe_up: 7}
-    - {click: 'i', long_click: '*', swipe_up: 8}
-    - {click: 'o', long_click: '(){Left}', swipe_up: 9}
-    - {click: 'p', long_click: 'Hide', swipe_up: 0}
-    - {width: 5}
-    - {click: 'a', long_click: select_all, swipe_left: Left, swipe_right: Right, swipe_up: Up, swipe_down: Down}
-    - {click: 's', long_click: '~', swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'd', long_click: '-', swipe_down: '_'}
-    - {click: 'f', long_click: '+', swipe_down: '='}
-    - {click: 'g', long_click: '\', swipe_down: '|'}
-    - {click: 'h', long_click: '[]{Left}', swipe_left: '[', swipe_right: ']'}
-    - {click: 'j', long_click: '{}{Left}', swipe_left: '{', swipe_right: '}'}
-    - {click: 'k', long_click: ':'}
-    - {click: 'l', long_click: ';'}
-    - {width: 5}
-    - {click: Shift_L, send_bindings: false, width: 15}
-    - {click: 'z', long_click: '`'}
-    - {click: 'x', long_click: cut}
-    - {click: 'c', long_click: copy}
-    - {click: 'v', long_click: paste}
-    - {click: 'b', long_click: Time, swipe_up: Date, swipe_down: TimestampISO8601}
-    - {click: 'n', long_click: '"'}
-    - {click: 'm', long_click: "'"}
-    - {click: BackSpace, swipe_left: Escape, width: 15}
-    - {click: Mode_switch, long_click: Menu, width: 15}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: ',', long_click: '<'}
-    - {click: space, long_click: VOICE_ASSIST, width: 30}
-    - {click: '.', long_click: '>'}
-    - {click: '/', long_click: '?'}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 15}
-  qwerty_ascii:
-    full_pinyin_layout: true
-    name: 英文26键
-    author: "osfans <waxaca@163.com>"
     ascii_mode: 1
     reset_ascii_mode: true
-    columns: 10
-    width: 10
-    height: 55
-    key_symbol_offset_x: 0
-    key_symbol_offset_y: 0
-    key_text_offset_x: 0
-    key_text_offset_y: 0
-    key_hint_offset_x: 0
-    key_hint_offset_y: 0
-    key_press_offset_x: 2
-    key_press_offset_y: 2
-    keys: *qwerty_keys
-  us_intl:
-    name: 美式國際
-    author: "Terry Tsang <archerindigo@gmail.com>"
-    ascii_mode: 1
-    width: 10
-    height: 44
-    lock: true
-    keys:
-    - {click: '1', long_click: '!', swipe_up: '¡', swipe_down: '¹'}
-    - {click: '2', long_click: '@', swipe_up: '²'}
-    - {click: '3', long_click: '#', swipe_up: '³'}
-    - {click: '4', long_click: '$', swipe_up: '¤', swipe_down: '£'}
-    - {click: '5', long_click: '%', swipe_up: '€'}
-    - {click: '6', long_click: '^', swipe_up: '¼'}
-    - {click: '7', long_click: '&', swipe_up: '½'}
-    - {click: '8', long_click: '*', swipe_up: '¾'}
-    - {click: '9', long_click: '(){Left}', swipe_left: '(', swipe_right: ')', swipe_up: '‘'}
-    - {click: '0', long_click: '-', swipe_down: '_', swipe_up: '’', swipe_left: '¥'}
-    - {click: 'q', long_click: '~', swipe_up: 'ä'}
-    - {click: 'w', long_click: '+', swipe_up: 'å'}
-    - {click: 'e', long_click: '=', swipe_up: 'é'}
-    - {click: 'r', long_click: '×', swipe_up: '®'}
-    - {click: 't', long_click: '÷', swipe_up: 'þ'}
-    - {click: 'y', long_click: '«»{Left}', swipe_left: '«', swipe_right: '»', swipe_up: 'ü'}
-    - {click: 'u', long_click: '[]{Left}', swipe_left: '[', swipe_right: ']', swipe_up: 'ú'}
-    - {click: 'i', long_click: '{}{Left}', swipe_left: '{', swipe_right: '}', swipe_up: 'í'}
-    - {click: 'o', long_click: '\', swipe_up: 'ó'}
-    - {click: 'p', long_click: '|', swipe_up: 'ö', swipe_down: '¬', swipe_left: '¦'}
-    - {click: 'a', long_click: '`', swipe_up: 'á'}
-    - {click: 's', swipe_up: 'ß', swipe_down: '§'}
-    - {click: 'd', swipe_up: 'ð'}
-    - {click: 'f', long_click: Left, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'g', long_click: Up, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'h', long_click: Down, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'j', long_click: Right, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'k'}
-    - {click: 'l', swipe_up: 'ø'}
-    - {click: ';', long_click: ':', swipe_up: '¶', swipe_down: '°'}
-    - {click: 'z', long_click: select_all, swipe_up: 'æ'}
-    - {click: 'x', long_click: cut}
-    - {click: 'c', long_click: copy, swipe_up: '©', swipe_down: '¢'}
-    - {click: 'v', long_click: paste}
-    - {click: 'b', long_click: Insert}
-    - {click: 'n', long_click: undo, swipe_up: 'ñ'}
-    - {click: 'm', long_click: redo, swipe_up: 'µ'}
-    - {click: ',', long_click: '<', swipe_up: 'ç'}
-    - {click: '.', long_click: '>'}
-    - {click: '/', long_click: '?', swipe_up: '¿'}
-    - {click: Shift_L}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: Mode_switch, long_click: Menu}
-    - {click: space, long_click: VOICE_ASSIST, width: 30}
-    - {click: "'", long_click: '"'}
-    - {click: BackSpace, swipe_right: Delete, swipe_left: Escape, width: 15}
-    - {click: Return, long_click: CommitComment, width: 15}
+    keys: *full_pinyin_keys
+
   luna_pinyin_t9:
     name: 拼音九键
     author: "Rime community"
@@ -1390,456 +1082,35 @@ preset_keyboards:
       - {click: T9_space}
       - {click: T9_enter, key_text_size: 25, key_back_color: off_key_back_color, key_text_color: off_key_text_color}
 
+  # Number and symbol keys are generated for the active layout.
   number:
-    name: 預設數字
-    author: "osfans <waxaca@163.com>"
-    width: 20
-    height: 44
-    keys:
-    - {click: '+'}
-    - {click: 'KP_1'}
-    - {click: 'KP_2'}
-    - {click: 'KP_3'}
-    - {click: '#'}
-    - {click: '-'}
-    - {click: 'KP_4'}
-    - {click: 'KP_5'}
-    - {click: 'KP_6'}
-    - {click: '%'}
-    - {click: '*'}
-    - {click: 'KP_7'}
-    - {click: 'KP_8'}
-    - {click: 'KP_9'}
-    - {click: ':'}
-    - {click: '/'}
-    - {click: '±'}
-    - {click: 'KP_0'}
-    - {click: '.'}
-    - {click: ','}
-    - {click: '='}
-    - {click: Keyboard_return, long_click: Keyboard_symbols}
-    - {click: space1}
-    - {click: BackSpace}
-    - {click: Return}
+    name: 數字
+    ascii_mode: 1
+    reset_ascii_mode: true
+
   symbols:
-    full_pinyin_layout: true
     name: 符號
-    author: "天真可愛的滿滿"
     ascii_mode: 1
-    width: 10
-    height: 44
-    keys:
-    - {click: '1'}
-    - {click: '2'}
-    - {click: '3'}
-    - {click: '4'}
-    - {click: '5'}
-    - {click: '6'}
-    - {click: '7'}
-    - {click: '8'}
-    - {click: '9'}
-    - {click: '0'}
-    - {click: '~',long_click: '`'}
-    - {click: '!'}
-    - {click: '@'}
-    - {click: '#'}
-    - {click: '$'}
-    - {click: '￥'}
-    - {click: '%'}
-    - {click: '^'}
-    - {click: '&'}
-    - {click: '*'}
-    - {click: '(', long_click: '{'}
-    - {click: ')', long_click: '}'}
-    - {click: '[', long_click: '【'}
-    - {click: ']', long_click: '】'}
-    - {click: '「', long_click: '『'}
-    - {click: '」', long_click: '』'}
-    - {click: '、', ascii: '\', long_click: '|'}
-    - {click: '/', long_click: '√'}
-    - {click: ':'}
-    - {click: ';'}
-    - {click: '+'}
-    - {click: '-', long_click: '_'}
-    - {click: '='}
-    - {click: '〈', long_click: '《', ascii: '<'}
-    - {click: '〉', long_click: '》', ascii: '>'}
-    - {click: '“', ascii: '"', long_click: '‘'}
-    - {click: '”', ascii: "'", long_click: '’'}
-    - {click: '，', ascii: ',', long_click: one_hand_switch_1}
-    - {click: '？', ascii: '?', long_click: one_hand_switch_3}
-    - {click: BackSpace, long_click: Escape}
-    - {click: Keyboard_return, long_click: Menu, width: 15}
-    - {click: Keyboard_number, long_click: Color_switch}
-    - {click: Keyboard_mini, long_click: Theme_settings}
-    - {click: space, width: 30}
-    - {click: '。', ascii: '.'}
-    - {click: liquid_keyboard_switch, long_click: Delete}
-    - {click: Return, long_click: select_all, width: 15}
-  bopomofo:
-    name: 註音鍵盤
-    author: "皛筱晓小笨鱼"
-    ascii_mode: 0
-    ascii_keyboard: letter
-    width: 10
-    height: 44
-    keys:
-    - {label: 'ㄅ', long_click: '!', click: '1'}
-    - {label: 'ㄉ', long_click: '@', click: '2'}
-    - {label: 'ˇ', long_click: '#', click: '3'}
-    - {label: 'ˋ', long_click: '$', click: '4'}
-    - {label: 'ㄓ', long_click: '%', click: '5'}
-    - {label: 'ˊ', long_click: '^', click: '6'}
-    - {label: '˙', long_click: '&', click: '7'}
-    - {label: 'ㄚ', long_click: '*', click: '8'}
-    - {label: 'ㄞ', long_click: '(', click: '9'}
-    - {label: 'ㄢ', long_click: ')', click: '0'}
-    - {label: 'ㄆ', long_click: '_', click: q}
-    - {label: 'ㄊ', long_click: '-', click: w}
-    - {label: 'ㄍ', long_click: '+', click: e}
-    - {label: 'ㄐ', long_click: '=', click: r}
-    - {label: 'ㄔ', long_click: '|', click: t}
-    - {label: 'ㄗ', long_click: '\', click: y}
-    - {label: 'ㄧ', long_click: '[', click: u}
-    - {label: 'ㄛ', long_click: ']', click: i}
-    - {label: 'ㄟ', long_click: '{', click: o}
-    - {label: 'ㄣ', long_click: '}', click: p}
-    - {label: 'ㄇ', long_click: '`', click: a}
-    - {label: 'ㄋ', long_click: Up, click: s}
-    - {label: 'ㄎ', long_click: '~', click: d}
-    - {label: 'ㄑ', long_click: '!', click: f}
-    - {label: 'ㄕ', click: g, long_click: select_all}
-    - {label: 'ㄘ', click: h, long_click: Home}
-    - {label: 'ㄨ', click: j, long_click: End}
-    - {label: 'ㄜ', click: k, long_click: Page_Up}
-    - {label: 'ㄠ', click: l, long_click: Page_Down}
-    - {label: 'ㄤ', long_click: ':', click: ';'}
-    - {label: 'ㄈ', click: z, long_click: Left}
-    - {label: 'ㄌ', click: x, long_click: Down}
-    - {label: 'ㄏ', click: c, long_click: Right}
-    - {label: 'ㄒ', click: v, long_click: cut}
-    - {label: 'ㄖ', click: b, long_click: copy}
-    - {label: 'ㄙ', click: n, long_click: paste}
-    - {label: 'ㄩ', click: m, long_click: Insert}
-    - {label: 'ㄝ', long_click: '<', click: ','}
-    - {label: 'ㄡ', long_click: '>', click: '.'}
-    - {label: 'ㄥ', long_click: '?', click: '/'}
-    - {click: Shift_L, label: 換檔, send_bindings: false}
-    - {click: Mode_switch, long_click: Menu}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: space, width: 30}
-    - {label: 'ㄦ', long_click: '"', click: "-"}
-    - {long_click: '。', click: '，'}
-    - {click: BackSpace, long_click: Escape, width: 10}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 10}
-  cangjie5: &cangjie5_keyboard
-    name: 倉頡五代鍵盤
-    author: "皛筱晓小笨鱼"
-    ascii_mode: 0
-    width: 10
-    height: 55
-    keys:
-    - {label: '手', long_click: '_', click: q}
-    - {label: '田', long_click: '-', click: w}
-    - {label: '水', long_click: '+', click: e}
-    - {label: '口', long_click: '=', click: r}
-    - {label: '廿', long_click: '|', click: t}
-    - {label: '卜', long_click: '\', click: y}
-    - {label: '山', long_click: '[', click: u}
-    - {label: '戈', long_click: ']', click: i}
-    - {label: '人', long_click: '{', click: o}
-    - {label: '心', long_click: '}', click: p}
-    - {long_click: ':', click: ';'}
-    - {label: '日', long_click: '`', click: a}
-    - {label: '尸', long_click: Up, click: s}
-    - {label: '木', long_click: '~', click: d}
-    - {label: '火', long_click: '!', click: f}
-    - {label: '土', long_click: '@', click: g}
-    - {label: '竹', long_click: '#', click: h}
-    - {label: '十', long_click: '$', click: j}
-    - {label: '大', long_click: '%', click: k}
-    - {label: '中', long_click: '^', click: l}
-    - {long_click: '?', click: '/'}
-    - {label: '符', click: z, long_click: Left}
-    - {label: '難', click: x, long_click: Down}
-    - {label: '金', click: c, long_click: Right}
-    - {label: '女', long_click: '&', click: v}
-    - {label: '月', long_click: '*', click: b}
-    - {label: '弓', long_click: '(', click: n}
-    - {label: '一', long_click: ')', click: m}
-    - {long_click: '<', click: ','}
-    - {click: BackSpace, long_click: Escape, width: 10}
-    - {click: Hide}
-    - {click: Shift_L, send_bindings: false}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: space, width: 40}
-    - {click: Mode_switch, long_click: Menu}
-    - {long_click: '>', click: '.'}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 10}
-  cangjie6:
-    ascii_mode: 0
-    name: 倉頡六代
-    author: 吴琛11
-    height: 44
-    width: 9.7
-    keys:
-    - {width: 3}
-    - {click: 1, long_click: "!"}
-    - {click: 2, long_click: "@"}
-    - {click: 3, long_click: "#"}
-    - {click: 4, long_click: "$"}
-    - {click: 5, long_click: "%"}
-    - {click: 6, long_click: "^"}
-    - {click: 7, long_click: "&"}
-    - {click: 8, long_click: "*"}
-    - {click: 9, long_click: "("}
-    - {click: 0, long_click: ")"}
-    - {width: 3}
-    - {click: q, label: "手", long_click: _}
-    - {click: w, label: "田", long_click: "-"}
-    - {click: e, label: "水", long_click: "+"}
-    - {click: r, label: "口", long_click: "="}
-    - {click: t, label: "廿", long_click: "|"}
-    - {click: y, label: "卜", long_click: "\\"}
-    - {click: u, label: "山", long_click: "["}
-    - {click: i, label: "戈", long_click: "]"}
-    - {click: o, label: "人", long_click: "{"}
-    - {click: p, label: "心", long_click: "}"}
-    - {width: 7}
-    - {click: a, label: "日", long_click: select_all}
-    - {click: s, label: "尸", long_click: Home}
-    - {click: d, label: "木", long_click: End}
-    - {click: f, label: "火", long_click: Page_Up}
-    - {click: g, label: "土", long_click: Page_Down}
-    - {click: h, label: "的", long_click: Left}
-    - {click: j, label: "十", long_click: Down}
-    - {click: k, label: "大", long_click: Up}
-    - {click: l, label: "中", long_click: Right}
-    - {width: 6}
-    - {width: 3}
-    - {click: Shift_L, width: 13.8}
-    - {click: z, label: "片", long_click: "`"}
-    - {click: x, label: "止", long_click: cut}
-    - {click: c, label: "金", long_click: copy}
-    - {click: v, label: "女", long_click: paste}
-    - {click: b, label: "月", long_click: "~"}
-    - {click: n, label: "弓", long_click: '"'}
-    - {click: m, label: "一", long_click: Delete}
-    - {click: BackSpace, width: 13.8}
-    - {width: 2}
-    - {width: 3}
-    - {click: Menu, long_click: Color_switch, width: 14}
-    - {click: Keyboard_symbols, long_click: Keyboard_number, width: 11.5}
-    - {click: ",", long_click: .}
-    - {click: space, width: 25}
-    - {click: "'", long_click: "?"}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 25.5}
-  scj6: *cangjie5_keyboard
-  stroke:
-    name: 五筆畫鍵盤
-    author: 皛筱晓小笨鱼
-    ascii_mode: 0
+    full_pinyin_layout: true
+
+  xrime_text_editor:
+    name: "文字編輯"
     width: 20
-    height: 75
-    keys:
-    - {click: '?', long_click: '!'}
-    - {click: h, label: '一'}
-    - {click: s, label: '丨'}
-    - {click: p, label: '丿'}
-    - {click: BackSpace, long_click: Escape}
-    - {click: ';', long_click: ':'}
-    - {click: n, label: '丶'}
-    - {click: z, label: '乙'}
-    - {click: "'", label: '詞組'}
-    - {click: ',', long_click: '.'}
-    - {click: Hide, width: 10}
-    - {click: '/', long_click: '^', width: 10}
-    - {click: Keyboard_symbols, long_click: Keyboard_number, width: 10}
-    - {click: space, width: 40}
-    - {click: Keyboard_letter, long_click: Menu, width: 10}
-    - {click: Return, composing: Return1, long_click: CommitComment, width: 20}
-  telegraph:
-    name: 電碼
-    author: 熊貓阿Bo
-    ascii_mode: 0
-    width: 20
-    keys:
-    - {click: '@'}
-    - {click: '7'}
-    - {click: '8'}
-    - {click: '9'}
-    - {click: '、'}
-    - {click: '!', label: '！'}
-    - {click: '4'}
-    - {click: '5'}
-    - {click: '6'}
-    - {click: ';', label: '；'}
-    - {click: '?', label: '？'}
-    - {click: '1'}
-    - {click: '2'}
-    - {click: '3'}
-    - {click: ',', label: '，'}
-    - {click: '"', label: '“”{Left}'}
-    - {click: ':', label: '：'}
-    - {click: '0'}
-    - {click: '.', label: '。'}
-    - {click: BackSpace}
-    - {click: Keyboard_letter, long_click: Menu}
-    - {click: space, width: 60}
-    - {click: Return, composing: Return1}
-  terra_pinyin:
-    name: 地球拼音鍵盤
-    author: 默默ㄇㄛˋ
-    ascii_mode: 0
-    width: 10
-    height: 55
-    keys:
-    - {click: 'q', long_click: '_'}
-    - {click: 'w', long_click: '-'}
-    - {click: 'e', long_click: '+'}
-    - {click: 'r', long_click: '='}
-    - {click: 't', long_click: '|'}
-    - {click: 'y', long_click: '^'}
-    - {click: 'u', long_click: '['}
-    - {click: 'i', long_click: ']'}
-    - {click: 'o', long_click: '{'}
-    - {click: 'p', long_click: '}'}
-    - {click: 'a', long_click: '`' }
-    - {click: 's', long_click: Time, swipe_up: Date}
-    - {click: 'd', long_click: '~'}
-    - {click: 'f', long_click: '!'}
-    - {click: 'g', long_click: '@'}
-    - {click: 'h', long_click: '#'}
-    - {click: 'j', long_click: '$'}
-    - {click: 'k', long_click: '%'}
-    - {click: 'l', long_click: '>'}
-    - {click: ';', long_click: ':', composing: 'ˉ', send_bindings: false}  #一聲
-    - {click: 'z', long_click: cut}
-    - {click: 'x', long_click: copy}
-    - {click: 'c', long_click: paste}
-    - {click: 'v', long_click: '&'}
-    - {click: 'b', long_click: '*'}
-    - {click: 'n', long_click: '('}
-    - {click: 'm', long_click: ')'}
-    - {click: '/', long_click: '?', composing: 'ˊ', send_bindings: false}  #二聲
-    - {click: ',', long_click: '<', composing: 'ˇ', send_bindings: false}  #三聲
-    - {click: BackSpace, long_click: Escape}
-    - {click: Mode_switch, long_click: Menu}
-    - {click: Shift_L}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: space, width: 40}
-    - {click: ".", long_click: '"'}
-    - {click: '\', long_click: '.', composing: 'ˋ', send_bindings: false}  #四聲
-    - {click: Return, composing: Return1, long_click: CommitComment}
-  array30:
-    name: 行列30配美式國際
-    author: "Terry Tsang <archerindigo@gmail.com>"
-    ascii_mode: 1
-    width: 10
     height: 44
-    lock: true
     keys:
-    - {click: '1', long_click: '!', swipe_up: '¡', swipe_down: '¹'}
-    - {click: '2', long_click: '@', swipe_up: '²'}
-    - {click: '3', long_click: '#', swipe_up: '³'}
-    - {click: '4', long_click: '$', swipe_up: '¤', swipe_down: '£'}
-    - {click: '5', long_click: '%', swipe_up: '€'}
-    - {click: '6', long_click: '^', swipe_up: '¼'}
-    - {click: '7', long_click: '&', swipe_up: '½'}
-    - {click: '8', long_click: '*', swipe_up: '¾'}
-    - {click: '9', long_click: '(){Left}', swipe_left: '(', swipe_right: ')', swipe_up: '‘'}
-    - {click: '0', long_click: '-', swipe_down: '_', swipe_up: '’', swipe_left: '¥'}
-    - {click: 'q', label: "1^", long_click: '~', swipe_up: 'ä'}
-    - {click: 'w', label: "2^", long_click: '+', swipe_up: 'å'}
-    - {click: 'e', label: "3^", long_click: '=', swipe_up: 'é'}
-    - {click: 'r', label: "4^", long_click: '×', swipe_up: '®'}
-    - {click: 't', label: "5^", long_click: '÷', swipe_up: 'þ'}
-    - {click: 'y', label: "6^", long_click: '«»{Left}', swipe_left: '«', swipe_right: '»', swipe_up: 'ü'}
-    - {click: 'u', label: "7^", long_click: '[]{Left}', swipe_left: '[', swipe_right: ']', swipe_up: 'ú'}
-    - {click: 'i', label: "8^", long_click: '{}{Left}', swipe_left: '{', swipe_right: '}', swipe_up: 'í'}
-    - {click: 'o', label: "9^", long_click: '\', swipe_up: 'ó'}
-    - {click: 'p', label: "0^", long_click: '|', swipe_up: 'ö', swipe_down: '¬', swipe_left: '¦'}
-    - {click: 'a', label: "1-", long_click: '`', swipe_up: 'á'}
-    - {click: 's', label: "2-", swipe_up: 'ß', swipe_down: '§'}
-    - {click: 'd', label: "3-", swipe_up: 'ð'}
-    - {click: 'f', label: "4-", long_click: Left, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'g', label: "5-", long_click: Up, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'h', label: "6-", long_click: Down, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'j', label: "7-", long_click: Right, swipe_left: Home, swipe_right: End, swipe_up: Page_Up, swipe_down: Page_Down}
-    - {click: 'k', label: "8-"}
-    - {click: 'l', label: "9-", swipe_up: 'ø'}
-    - {click: ';', label: "0-", long_click: ':', swipe_up: '¶', swipe_down: '°'}
-    - {click: 'z', label: "1v", long_click: select_all, swipe_up: 'æ'}
-    - {click: 'x', label: "2v", long_click: cut}
-    - {click: 'c', label: "3v", long_click: copy, swipe_up: '©', swipe_down: '¢'}
-    - {click: 'v', label: "4v", long_click: paste}
-    - {click: 'b', label: "5v", long_click: Insert}
-    - {click: 'n', label: "6v", long_click: undo, swipe_up: 'ñ'}
-    - {click: 'm', label: "7v", long_click: redo, swipe_up: 'µ'}
-    - {click: ',', label: "8v", long_click: '<', swipe_up: 'ç'}
-    - {click: '.', label: "9v", long_click: '>'}
-    - {click: '/', label: "0v", long_click: '?', swipe_up: '¿'}
-    - {click: Shift_L}
-    - {click: Keyboard_symbols, long_click: Keyboard_number}
-    - {click: Mode_switch, long_click: Menu}
-    - {click: space, long_click: VOICE_ASSIST, width: 30}
-    - {click: "'", long_click: '"'}
-    - {click: BackSpace, swipe_right: Delete, swipe_left: Escape, width: 15}
-    - {click: Return, long_click: CommitComment, width: 15}
-  quick5:
-    ascii_mode: 0
-    name: 速成
-    height: 44
-    width: 9.7
-    keys:
-    - {width: 3}
-    - {click: 1, long_click: "!"}
-    - {click: 2, long_click: "@"}
-    - {click: 3, long_click: "#"}
-    - {click: 4, long_click: "$"}
-    - {click: 5, long_click: "%"}
-    - {click: 6, long_click: "^"}
-    - {click: 7, long_click: "&"}
-    - {click: 8, long_click: "*"}
-    - {click: 9, long_click: "("}
-    - {click: 0, long_click: ")"}
-    - {width: 3}
-    - {click: q, label: "手", long_click: _}
-    - {click: w, label: "田", long_click: "-"}
-    - {click: e, label: "水", long_click: "+"}
-    - {click: r, label: "口", long_click: "="}
-    - {click: t, label: "廿", long_click: "|"}
-    - {click: y, label: "卜", long_click: "\\"}
-    - {click: u, label: "山", long_click: "["}
-    - {click: i, label: "戈", long_click: "]"}
-    - {click: o, label: "人", long_click: "{"}
-    - {click: p, label: "心", long_click: "}"}
-    - {width: 7}
-    - {click: a, label: "日", long_click: select_all}
-    - {click: s, label: "尸", long_click: Home}
-    - {click: d, label: "木", long_click: End}
-    - {click: f, label: "火", long_click: Page_Up}
-    - {click: g, label: "土", long_click: Page_Down}
-    - {click: h, label: "竹", long_click: Left}
-    - {click: j, label: "十", long_click: Down}
-    - {click: k, label: "大", long_click: Up}
-    - {click: l, label: "中", long_click: Right}
-    - {width: 6}
-    - {width: 3}
-    - {click: Shift_L, width: 13.8}
-    - {click: z, label: "重", long_click: "`"}
-    - {click: x, label: "難", long_click: cut}
-    - {click: c, label: "金", long_click: copy}
-    - {click: v, label: "女", long_click: paste}
-    - {click: b, label: "月", long_click: "~"}
-    - {click: n, label: "弓", long_click: '"'}
-    - {click: m, label: "一", long_click: Delete}
-    - {click: BackSpace, width: 13.8}
-    - {width: 2}
-    - {width: 3}
-    - {click: Menu, long_click: Color_switch, width: 14}
-    - {click: Keyboard_symbols, long_click: Keyboard_number, width: 11.5}
-    - {click: ",", long_click: .}
-    - {click: space, width: 25}
-    - {click: "'", long_click: "?"}
-    - {click: Return, long_click: CommitComment, width: 25.5}
+      - {click: select_all}
+      - {click: Home}
+      - {click: Up}
+      - {click: End}
+      - {click: clipboard_window}
+      - {click: cut}
+      - {click: Left}
+      - {click: Down}
+      - {click: Right}
+      - {click: copy, long_click: private_copy}
+      - {click: paste}
+      - {click: undo}
+      - {click: Tab}
+      - {click: redo}
+      - {click: BackSpace}
+      - {click: Keyboard_return, width: 100}

@@ -39,7 +39,7 @@ object ThemeLoader {
 
     private val builtin by lazy {
         appContext.assets.open("shared/trime.yaml").bufferedReader().use {
-            ThemeYaml.parser.decodeFromString<Theme>(it.readText())
+            ThemeYaml.parser.decodeFromString<Theme>(it.readText()).withXrimeKeyboards()
         }
     }
 
@@ -179,7 +179,7 @@ object ThemeLoader {
         themeId: String,
         mapping: YamlMap,
     ): ThemeLoadResult {
-        val theme = ThemeYaml.parser.decodeFromYamlNode<Theme>(mapping)
+        val theme = ThemeYaml.parser.decodeFromYamlNode<Theme>(mapping).withXrimeKeyboards()
         if (theme.presetColorSchemes.isEmpty()) {
             return ThemeLoadResult.Failure(themeId, ThemeLoadError.NoColorScheme(themeId))
         }
@@ -202,7 +202,7 @@ object ThemeLoader {
         themeId: String,
         node: YamlNode,
         loadResource: (String) -> YamlNode?,
-    ): Theme = ThemeYaml.parser.decodeFromYamlNode(expandSource(themeId, node, loadResource))
+    ): Theme = ThemeYaml.parser.decodeFromYamlNode<Theme>(expandSource(themeId, node, loadResource)).withXrimeKeyboards()
 
     /** Applies the supported DSL subset to [node] and returns its root mapping. */
     private fun expandSource(

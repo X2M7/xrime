@@ -36,7 +36,7 @@ class ThemePrefs(
 
     val normalModeColor =
         string(
-            R.string.normal_mode_color,
+            R.string.keyboard_colors,
             NORMAL_MODE_COLOR,
             "default",
             R.string.normal_mode_color_summary,

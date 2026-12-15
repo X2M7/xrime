@@ -34,17 +34,17 @@ class PredictionKeyBindingsTest :
             resolveKeyStateBinding(actions, true, true, true, true, true) shouldBe "ascii"
         }
 
-        "bundled theme composition-only Enter overrides do not apply to next-word suggestions" {
+        "bundled xrime Enter bindings work during composition and next-word prediction" {
             listOf("trime.yaml", "tongwenfeng.trime.yaml").forEach { file ->
                 val theme = ThemeTestSupport.decodeBuiltinTheme(file)
-                val enter = theme.presetKeyboards.values.flatMap { it.keys }
-                    .first { it.click == KeyActionToken.Plain("Return") && it.composing == KeyActionToken.Plain("Return1") }
-                val actions = mapOf(
-                    KeyBehavior.CLICK to enter.click,
-                    KeyBehavior.COMPOSING to enter.composing,
-                )
-                resolveKeyStateBinding(actions, false, true, true, false, false) shouldBe enter.composing
-                (resolveKeyStateBinding(actions, false, true, true, false, true) ?: actions[KeyBehavior.CLICK]) shouldBe enter.click
+                for (id in listOf("default", "letter", "number", "symbols", "luna_pinyin_t9")) {
+                    val enter = theme.presetKeyboards.getValue(id).keys.last()
+                    enter.click shouldBe KeyActionToken.Plain("T9_enter")
+                    enter.composing shouldBe null
+                    enter.hasMenu shouldBe null
+                    enter.paging shouldBe null
+                }
+                theme.presetKeys.getValue("T9_enter").send shouldBe "Return"
             }
         }
     })

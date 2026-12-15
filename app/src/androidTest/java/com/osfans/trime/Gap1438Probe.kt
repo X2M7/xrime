@@ -79,7 +79,7 @@ internal object Gap1438Probe {
                 val child = main {
                     val ime = checkNotNull(input())
                     val theme = ThemeManager.activeTheme.copy(style = ThemeManager.activeTheme.style.copy(verticalGap = globalGap))
-                    val config = checkNotNull(resolveKeyboardConfig("qwerty", theme.presetKeyboards)).copy(verticalGap = overrideGap)
+                    val config = checkNotNull(resolveKeyboardConfig("default", theme.presetKeyboards)).copy(verticalGap = overrideGap)
                     val keyboard = Keyboard(host, theme, host.dp(320), config)
                     val view = KeyboardView(host, theme, keyboard, ime.di.direct.instance<PopupDelegate>(),
                         ime.di.direct.instance<TrimeInputMethodService>(), ime.di.direct.instance<CommonKeyboardActionListener>().listener,

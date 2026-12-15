@@ -7,6 +7,7 @@ package com.osfans.trime.data.theme
 import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.yamlMap
+import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.util.get
 import com.osfans.trime.util.mapping
 import com.osfans.trime.util.pairs
@@ -14,7 +15,6 @@ import com.osfans.trime.util.string
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
-import java.io.File
 
 class ThemeDslExpanderTest :
     BehaviorSpec({
@@ -288,31 +288,48 @@ class ThemeDslExpanderTest :
             }
         }
 
-        Given("the built-in trime.yaml") {
-            val file = File("src/main/assets/shared/trime.yaml")
-            val expanded = ThemeDslExpander.expand("trime", ThemeTestSupport.yaml.parseToYamlNode(file.readText())) { null }
+        Given("a custom theme with YAML aliases for a layout and its individual fields") {
+            val expanded = expand(
+                """
+                name: alias fixture
+                preset_keyboards:
+                  default: &layout
+                    name: &label test
+                    height: &height 44
+                    ascii_mode: 0
+                    label_transform: uppercase
+                    keys: &keys [{click: q, long_click: '1'}, {click: w, long_click: '2'}]
+                  letter:
+                    name: *label
+                    height: *height
+                    ascii_mode: 1
+                    keys: *keys
+                  alternate: *layout
+                """.trimIndent(),
+            )
+            val keyboards = expanded.pairs!!["preset_keyboards"]!!.mapping!!
+            val default = keyboards.pairs.getValue("default").mapping!!
 
-            Then("the 'letter' keyboard shares the default keyboard content") {
-                val keyboards = expanded.pairs!!["preset_keyboards"]!!.mapping!!
-                val default = keyboards.pairs["default"]!!.mapping!!
-                val letter = keyboards.pairs["letter"]!!.mapping!!
+            Then("the letter keyboard shares the default content and overrides the mode") {
+                val letter = keyboards.pairs.getValue("letter").mapping!!
                 letter.pairs["ascii_mode"]!!.string shouldBe "1"
-                letter.pairs.getValue("keys").equivalentContentTo(default.pairs.getValue("keys")) shouldBe true
-                letter.pairs.getValue("name").equivalentContentTo(default.pairs.getValue("name")) shouldBe true
-                letter.pairs.getValue("height").equivalentContentTo(default.pairs.getValue("height")) shouldBe true
+                default.pairs["ascii_mode"]!!.string shouldBe "0"
+                listOf("keys", "name", "height").forEach { field ->
+                    letter.pairs.getValue(field).equivalentContentTo(default.pairs.getValue(field)) shouldBe true
+                }
             }
 
-            Then("the aliased 'scj6' equals its target keyboard by content") {
-                val keyboards = expanded.pairs!!["preset_keyboards"]!!.mapping!!
-                keyboards.pairs.getValue("scj6").equivalentContentTo(keyboards.pairs.getValue("cangjie5")) shouldBe true
+            Then("a whole-layout alias equals its target by content") {
+                keyboards.pairs.getValue("alternate").equivalentContentTo(default) shouldBe true
             }
 
-            Then("the expansion is accepted by the theme decoder") {
-                val theme = ThemeTestSupport.yaml.decodeFromYamlNode<Theme>(expanded.yamlMap)
-                theme.presetKeyboards.getValue("letter").keys.size shouldBe
-                    theme.presetKeyboards.getValue("default").keys.size
-                theme.presetKeyboards.getValue("scj6").keys.size shouldBe
-                    theme.presetKeyboards.getValue("cangjie5").keys.size
+            Then("decoding preserves custom layouts without the xrime template markers") {
+                val theme = ThemeTestSupport.yaml.decodeFromYamlNode<Theme>(expanded.yamlMap).withXrimeKeyboards()
+                val base = theme.presetKeyboards.getValue("default")
+                base.keys.size shouldBe 2
+                base.labelTransform shouldBe TextKeyboard.LabelTransform.UPPERCASE
+                theme.presetKeyboards.getValue("letter").keys shouldBe base.keys
+                theme.presetKeyboards.getValue("alternate") shouldBe base
             }
         }
     })

@@ -59,11 +59,12 @@ object EditorPolicy {
         InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> EditorKeyboard.NUMBER
 
         else -> when {
+            // Browser omniboxes report URI even for Chinese searches. Only explicit
+            // ASCII requests override the user's language in these fields.
             imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII != 0 -> EditorKeyboard.ASCII
 
             inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
                 inputType and InputType.TYPE_MASK_VARIATION in setOf(
-                    InputType.TYPE_TEXT_VARIATION_URI,
                     InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
                     InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
                     InputType.TYPE_TEXT_VARIATION_PASSWORD,

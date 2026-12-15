@@ -126,7 +126,7 @@ class ThemeLoaderTest :
 
         Given("the real built-in source files with explicit language navigation") {
             listOf("trime.yaml", "tongwenfeng.trime.yaml").forEach { filename ->
-                Then("$filename keeps the email and URL corpus on its real ASCII letter keyboard") {
+                Then("$filename can type email and URL characters on the English keyboard and its symbol page") {
                     val file = File("src/main/assets/shared/$filename")
                     val loaded = ThemeLoader.loadFromSource(
                         file.nameWithoutExtension,
@@ -134,47 +134,43 @@ class ThemeLoaderTest :
                         ThemeLoader.SourceLoader { null },
                     ).shouldBeInstanceOf<ThemeLoader.ThemeLoadResult.Success>().theme
                     val letter = loaded.presetKeyboards.getValue("letter")
+                    val symbols = loaded.presetKeyboards.getValue("symbols")
                     letter.asciiMode shouldBe 1
-                    letter.keys.size shouldBe if (filename == "trime.yaml") 47 else 37
-                    // These corpus tasks start unshifted. Every character must use an
-                    // actual click/long binding on this page, without a layout detour.
-                    val bindings = letter.keys.flatMap { key ->
-                        listOfNotNull(key.ascii ?: key.click, key.longClick.takeIf { key.popup.isEmpty() })
-                    }.filterIsInstance<KeyActionToken.Plain>()
+                    letter.keys.take(10).map { it.click } shouldBe "1234567890".map { KeyActionToken.Plain(it.toString()) }
+                    val open = letter.keys.single { it.click == KeyActionToken.Plain("Keyboard_symbols") }
+                    val back = symbols.keys.single { it.click == KeyActionToken.Plain("Keyboard_return") }
+                    loaded.resolveAction(checkNotNull(open.click)).select shouldBe "symbols"
+                    loaded.resolveAction(checkNotNull(back.click)).select shouldBe ".return"
+                    back.label shouldBe "ABC"
+
+                    // The new grid places digits on the first row, @ on a long press of 2,
+                    // and the other URL punctuation on a single page of literal commits.
                     listOf("trime.test+16@example.org", "https://example.org/a-b?x=16&lang=zh").forEach { corpus ->
-                        corpus.forEach { value ->
-                            val routes = bindings.filter { it.token == value.toString() }
-                            check(routes.isNotEmpty()) { "$filename: no visible click/long route for <$value>" }
-                            // Literal ASCII key codes resolve without a platform character
-                            // map or JNI. Preset collisions must not hijack that output.
-                            val expectedCode = KeyCode.nameToKeyCode(value.toString())
-                            check(expectedCode != 0)
-                            routes.forEach { token ->
-                                val action = KeyAction(token, loaded.presetKeys)
-                                action.code shouldBe expectedCode
-                                action.modifier shouldBe 0
-                                action.commit shouldBe ""
-                                action.text shouldBe ""
-                                action.command shouldBe ""
-                                action.select shouldBe ""
-                                action.toggle shouldBe ""
-                                action.isFunctional shouldBe false
+                        corpus.toSet().forEach { value ->
+                            val token = value.toString()
+                            val direct = value.isLetterOrDigit() || value == '.'
+                            val route = when {
+                                direct -> letter.keys.single { it.click == KeyActionToken.Plain(token) }.click
+                                value == '@' -> letter.keys[1].longClick
+                                else -> symbols.keys.single { (it.click as? KeyActionToken.Inline)?.commit == token }.click
                             }
-                        }
-                    }
-                    if (filename == "tongwenfeng.trime.yaml") {
-                        listOf(
-                            Triple("h", "+", "!"),
-                            Triple("k", "&", "*"),
-                            Triple("l", "=", "(){Left}"),
-                        ).forEach { (click, output, preserved) ->
-                            val key = letter.keys.single { it.click == KeyActionToken.Plain(click) }
-                            key.hint shouldBe output
-                            key.swipeUp shouldBe KeyActionToken.Plain(preserved)
-                            key.swipeDown shouldBe KeyActionToken.Plain(if (click == "k") "_" else output)
-                            key.popup shouldBe emptyList()
-                            key.ascii shouldBe null
-                            key.composing shouldBe null
+                            val action = KeyAction(checkNotNull(route), loaded.presetKeys)
+                            if (direct) {
+                                val expectedCode = KeyCode.nameToKeyCode(token)
+                                check(expectedCode != 0)
+                                action.code shouldBe expectedCode
+                                action.commit shouldBe ""
+                            } else {
+                                route shouldBe KeyActionToken.Inline(commit = token, label = token)
+                                action.code shouldBe 0
+                                action.commit shouldBe token
+                            }
+                            action.modifier shouldBe 0
+                            action.text shouldBe ""
+                            action.command shouldBe ""
+                            action.select shouldBe ""
+                            action.toggle shouldBe ""
+                            action.isFunctional shouldBe false
                         }
                     }
                 }
@@ -196,13 +192,11 @@ class ThemeLoaderTest :
                     english.label shouldBe "ic@web"
                     t9.keys.single { it.click == KeyActionToken.Plain("Keyboard_number") }.label shouldBe "123"
                     val letter = loaded.presetKeyboards.getValue("letter")
-                    if (filename == "trime.yaml") {
-                        letter.keys.single { it.click == KeyActionToken.Plain("Mode_switch") }.ascii shouldBe
-                            KeyActionToken.Plain("Keyboard_native")
-                    } else {
-                        letter.keys.single { it.click == KeyActionToken.Plain("Keyboard_native") }.longClick shouldBe
-                            KeyActionToken.Plain("Theme_settings")
-                    }
+                    val native = letter.keys.single { it.click == KeyActionToken.Plain("Keyboard_native") }
+                    native.longClick shouldBe KeyActionToken.Plain("TogglePinyinLayout")
+                    native.label shouldBe "ic@web"
+                    native.ascii shouldBe null
+                    loaded.presetKeyboards.getValue("default").asciiKeyboard shouldBe "letter"
                     listOf("number", "symbols").forEach { layout ->
                         val back = loaded.presetKeyboards.getValue(layout).keys.single {
                             it.click == KeyActionToken.Plain("Keyboard_return")
