@@ -28,6 +28,7 @@ class Keyboard(
     heightBudgetPx: Int = 0,
     val pairedHeightPx: Int = 0,
     t9SymbolPage: T9SymbolPage? = null,
+    val fullPinyin: FullPinyinLayout? = null,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -85,6 +86,7 @@ class Keyboard(
 
     /** Keyboard default ascii mode  */
     val asciiMode = selfConfig?.asciiMode == 1
+    val isFullPinyinGrid get() = fullPinyin != null
     val isT9Layout = selfConfig?.t9Layout == true
     val isT9Number = pairedHeightPx > 0 && !selfConfig?.t9NumberKeys.isNullOrEmpty()
     var t9SymbolPage: T9SymbolPage? = t9SymbolPage

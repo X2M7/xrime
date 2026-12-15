@@ -52,7 +52,13 @@ object T9EditingProbe {
         if (view is ViewGroup) view.children.forEach { yieldAll(descendants(it)) }
     }
 
-    fun run(instrumentation: Instrumentation, layoutOnly: Boolean = false, geometryOnly: Boolean = false, assistOnly: Boolean = false) {
+    fun run(
+        instrumentation: Instrumentation,
+        layoutOnly: Boolean = false,
+        geometryOnly: Boolean = false,
+        assistOnly: Boolean = false,
+        fullPinyinOnly: Boolean = false,
+    ) {
         val result = Bundle()
         // Instrumentation can start before Application.onCreate has initialized preferences.
         instrumentation.waitForIdleSync()
@@ -162,7 +168,7 @@ object T9EditingProbe {
                         withTimeout(
                             if (assistOnly) {
                                 900_000
-                            } else if (layoutOnly) {
+                            } else if (layoutOnly || fullPinyinOnly) {
                                 480_000
                             } else {
                                 180_000
@@ -172,8 +178,8 @@ object T9EditingProbe {
                                 T9AssistProbe(instrumentation, service, field).run(!geometryOnly)
                                 return@editing
                             }
-                            if (layoutOnly) {
-                                T9LayoutProbe(instrumentation, service, field).run(geometryOnly)
+                            if (layoutOnly || fullPinyinOnly) {
+                                T9LayoutProbe(instrumentation, service, field).run(geometryOnly, fullPinyinOnly)
                                 return@editing
                             }
                             phase("Editor and T9 ready; starting the editing deadline")
@@ -368,6 +374,7 @@ object T9EditingProbe {
                 "stream",
                 when {
                     assistOnly -> "PASS: T05 settings, source labels, exact priority, repair locking and editor commit\n"
+                    fullPinyinOnly -> "PASS: full-pinyin number shortcuts, symbols and layout switching\n"
                     layoutOnly && geometryOnly -> "PASS: T03 real keyboard geometry\n"
                     layoutOnly -> "PASS: T03 real keyboard layout and gestures\n"
                     else -> "PASS: T02 real editor, selection, locks, undo, cancel, commit, symbol pages and repeat cancellation\n"
