@@ -92,9 +92,6 @@ X射線光學	ai ke si she xian guang xue	6
 埃朗根綱領	ai lang gen gang ling	4
 LS範疇	ai le ai si fan chou	6
 LS耦合	ai le ai si ou he	1
-Lambda立方體	ai le ei ai mu bi di ei li fang ti	1
-Lambda粒子	ai le ei ai mu bi di ei li zi	1
-Lambda相變	ai le ei ai mu bi di ei xiang bian	1
 L2空間	ai le er kong jian	1
 L函數	ai le han shu	6
 LK-99	ai le kai jiu jiu	6
@@ -4180,8 +4177,11 @@ lambda可定義函數	la mu da ke ding yi han shu	1
 Λ冷暗物質模型	la mu da leng an wu zhi mo xing	1
 Λ立方	la mu da li fang	1
 λ立方	la mu da li fang	1
+Lambda立方體	la mu da li fang ti	1
+Lambda粒子	la mu da li zi	1
 Λ粒子	la mu da li zi	1
 ΛCDM模型	la mu da xi di ai mu mo xing	1
+Lambda相變	la mu da xiang bian	1
 Λ相變	la mu da xiang bian	1
 lambda演算	la mu da yan suan	1
 Λ演算	la mu da yan suan	1
@@ -4224,8 +4224,11 @@ lambda可定義函數	lan bu da ke ding yi han shu	1
 Λ冷暗物質模型	lan bu da leng an wu zhi mo xing	1
 Λ立方	lan bu da li fang	1
 λ立方	lan bu da li fang	1
+Lambda立方體	lan bu da li fang ti	1
+Lambda粒子	lan bu da li zi	1
 Λ粒子	lan bu da li zi	1
 ΛCDM模型	lan bu da xi di ai mu mo xing	1
+Lambda相變	lan bu da xiang bian	1
 Λ相變	lan bu da xiang bian	1
 lambda演算	lan bu da yan suan	1
 Λ演算	lan bu da yan suan	1
@@ -4240,9 +4243,12 @@ lambda可定義函數	lan mu da ke ding yi han shu	1
 Λ冷暗物質模型	lan mu da leng an wu zhi mo xing	1
 Λ立方	lan mu da li fang	6
 λ立方	lan mu da li fang	1
+Lambda立方體	lan mu da li fang ti	1
 Λ粒子	lan mu da li zi	6
+Lambda粒子	lan mu da li zi	1
 ΛCDM模型	lan mu da xi di ai mu mo xing	6
 Λ相變	lan mu da xiang bian	6
+Lambda相變	lan mu da xiang bian	1
 Λ演算	lan mu da yan suan	6
 lambda演算	lan mu da yan suan	1
 λ演算	lan mu da yan suan	1
@@ -5829,7 +5835,6 @@ QCD物質	qiu xi di wu zhi	1
 繞射作用	rao she zuo yong	4
 熱暗物質	re an wu zhi	6
 熱測量	re ce liang	3
-熱重分析	re chong fen xi	6
 熱傳導方程式	re chuan dao fang cheng shi	6
 熱傳遞	re chuan di	3
 熱大爆炸	re da bao zha	3
@@ -5884,6 +5889,7 @@ QCD物質	qiu xi di wu zhi	1
 熱脹冷縮效應	re zhang leng suo xiao ying	4
 熱漲落	re zhang luo	6
 熱質量	re zhi liang	6
+熱重分析	re zhong fen xi	6
 人類原理	ren lei yuan li	4
 任寧格實驗	ren ning ge shi yan	6
 韌性	ren xing	2

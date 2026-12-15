@@ -67,7 +67,7 @@ SYMBOLS.update(GREEK)
 SYMBOLS.update({s.upper(): v for s, v in GREEK.items()})
 LOANS.update({'Alpha': '阿尔法', 'Beta': '贝塔', 'Gamma': '伽马', 'Delta': '德尔塔',
               'Sigma': '西格玛', 'Zeta': '泽塔', 'zeta': '泽塔', 'Mu': '缪',
-              'lambda': '兰姆达', 'JordanWigner': '乔丹维格纳', 'IIA': '二诶',
+              'lambda': '兰姆达', 'Lambda': '兰姆达', 'JordanWigner': '乔丹维格纳', 'IIA': '二诶',
               'IIB': '二比', 'I型': '一型', 'Χ方': '卡方', 'Минковского': '闵可夫斯基',
               '21公分': '二十一公分', '23个': '二十三个', '12面': '十二面', '20面': '二十面',
               '1/N': '恩分之一', '0.999…': '零点九九九', '0.9，9循环': '零点九循环',
@@ -97,7 +97,7 @@ READINGS = {'似': 'si', '率': 'lv', '泊': 'po', '度': 'du', '色': 'se', '�
             '对称': 'dui chen', '单调': 'dan diao', '调和': 'tiao he', '调频': 'tiao pin',
             '重整': 'chong zheng', '重正': 'chong zheng', '重构': 'chong gou', '重组': 'chong zu',
             '重言': 'chong yan', '重结': 'chong jie', '重写': 'chong xie', '重叠': 'chong die',
-            '重对数': 'chong dui shu', '重图': 'chong tu', '重分': 'chong fen',
+            '重对数': 'chong dui shu', '重图': 'chong tu', '重心重分': 'zhong xin chong fen', '热重': 're zhong',
             '多重': 'duo chong', '二重': 'er chong', '双重': 'shuang chong', '八重': 'ba chong',
             '最长': 'zui chang', '长度': 'chang du', '波长': 'bo chang', '长恰': 'chang qia',
             '长正': 'chang zheng', '长球': 'chang qiu', '长直': 'chang zhi',

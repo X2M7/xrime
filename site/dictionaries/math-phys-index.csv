@@ -92,9 +92,6 @@ X射线光学,X射線光學,ai ke si she xian guang xue,,主词,X射线光学,X-
 埃朗根纲领,埃朗根綱領,ai lang gen gang ling,,别名,埃尔朗根纲领,Erlangen program,https://math-phys.wiki/concepts/erlangen-program
 LS范畴,LS範疇,ai le ai si fan chou,,主词,LS范畴,Lusternik–Schnirelmann category,https://math-phys.wiki/concepts/lusternikschnirelmann-category
 LS耦合,LS耦合,ai le ai si ou he,,别名,自旋-轨道作用,Spin–orbit interaction,https://math-phys.wiki/concepts/spinorbit-interaction
-Lambda立方体,Lambda立方體,ai le ei ai mu bi di ei li fang ti,,别名,Λ立方,Lambda cube,https://math-phys.wiki/concepts/lambda-cube
-Lambda粒子,Lambda粒子,ai le ei ai mu bi di ei li zi,,别名,Λ粒子,Lambda baryon,https://math-phys.wiki/concepts/lambda-baryon
-Lambda相变,Lambda相變,ai le ei ai mu bi di ei xiang bian,,别名,Λ相变,Lambda transition,https://math-phys.wiki/concepts/lambda-transition
 L2空间,L2空間,ai le er kong jian,,别名,Lp空间,Lp space,https://math-phys.wiki/concepts/lp-space
 L函数,L函數,ai le han shu,,主词,L函数,L-function,https://math-phys.wiki/concepts/l-function
 LK-99,LK-99,ai le kai jiu jiu,,主词,LK-99,LK-99,https://math-phys.wiki/concepts/lk-99
@@ -4178,8 +4175,11 @@ lambda可定义函数,lambda可定義函數,lan mu da ke ding yi han shu,la mu d
 Λ冷暗物质模型,Λ冷暗物質模型,lan mu da leng an wu zhi mo xing,la mu da leng an wu zhi mo xing / lan bu da leng an wu zhi mo xing,别名,ΛCDM模型,Lambda-CDM model,https://math-phys.wiki/concepts/lambda-cdm-model
 Λ立方,Λ立方,lan mu da li fang,la mu da li fang / lan bu da li fang,主词,Λ立方,Lambda cube,https://math-phys.wiki/concepts/lambda-cube
 λ立方,λ立方,lan mu da li fang,la mu da li fang / lan bu da li fang,别名,Λ立方,Lambda cube,https://math-phys.wiki/concepts/lambda-cube
+Lambda立方体,Lambda立方體,lan mu da li fang ti,la mu da li fang ti / lan bu da li fang ti,别名,Λ立方,Lambda cube,https://math-phys.wiki/concepts/lambda-cube
+Lambda粒子,Lambda粒子,lan mu da li zi,la mu da li zi / lan bu da li zi,别名,Λ粒子,Lambda baryon,https://math-phys.wiki/concepts/lambda-baryon
 Λ粒子,Λ粒子,lan mu da li zi,la mu da li zi / lan bu da li zi,主词,Λ粒子,Lambda baryon,https://math-phys.wiki/concepts/lambda-baryon
 ΛCDM模型,ΛCDM模型,lan mu da xi di ai mu mo xing,la mu da xi di ai mu mo xing / lan bu da xi di ai mu mo xing,主词,ΛCDM模型,Lambda-CDM model,https://math-phys.wiki/concepts/lambda-cdm-model
+Lambda相变,Lambda相變,lan mu da xiang bian,la mu da xiang bian / lan bu da xiang bian,别名,Λ相变,Lambda transition,https://math-phys.wiki/concepts/lambda-transition
 Λ相变,Λ相變,lan mu da xiang bian,la mu da xiang bian / lan bu da xiang bian,主词,Λ相变,Lambda transition,https://math-phys.wiki/concepts/lambda-transition
 lambda演算,lambda演算,lan mu da yan suan,la mu da yan suan / lan bu da yan suan,别名,Λ演算,Lambda calculus,https://math-phys.wiki/concepts/lambda-calculus
 Λ演算,Λ演算,lan mu da yan suan,la mu da yan suan / lan bu da yan suan,主词,Λ演算,Lambda calculus,https://math-phys.wiki/concepts/lambda-calculus
@@ -5749,7 +5749,6 @@ QCD物质,QCD物質,qiu xi di wu zhi,,别名,夸克物质,QCD matter,https://mat
 绕射作用,繞射作用,rao she zuo yong,,别名,衍射,Diffraction,https://math-phys.wiki/concepts/diffraction
 热暗物质,熱暗物質,re an wu zhi,,主词,热暗物质,Hot dark matter,https://math-phys.wiki/concepts/hot-dark-matter
 热测量,熱測量,re ce liang,,补充,,,https://math-phys.wiki/zh/physics/thermal/engineering
-热重分析,熱重分析,re chong fen xi,,主词,热重分析,Thermogravimetric analysis,https://math-phys.wiki/concepts/thermogravimetric-analysis
 热传导方程式,熱傳導方程式,re chuan dao fang cheng shi,,主词,热传导方程式,Heat equation,https://math-phys.wiki/concepts/heat-equation
 热传递,熱傳遞,re chuan di,,补充,,,https://math-phys.wiki/zh/physics/thermal/engineering
 热大爆炸,熱大爆炸,re da bao zha,,补充,,,https://math-phys.wiki/zh/physics/cosmology/early-universe
@@ -5804,6 +5803,7 @@ QCD物质,QCD物質,qiu xi di wu zhi,,别名,夸克物质,QCD matter,https://mat
 热胀冷缩效应,熱脹冷縮效應,re zhang leng suo xiao ying,,别名,热胀冷缩,Thermal expansion,https://math-phys.wiki/concepts/thermal-expansion
 热涨落,熱漲落,re zhang luo,,主词,热涨落,Thermal fluctuations,https://math-phys.wiki/concepts/thermal-fluctuations
 热质量,熱質量,re zhi liang,,主词,热质量,Thermal mass,https://math-phys.wiki/concepts/thermal-mass
+热重分析,熱重分析,re zhong fen xi,,主词,热重分析,Thermogravimetric analysis,https://math-phys.wiki/concepts/thermogravimetric-analysis
 人类原理,人類原理,ren lei yuan li,,别名,人择原理,Anthropic principle,https://math-phys.wiki/concepts/anthropic-principle
 任宁格实验,任寧格實驗,ren ning ge shi yan,,主词,任宁格实验,Renninger negative-result experiment,https://math-phys.wiki/concepts/renninger-negative-result-experiment
 韧性,韌性,ren xing,,主词,韧性 (科学),Toughness,https://math-phys.wiki/concepts/toughness
