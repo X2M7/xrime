@@ -28,6 +28,7 @@ import com.osfans.trime.data.theme.ThemeDiagnostics
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.databinding.ActivityThemeDiagnosticsBinding
 import com.osfans.trime.ui.common.PublicWindowPilotActivity
+import com.osfans.trime.ui.main.settings.ThemeDisplayNames
 import com.osfans.trime.util.DeviceInfo
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
@@ -135,7 +136,7 @@ class ThemeDiagnosticsActivity : PublicWindowPilotActivity() {
         val findings = ThemeManager.activeFindings
         val themeId = ThemeManager.prefs.selectedTheme.getValue()
         report = DeviceInfo.get(this) + ThemeDiagnostics.format(themeId, theme.name, findings)
-        binding.diagnosticsToolbar.toolbar.subtitle = theme.name
+        binding.diagnosticsToolbar.toolbar.subtitle = ThemeDisplayNames(this).theme(themeId, theme.name)
         binding.findingsList.adapter = ThemeDiagnosticListAdapter(findings.orEmpty())
         binding.emptyState.isVisible = findings.isNullOrEmpty()
         binding.emptyState.setText(

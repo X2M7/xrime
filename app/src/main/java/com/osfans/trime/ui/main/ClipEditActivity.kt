@@ -6,6 +6,7 @@
 package com.osfans.trime.ui.main
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -18,6 +19,7 @@ import com.osfans.trime.data.db.CollectionHelper
 import com.osfans.trime.data.db.DatabaseBean
 import com.osfans.trime.data.db.TextUpdateResult
 import com.osfans.trime.databinding.ActivityClipEditBinding
+import com.osfans.trime.ui.common.withSettingsLocale
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
@@ -40,6 +42,10 @@ class ClipEditActivity : Activity() {
     private var requestVersion = 0
     private var loading = false
     private var saving = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withSettingsLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -176,7 +182,7 @@ class ClipEditActivity : Activity() {
                 throw failure
             } catch (failure: Exception) {
                 Timber.e(failure, "Unable to save clipboard entry")
-                appContext.toast(R.string.clipboard_save_failed)
+                appContext.withSettingsLocale().toast(R.string.clipboard_save_failed)
                 Result.failure(failure)
             }
         }

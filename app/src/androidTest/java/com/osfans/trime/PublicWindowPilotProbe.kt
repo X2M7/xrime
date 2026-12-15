@@ -48,6 +48,7 @@ import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ui.common.PublicWindowPilotConfiguration
 import com.osfans.trime.ui.common.PublicWindowPilotConfigurationAssertions
 import com.osfans.trime.ui.main.MainActivity
+import com.osfans.trime.ui.main.settings.ThemeDisplayNames
 import com.osfans.trime.ui.main.settings.theme.ThemeDiagnosticsActivity
 import com.osfans.trime.ui.setup.SetupActivity
 import kotlinx.coroutines.runBlocking
@@ -284,7 +285,8 @@ internal object PublicWindowPilotProbe {
             check(ContextCompat.getColor(activity, R.color.colorPrimary) == ContextCompat.getColor(expectedContext, R.color.colorPrimary))
             check(ContextCompat.getColor(activity, R.color.toolbarForegroundColor) == ContextCompat.getColor(expectedContext, R.color.toolbarForegroundColor))
             check(toolbar.title.toString() == activity.getString(R.string.theme_diagnostics))
-            check(toolbar.subtitle.toString() == ThemeManager.activeTheme.name)
+            val selectedTheme = ThemeManager.prefs.selectedTheme.getValue()
+            check(toolbar.subtitle.toString() == ThemeDisplayNames(activity).theme(selectedTheme, ThemeManager.activeTheme.name))
             check(toolbar.navigationIcon != null && toolbar.navigationContentDescription.toString() == activity.getString(R.string.public_window_navigate_up))
             check(root.width > 0 && root.height > 0 && toolbar.width > 0 && toolbar.height > 0)
             observation

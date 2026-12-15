@@ -69,7 +69,7 @@ class MainFragment : PaddingPreferenceFragment() {
                 )
                 addDestinationPreference(
                     R.string.theme,
-                    R.drawable.ic_baseline_color_lens_24,
+                    R.drawable.ic_baseline_tune_24,
                     NavigationRoute.Theme,
                 )
             }

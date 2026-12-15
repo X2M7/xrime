@@ -25,15 +25,16 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.StyleRes
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
+import java.util.Locale
 
 /** Public configuration-only subset of AppCompat's base-context strategy; owns no Window. */
-// Copies the caller's active locale; it does not provide runtime locale selection.
 @SuppressLint("AppBundleLocaleChanges")
 internal object PublicWindowPilotConfiguration {
     fun wrap(
         base: Context,
         mode: AppPrefs.Advanced.UiMode,
         @StyleRes themeResId: Int = R.style.Theme_TrimePublicWindowPilot,
+        locale: Locale? = null,
     ): ContextThemeWrapper {
         val baseConfig = base.resources.configuration
         // Preserve a custom Activity/display base overlay on older createConfigurationContext.
@@ -45,6 +46,7 @@ internal object PublicWindowPilotConfiguration {
         val reference = Configuration(base.createConfigurationContext(referenceOverride).resources.configuration)
         reference.uiMode = baseConfig.uiMode
         val configurationOverride = delta(reference, baseConfig)
+        locale?.let(configurationOverride::setLocale)
         val night = when (mode) {
             AppPrefs.Advanced.UiMode.AUTO -> Configuration.UI_MODE_NIGHT_UNDEFINED
             AppPrefs.Advanced.UiMode.LIGHT -> Configuration.UI_MODE_NIGHT_NO

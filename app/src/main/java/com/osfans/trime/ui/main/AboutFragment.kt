@@ -71,11 +71,12 @@ class AboutFragment : PaddingPreferenceFragment() {
             addCategory("") {
                 isIconSpaceReserved = false
                 addPreference(R.string.privacy_policy) {
-                    val language = ConfigurationCompat.getLocales(resources.configuration)[0]?.language.orEmpty()
-                    val notice = resources.openRawResource(R.raw.privacy_notice).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    PublicAlertDialogs.builder(requireContext())
+                    val context = requireContext()
+                    val locale = ConfigurationCompat.getLocales(context.resources.configuration)[0]
+                    val notice = context.resources.openRawResource(R.raw.privacy_notice).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    PublicAlertDialogs.builder(context)
                         .setTitle(R.string.privacy_policy)
-                        .setMessage(localizedPrivacyNotice(notice, language))
+                        .setMessage(localizedPrivacyNotice(notice, locale))
                         .setPositiveButton(android.R.string.ok, null)
                         .show()
                 }
