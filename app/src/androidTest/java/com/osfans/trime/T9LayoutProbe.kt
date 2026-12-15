@@ -671,6 +671,46 @@ class T9LayoutProbe(
         }
     }
 
+    private suspend fun verifyLetterTaps(english: Boolean) {
+        // Dispatch at the parent so Android picks the original child and keeps it on MOVE/UP.
+        suspend fun cross(fromGap: Boolean, expected: String) {
+            val (board, start, end) = main {
+                val n = key(KeyEvent.KEYCODE_N)
+                val m = key(KeyEvent.KEYCODE_M)
+                check(n.right == m.left && n.paddingRight > 0 && n.paddingBottom > 0)
+                val y = n.top + n.height / 2f
+                val x = if (fromGap) n.right - 1f else n.left + n.width / 2f
+                val target = minOf(m.left + m.width / 2f, x + 58f * n.resources.displayMetrics.density)
+                Triple(keyboard(), x to y, target)
+            }
+            val down = SystemClock.uptimeMillis()
+            touch(board, MotionEvent.ACTION_DOWN, down, start.first, start.second)
+            touch(board, MotionEvent.ACTION_MOVE, down, end, start.second)
+            delay(40)
+            touch(board, MotionEvent.ACTION_UP, down, end, start.second)
+            if (english) {
+                api { }
+                main { check(field.text.toString() == "P:$expected") { "Expected English <$expected>, got ${field.text}" } }
+            } else {
+                api { check(getRawInput() == expected) { "Expected pinyin <$expected>, got ${getRawInput()}" } }
+            }
+        }
+        cross(fromGap = true, expected = "m")
+        cross(fromGap = false, expected = "mn")
+        prefs.swipeTravel.setValue(10)
+        cross(fromGap = true, expected = "mnm")
+        cross(fromGap = false, expected = "mnm") // An intentional unbound swipe stays silent.
+        prefs.swipeTravel.setValue(60)
+        prefs.swipeVelocity.setValue(100)
+        cross(fromGap = true, expected = "mnmm")
+        prefs.swipeVelocity.setValue(0)
+        prefs.speakOnKeyPress.setValue(true)
+        cross(fromGap = true, expected = "mnmmn")
+        prefs.speakOnKeyPress.setValue(false)
+        reset()
+        phase("PASS full-pinyin letter taps: gap, center, short swipes, velocity and speech (english=$english)")
+    }
+
     private suspend fun fullPinyin(theme: String) {
         val label = "full-pinyin-$theme"
         val schema = if (theme == "trime") "luna_pinyin" else "luna_pinyin_simp"
@@ -682,6 +722,7 @@ class T9LayoutProbe(
         }
         main { window().switchLanguage(false) }
         checkFullGrid(english = false)
+        verifyLetterTaps(english = false)
         for (letter in "nihao") tap(main { key(KeyEvent.KEYCODE_A + (letter - 'a')) })
         check(main { input().di.direct.instance<PreeditDelegate>().ui.visible }) { "Full-pinyin floating preedit was hidden" }
         api {
@@ -736,6 +777,7 @@ class T9LayoutProbe(
         checkFullGrid(english = true)
         api { check(getRuntimeOption("ascii_mode")) }
         screenshot("$label-english")
+        verifyLetterTaps(english = true)
         tap(bottom(1))
         checkFullGrid(english = false)
         lateinit var original: InputSetupSelection
@@ -776,6 +818,10 @@ class T9LayoutProbe(
         val originalHand = prefs.t9OneHand.getValue()
         val originalHeight = prefs.t9KeyHeight.getValue()
         val originalTravel = prefs.swipeTravel.getValue()
+        val originalVelocity = prefs.swipeVelocity.getValue()
+        val originalSpeech = prefs.speakOnKeyPress.getValue()
+        val unset = listOf(prefs.swipeTravel, prefs.swipeVelocity, prefs.speakOnKeyPress)
+            .filterNot { it.sharedPreferences.contains(it.key) }
         val general = AppPrefs.defaultInstance().general
         val originalSettings = listOf(general.lastFullPinyinSchema, general.pinyinVariant, prefs.manualLanguageMode)
             .associateWith { it.sharedPreferences.getString(it.key, null) }
@@ -783,6 +829,8 @@ class T9LayoutProbe(
         val themes = listOf("trime", "tongwenfeng.trime")
         try {
             prefs.swipeTravel.setValue(60)
+            prefs.swipeVelocity.setValue(0)
+            prefs.speakOnKeyPress.setValue(false)
             for (theme in themes) {
                 val selected = ThemeManager.selectTheme(theme)
                 check(selected == theme) { "Expected theme $theme, loaded $selected" }
@@ -813,6 +861,9 @@ class T9LayoutProbe(
             prefs.t9OneHand.setValue(originalHand)
             prefs.t9KeyHeight.setValue(originalHeight)
             prefs.swipeTravel.setValue(originalTravel)
+            prefs.swipeVelocity.setValue(originalVelocity)
+            prefs.speakOnKeyPress.setValue(originalSpeech)
+            unset.forEach { it.sharedPreferences.edit().remove(it.key).apply() }
             ThemeManager.selectTheme(originalTheme)
         }
     }

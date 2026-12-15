@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -44,12 +45,65 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.kodein.di.direct
 import org.kodein.di.instance
 import java.io.File
+import java.util.Locale
 
 /** Real editor/IME integration; the temporary clip is never saved. */
 object T9EditingProbe {
     private fun descendants(view: View): Sequence<View> = sequence {
         yield(view)
         if (view is ViewGroup) view.children.forEach { yieldAll(descendants(it)) }
+    }
+
+    // Exercise deployed dictionaries and the native menu, including pages after
+    // the compact strip. Glyph coverage differs across Android versions.
+    private suspend fun RimeApi.verifySimplifiedGlyphs(schema: String) {
+        clearComposition()
+        check(selectSchema(schema))
+        val t9 = schema == "luna_pinyin_t9"
+        val option = if (schema == "luna_pinyin_simp") "zh_simp" else "simplification"
+        val saved = getRuntimeOption(option)
+        val ascii = getRuntimeOption("ascii_mode")
+        val paint = Paint().apply { textLocale = Locale.SIMPLIFIED_CHINESE }
+        try {
+            setRuntimeOption("ascii_mode", false)
+            for (simplified in listOf(false, true)) {
+                setRuntimeOption(option, simplified)
+                val inputs = if (t9) listOf("524") else listOf("kai", "lai")
+                for (input in inputs) {
+                    input.forEach { processKey(it.code) }
+                    val results = (0 until 288 step 48).flatMap { start -> getCandidates(start, 48).map { it.text } }
+                    check(results.take(16) == getCandidates(0, 16).map { it.text })
+                    val expected = if (simplified) "开来" else "開來"
+                    if (input != "lai") check(expected[0].toString() in results)
+                    if (input != "kai") check(expected[1].toString() in results)
+                    if (simplified) {
+                        if (input != "lai") {
+                            // OpenCC supplies both 开 and 𫔭 for 開. Extension A 㚊
+                            // and supplementary characters must survive when supported.
+                            for (rare in listOf("㚊", "𫔭")) {
+                                check((rare in results) == paint.hasGlyph(rare)) { "$schema glyph mismatch for $rare" }
+                            }
+                        }
+                        for (word in results) {
+                            var i = 0
+                            while (i < word.length) {
+                                val cp = word.codePointAt(i)
+                                val end = i + Character.charCount(cp)
+                                check(cp != 0xfffd && (!Character.isIdeographic(cp) || paint.hasGlyph(word.substring(i, end)))) {
+                                    "$schema offered missing U+${cp.toString(16)} for $input"
+                                }
+                                i = end
+                            }
+                        }
+                    }
+                    clearComposition()
+                }
+            }
+        } finally {
+            clearComposition()
+            setRuntimeOption(option, saved)
+            setRuntimeOption("ascii_mode", ascii)
+        }
     }
 
     fun run(
@@ -177,6 +231,12 @@ object T9EditingProbe {
                             if (assistOnly) {
                                 T9AssistProbe(instrumentation, service, field).run(!geometryOnly)
                                 return@editing
+                            }
+                            if (fullPinyinOnly) {
+                                for (schema in listOf("luna_pinyin", "luna_pinyin_simp", "luna_pinyin_t9")) {
+                                    api { verifySimplifiedGlyphs(schema) }
+                                    phase("PASS $schema simplified candidate glyphs and pagination")
+                                }
                             }
                             if (layoutOnly || fullPinyinOnly) {
                                 T9LayoutProbe(instrumentation, service, field).run(geometryOnly, fullPinyinOnly)

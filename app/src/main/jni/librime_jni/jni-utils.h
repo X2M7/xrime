@@ -200,6 +200,7 @@ class GlobalRefSingleton {
 
   jclass Rime = nullptr;
   jmethodID HandleRimeMessage = nullptr;
+  jmethodID HasSimplifiedGlyph = nullptr;
 
   jclass CandidateProto = nullptr;
   jmethodID CandidateProtoInit = nullptr;
@@ -246,6 +247,7 @@ class GlobalRefSingleton {
       Rime = globalClass(env, "com/osfans/trime/core/Rime");
       HandleRimeMessage = method(env, Rime, "handleRimeMessage",
                                  "(I[Ljava/lang/Object;)V", true);
+      HasSimplifiedGlyph = method(env, Rime, "hasSimplifiedGlyph", "(I)Z", true);
       CandidateProto = globalClass(env, "com/osfans/trime/core/CandidateProto");
       CandidateProtoInit =
           method(env, CandidateProto, "<init>",

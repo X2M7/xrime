@@ -45,7 +45,10 @@ object PersonalDictionaryProbe {
         val rankedDictionary = File(root, "${prefix}_rank.dict.yaml")
         check(dictionary.createNewFile() && rankedDictionary.createNewFile())
         val header = "---\nname: %s\nversion: \"1\"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n"
-        dictionary.writeText(header.format(prefix) + "茶\tcha\t100\n雲\tyun\t100\n翎\tling\t100\n墨\tmo\t100\n羽\tyu\t100\n燈\tdeng\t100\n")
+        dictionary.writeText(
+            header.format(prefix) + "茶\tcha\t100\n雲\tyun\t100\n翎\tling\t100\n墨\tmo\t100\n羽\tyu\t100\n燈\tdeng\t100\n" +
+                "事\tshi\t100\n试\tshi\t50\n",
+        )
         rankedDictionary.writeText(
             header.format("${prefix}_rank") + rankTexts.mapIndexed { index, text -> "$text\ta\t${200 - index}" }.joinToString("\n") +
                 "\n刷新后的候选\tb\t100\n",
@@ -449,6 +452,33 @@ object PersonalDictionaryProbe {
                         check(resetCandidateRanking(current))
                     }
                     phase("privacy excludes saved candidate pins and rejects management writes; ordinary editor restores saved ranking")
+
+                    // Use two competing records in the same user dictionary. A single
+                    // learned word would already win with the unmodified translator.
+                    suspend fun expectHomophone(text: String) {
+                        for (nineKey in listOf(false, true)) {
+                            val snapshot = query("${prefix}_${if (nineKey) "t9" else "full"}", code("shi", nineKey))
+                            checkNotNull(session).runOnReady {
+                                check(getCandidates(0, 8, snapshot).first().text == text) { "Unexpected first homophone, nineKey=$nineKey" }
+                            }
+                        }
+                    }
+                    withObserver {
+                        repeat(6) { select("事", query("${prefix}_full", "shi")) }
+                        select("试", query("${prefix}_full", "shi"))
+                        expectHomophone("事")
+                        select("试", query("${prefix}_t9", code("shi", true)))
+                        expectHomophone("试")
+                    }
+                    val repeated = export()
+                    check(repeated["事" to "shi"] == 6 && repeated["试" to "shi"] == 2)
+                    checkNotNull(session).runOnReady { beginEditor(privateEditor, nullInputType = false, privacyMode = true) }
+                    expectHomophone("事")
+                    withObserver { select("事", query("${prefix}_full", "shi")) }
+                    checkNotNull(session).runOnReady { beginEditor(secondEditor, nullInputType = false, privacyMode = false) }
+                    expectHomophone("试")
+                    check(export() == repeated)
+                    phase("full and nine-key share repeat ranking, resist an isolated choice and exclude private queries and commits")
 
                     checkNotNull(session).runOnReady {
                         maintainUserDictionaries { UserDictManager.backupForRecovery(prefix).getOrThrow() }

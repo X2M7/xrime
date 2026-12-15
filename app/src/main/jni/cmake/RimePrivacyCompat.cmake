@@ -106,6 +106,18 @@ function(trime_adapt_rime_privacy)
     "  context_->commit_history().Push(ctx->composition(), ctx->input());"
     "  if (!trime::IsPrivacyModeEnabled()) {\n    context_->commit_history().Push(ctx->composition(), ctx->input());\n  }")
 
+  # Only the Android frontend registers this component. Check final converted
+  # candidates even on upgrades with precompiled schemas or user-owned patches
+  # that take precedence over the bundled luna_pinyin.custom.yaml.
+  trime_replace_dependency_cmake("${root}/rime/engine.cc"
+    [=[  CreateComponentsFromList<Filter>(this, config, "engine/filters", "filter",
+                                   filters_);]=]
+    [=[  CreateComponentsFromList<Filter>(this, config, "engine/filters", "filter",
+                                   filters_);
+  if (auto* glyphs = Filter::Require("xrime_glyph_filter")) {
+    filters_.emplace_back(glyphs->Create(Ticket(this)));
+  }]=])
+
   # Session::context() follows Engine::active_engine(). While the schema
   # switcher is open that is the switcher's temporary Context rather than the
   # primary engine Context that still owns the editor composition and gear
@@ -195,7 +207,52 @@ void Session::ApplySchema(Schema* schema) {]=])
 
   trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
     "#include <rime/dict/user_dictionary.h>"
-    "#include <rime/dict/user_dictionary.h>\n\n#include \"trime_privacy_guard.h\"")
+    "#include <rime/dict/user_dictionary.h>\n\n#include \"trime_privacy_guard.h\"\n#include \"repeated_phrase.h\"")
+  # Rank only complete, normally spelled script matches. Preserve the public
+  # CreateDictEntry ABI, table/phrase imports, completions, and sentence scoring.
+  trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
+    "struct DfsState {"
+    [=[static an<DictEntry> make_entry(const string& key, const string& value,
+                                TickCount present_tick, double credibility,
+                                double quality_len, string* full_code,
+                                bool rank_repeats);
+
+struct DfsState {
+  size_t rank_repeats_at = 0;]=])
+  trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
+    [=[  auto e = UserDictionary::CreateDictEntry(
+      key, value, present_tick, credibility.back(), quality_len.back(),
+      syllabary ? &full_code : nullptr);]=]
+    [=[  const bool rank_repeats = !syllabary && pos == rank_repeats_at &&
+                            quality_len.back() == pos && credibility.back() == 0;
+  auto e = make_entry(key, value, present_tick, credibility.back(),
+                      quality_len.back(), syllabary ? &full_code : nullptr,
+                      rank_repeats);]=])
+  trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
+    [=[  DfsState state;
+  state.depth_limit = depth_limit;]=]
+    [=[  DfsState state;
+  if (start_pos == 0 && depth_limit == 0)
+    state.rank_repeats_at = syll_graph.input_length;
+  state.depth_limit = depth_limit;]=])
+  trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
+    [=[  an<DictEntry> e;
+  size_t separator_pos = key.find('\t');]=]
+    [=[  return make_entry(key, value, present_tick, credibility, quality_len,
+                    full_code, false);
+}
+
+static an<DictEntry> make_entry(const string& key, const string& value,
+                                TickCount present_tick, double credibility,
+                                double quality_len, string* full_code,
+                                bool rank_repeats) {
+  an<DictEntry> e;
+  size_t separator_pos = key.find('\t');]=])
+  trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
+    "  e->weight = log(weight > 0 ? weight : DBL_EPSILON) + credibility;"
+    [=[  if (rank_repeats)
+    weight += trime::RepeatedPhraseBonus(v.commits, v.dee, v.tick, present_tick);
+  e->weight = log(weight > 0 ? weight : DBL_EPSILON) + credibility;]=])
   trime_replace_dependency_cmake("${root}/rime/dict/user_dictionary.cc"
     [=[    double initial_credibility) {
   if (!table_ || !prism_ || !loaded() ||]=]

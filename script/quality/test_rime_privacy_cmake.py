@@ -190,6 +190,9 @@ class RimePrivacyCmakeTest(unittest.TestCase):
         self.assertIn("if (!synthetic && !trime::IsPrivacyModeEnabled())", engine)
         self.assertEqual(engine.count("if (!trime::IsPrivacyModeEnabled())"), 3)
         self.assertEqual(engine.count("if (!synthetic && !trime::IsPrivacyModeEnabled())"), 1)
+        self.assertEqual(engine.count('Filter::Require("xrime_glyph_filter")'), 1)
+        self.assertLess(engine.index('CreateComponentsFromList<Filter>'),
+                        engine.index('filters_.emplace_back(glyphs->Create(Ticket(this)))'))
         self.assertIn('context_->set_option("prediction", trime::IsPredictionRequested() &&', engine)
         self.assertIn('!context_->get_option("ascii_mode"));', engine)
         self.assertIn("void ResetPrivacyContexts(bool enabled);", service_header)

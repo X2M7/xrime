@@ -10,9 +10,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Typeface
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.core.view.children
 import com.osfans.trime.data.prefs.AppPrefs
@@ -37,6 +39,26 @@ class KeyboardView(
 
     private val symbolPanel = keyboard.t9SymbolPage?.let { T9SymbolPanel(this, keyboard) }
     internal val isScrollingSymbols get() = symbolPanel?.scrolling == true
+
+    private val speakOnKeyPress by AppPrefs.defaultInstance().keyboard.speakOnKeyPress
+    private val letterTap = if (keyboard.fullPinyin?.symbols == false) {
+        val letters = keys.mapNotNull { key ->
+            if (key.code !in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z ||
+                key.hasAction(KeyBehavior.DOUBLE_CLICK) || key.hasAction(KeyBehavior.LAZY_DOUBLE_CLICK)
+            ) return@mapNotNull null
+            FullPinyinTap.Letter(key.index, key.x, key.y, key.width, key.height)
+        }
+        FullPinyinTap(letters, keyboard.horizontalGap, keyboard.verticalGap, ViewConfiguration.get(context).scaledTouchSlop)
+    } else {
+        null
+    }
+
+    internal fun tapTarget(pressed: Key): Key {
+        val index = letterTap?.targetIndex(pressed.index) ?: return pressed
+        if (index == pressed.index || speakOnKeyPress) return pressed
+        val child = getChildAt(index) ?: return pressed
+        return if (child.isEnabled && child.visibility == VISIBLE) keys[index] else pressed
+    }
 
     internal fun navigateSymbols(target: T9SymbolPage) {
         symbolPanel?.navigate(target)
@@ -89,6 +111,31 @@ class KeyboardView(
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        letterTap?.let { tap ->
+            // Track before Android splits multiple fingers into separate child gestures.
+            val action = event.actionMasked
+            val x = event.x - paddingLeft
+            val y = event.y - paddingTop
+            when {
+                event.pointerCount > 1 || action == MotionEvent.ACTION_CANCEL || !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) -> tap.cancel()
+                // Key speech announces the original key on DOWN. Keep its letter on release.
+                action == MotionEvent.ACTION_DOWN -> if (speakOnKeyPress) tap.cancel() else tap.begin(x, y)
+                action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP -> {
+                    for (i in 0 until event.historySize) {
+                        tap.sample(event.getHistoricalX(i) - paddingLeft, event.getHistoricalY(i) - paddingTop, event.getHistoricalEventTime(i))
+                    }
+                    if (action == MotionEvent.ACTION_UP) {
+                        tap.release(x, y, event.eventTime)
+                        return try {
+                            super.dispatchTouchEvent(event)
+                        } finally {
+                            tap.cancel()
+                        }
+                    }
+                    tap.sample(x, y, event.eventTime)
+                }
+            }
+        }
         val panel = symbolPanel ?: return super.dispatchTouchEvent(event)
         panel.beforeDispatch(event)
         // Android cancels the pressed KeyView on interception, even for a flick with no MOVE.
@@ -160,6 +207,7 @@ class KeyboardView(
 
     /** Cancel gestures and erase per-key undo text at every editor or privacy boundary. */
     fun clearTransientContent() {
+        letterTap?.cancel()
         symbolPanel?.reset()
         children.filterIsInstance<GestureFrame>().forEach { it.cancelGesture() }
         popup.dismissAll()

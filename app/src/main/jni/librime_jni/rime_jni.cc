@@ -20,6 +20,7 @@
 
 #include "candidate_ranking.h"
 #include "frontend.h"
+#include "glyph_filter.h"
 #include "jni-utils.h"
 #include "objconv.h"
 #include "predict/prediction_key_policy.h"
@@ -81,6 +82,7 @@ class Rime {
     static std::once_flag setup_once;
     std::call_once(setup_once, [&] { rime->setup(&trime_traits); });
     rime->initialize(&trime_traits);
+    trime::RegisterGlyphFilter();
     rime->set_notification_handler(notificationHandler, GlobalRef->jvm);
     // A rolled-back context must open its restored artifacts without running
     // detect_modifications: restoring files itself updates directory mtimes.

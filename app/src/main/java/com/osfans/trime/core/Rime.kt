@@ -6,6 +6,8 @@
 package com.osfans.trime.core
 
 import android.annotation.SuppressLint
+import android.graphics.Paint
+import androidx.core.graphics.PaintCompat
 import androidx.core.net.toUri
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.core.data.ConfigImportValidator
@@ -44,6 +46,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.minutes
 
@@ -1384,6 +1387,16 @@ class Rime :
 
         @JvmStatic
         external fun getRimeResponse(pagingMode: Boolean): RimeResponse
+
+        // Check the system fallback chain used outside the keyboard as well.
+        // hasGlyph on a whole word tests for a ligature, so JNI passes one scalar.
+        private val simplifiedGlyphPaint by lazy {
+            Paint().apply { textLocale = Locale.SIMPLIFIED_CHINESE }
+        }
+
+        @JvmStatic
+        fun hasSimplifiedGlyph(codePoint: Int): Boolean =
+            PaintCompat.hasGlyph(simplifiedGlyphPaint, String(Character.toChars(codePoint)))
 
         @JvmStatic
         fun handleRimeMessage(
