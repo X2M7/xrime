@@ -55,6 +55,7 @@ import com.osfans.trime.ui.main.settings.userdict.pickAndImportDictionary
 import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.createNotificationChannel
 import com.osfans.trime.util.importErrorDialog
+import com.osfans.trime.util.postNotification
 import com.osfans.trime.util.toast
 import io.github.whiredplanck.storageaccess.StorageAccess
 import kotlinx.coroutines.CancellationException
@@ -605,7 +606,7 @@ class SetupActivity : FragmentActivity() {
                     ),
                 ).setAutoCancel(true)
                 .build()
-                .let { notificationManager.notify(NOTIFY_ID, it) }
+                .let { postNotification(NOTIFY_ID, it) }
         }
         super.onPause()
     }

@@ -14,14 +14,13 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import kotlin.coroutines.resume
 
-/** The network permission and HTTPS client live exclusively in the optional APK. */
+/** Only the optional plugin connects to the rendering service. */
 internal object LatexRenderer {
-    private const val LIMIT = 2 * 1024 * 1024
     private val uri = "content://${LatexPlugin.AUTHORITY}/v1/render".toUri()
 
-    class Preview(val png: ByteArray, val bitmap: Bitmap)
+    class Preview(val bytes: ByteArray, val bitmap: Bitmap)
 
-    suspend fun render(context: Context, body: String, current: () -> Boolean): Preview? =
+    suspend fun render(context: Context, body: String, preferJpeg: Boolean, current: () -> Boolean): Preview? =
         withContext(Dispatchers.IO) {
             suspendCancellableCoroutine { continuation ->
                 val signal = CancellationSignal()
@@ -32,9 +31,18 @@ internal object LatexRenderer {
                             putString("formula", body)
                             putBoolean("article", true)
                         }
-                        val png = context.contentResolver.openTypedAssetFileDescriptor(uri, "image/png", args, signal)
-                            ?.use { fd -> fd.createInputStream().use { read(it, signal) } }
-                        if (png != null && continuation.isActive && current()) decode(png) else null
+                        // Negotiate once, without submitting the draft. Never resend after a render failure.
+                        val resolver = context.contentResolver
+                        val jpeg = LatexImageFormat.JPEG
+                        val format = if (preferJpeg && resolver.getStreamTypes(uri, jpeg.mime)?.contains(jpeg.mime) == true) {
+                            jpeg
+                        } else {
+                            LatexImageFormat.PNG
+                        }
+                        signal.throwIfCanceled()
+                        val bytes = if (!current()) null else resolver.openTypedAssetFileDescriptor(uri, format.mime, args, signal)
+                            ?.use { fd -> fd.createInputStream().use { read(it, signal, format.maxBytes) } }
+                        if (bytes != null && continuation.isActive && current()) decode(bytes, format) else null
                     }
                 } catch (_: Exception) {
                     // Provider, binder and network failures can carry user text. Never log them.
@@ -44,33 +52,36 @@ internal object LatexRenderer {
             }
         }
 
-    private fun read(input: InputStream, signal: CancellationSignal): ByteArray? {
+    private fun read(input: InputStream, signal: CancellationSignal, limit: Int): ByteArray? {
         val bytes = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
             signal.throwIfCanceled()
             val count = input.read(buffer)
             if (count < 0) return bytes.toByteArray()
-            if (count == 0 || bytes.size() + count > LIMIT) return null
+            if (count == 0 || bytes.size() + count > limit) return null
             bytes.write(buffer, 0, count)
         }
     }
 
-    private fun decode(png: ByteArray): Preview? {
+    private fun decode(bytes: ByteArray, format: LatexImageFormat): Preview? {
+        if (LatexImageFormat.detect(bytes) != format) return null
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(png, 0, png.size, options)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         val w = options.outWidth
         val h = options.outHeight
-        if (options.outMimeType != "image/png" || w <= 0 || h <= 0 || w.toLong() * h > 4_000_000) return null
+        if (options.outMimeType != format.mime || w <= 0 || h <= 0 || w.toLong() * h > format.maxPixels) return null
         options.inJustDecodeBounds = false
         options.inSampleSize = 1
         // A white-backed page can use two bytes per pixel. Keep its full text resolution
         // within the same 8 MB preview budget instead of downsampling both axes for a tall page.
         options.inPreferredConfig = Bitmap.Config.RGB_565
-        while (w / options.inSampleSize > 1440 || h / options.inSampleSize > 4096) {
+        while (w / options.inSampleSize > 1440 || h / options.inSampleSize > 4096 ||
+            w.toLong() * h > 4_000_000L * options.inSampleSize * options.inSampleSize
+        ) {
             options.inSampleSize *= 2
         }
-        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size, options) ?: return null
-        return Preview(png, bitmap)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        return Preview(bytes, bitmap)
     }
 }

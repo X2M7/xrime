@@ -2,7 +2,6 @@
 package com.osfans.trime
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.Instrumentation
 import android.content.Intent
 import android.os.Build
@@ -14,11 +13,15 @@ import android.widget.Button
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
-import com.hjq.permissions.Permission
-import com.hjq.permissions.XXPermissions
+import androidx.preference.PreferenceGroup
+import androidx.preference.SwitchPreference
+import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.latex.LatexPlugin
 import com.osfans.trime.ui.main.MainActivity
+import com.osfans.trime.ui.main.MainFragment
 import com.osfans.trime.ui.main.NavigationRoute
 import com.osfans.trime.ui.setup.SetupActivity
+import com.osfans.trime.util.notificationsEnabled
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -112,9 +115,28 @@ object SetupResponsivenessProbe {
         }
         fun await(activity: MainActivity, message: String) {
             val deadline = SystemClock.uptimeMillis() + 15_000
-            while (!main { hasExpectedMainToolbarMenu(activity) }) {
+            while (!main { hasExpectedMainToolbarMenu(activity) && activity.hasWindowFocus() }) {
                 check(SystemClock.uptimeMillis() < deadline) { message }
                 SystemClock.sleep(50)
+            }
+        }
+        val requestedBefore = AppPrefs.defaultInstance().internal.notificationPermissionRequested.getValue()
+        fun checkSettings(activity: MainActivity) {
+            instrumentation.waitForIdleSync()
+            main {
+                check(activity.hasWindowFocus()) { "A launch dialog obscured settings" }
+                check(AppPrefs.defaultInstance().internal.notificationPermissionRequested.getValue() == requestedBefore)
+                val host = checkNotNull(activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment))
+                val page = host.childFragmentManager.fragments.filterIsInstance<MainFragment>().single { it.isResumed }
+                val root = checkNotNull(page.preferenceScreen)
+                val notifications = checkNotNull(root.findPreference<SwitchPreference>(AppPrefs.General.NOTIFICATIONS))
+                check(notifications.isEnabled && notifications.isChecked == notificationsEnabled(activity))
+                val categories = (0 until root.preferenceCount).map { root.getPreference(it) as PreferenceGroup }
+                val rows = categories.flatMap { group -> (0 until group.preferenceCount).map(group::getPreference) }
+                val plugin = rows.single { it.title == page.getString(R.string.latex_plugin_title) } as SwitchPreference
+                check(plugin.isChecked == LatexPlugin.available(activity))
+                check(plugin.summary == page.getString(R.string.latex_plugin_summary))
+                check(rows.last().title == page.getString(R.string.settings_check_updates))
             }
         }
         var checks = 0
@@ -131,11 +153,15 @@ object SetupResponsivenessProbe {
                 ).also { activities += it }
             await(first, "Toolbar menu was not installed after the first pre-draw and focus handoff")
             passed("first launch installs one correctly configured menu")
+            checkSettings(first)
+            passed("settings show plugin and notification switches and an update entry without a startup prompt")
 
             val recreated = recreateAndAwaitReplacement(instrumentation, first).also { activities += it }
             check(recreated !== first)
             await(recreated, "Recreated Activity did not install one correctly configured menu")
             passed("recreation preserves one correctly configured menu")
+            checkSettings(recreated)
+            passed("recreation keeps switch states and focus without requesting permissions")
             return checks
         } finally {
             main { activities.asReversed().forEach { if (!it.isFinishing && !it.isDestroyed) it.finish() } }
@@ -144,169 +170,6 @@ object SetupResponsivenessProbe {
                 check(SystemClock.uptimeMillis() < deadline) { "Toolbar test Activity cleanup did not finish" }
                 SystemClock.sleep(50)
             }
-        }
-    }
-
-    private fun notificationDialogLifecycle(instrumentation: Instrumentation): Int {
-        check(!XXPermissions.isGranted(instrumentation.targetContext, Permission.POST_NOTIFICATIONS)) {
-            "Notification dialog regression requires notifications denied on this disposable emulator"
-        }
-        fun <T> main(block: () -> T): T {
-            var result: Result<T>? = null
-            instrumentation.runOnMainSync { result = runCatching(block) }
-            return checkNotNull(result).getOrThrow()
-        }
-        fun await(message: String, condition: () -> Boolean) {
-            val deadline = SystemClock.uptimeMillis() + 15_000
-            while (!condition()) {
-                check(SystemClock.uptimeMillis() < deadline) { message }
-                SystemClock.sleep(50)
-            }
-        }
-        val field = MainActivity::class.java.getDeclaredField("notificationDialog").apply { isAccessible = true }
-        val recheck = MainActivity::class.java.getDeclaredMethod("checkNotificationPermission").apply { isAccessible = true }
-        fun dialog(activity: MainActivity) = field.get(activity) as AlertDialog?
-        fun pending(activity: MainActivity): AlertDialog {
-            await("Notification prompt was not shown by the real MainActivity") {
-                main { dialog(activity)?.isShowing == true }
-            }
-            return main { checkNotNull(dialog(activity)) }
-        }
-        fun awaitToolbarMenu(activity: MainActivity) {
-            val deadline = SystemClock.uptimeMillis() + 15_000
-            while (!main { hasExpectedMainToolbarMenu(activity) }) {
-                check(SystemClock.uptimeMillis() < deadline) {
-                    main {
-                        val flags =
-                            listOf(
-                                "firstContentPreDraw",
-                                "firstWindowFocusReceived",
-                                "toolbarMenuPosted",
-                                "deferredToolbarMenu",
-                            ).joinToString { name ->
-                                val field = MainActivity::class.java.getDeclaredField(name).apply { isAccessible = true }
-                                "$name=${field.get(activity)}"
-                            }
-                        val menu = activity.findViewById<Toolbar>(R.id.toolbar)?.menu
-                        val items = menu?.let {
-                            (0 until it.size()).joinToString { index ->
-                                val item = it.getItem(index)
-                                "${item.itemId}:${item.isVisible}:${item.isEnabled}"
-                            }
-                        }
-                        "Deferred toolbar menu was not installed after the first pre-draw and focus handoff: " +
-                            "focused=${activity.hasWindowFocus()}, lifecycle=${activity.lifecycle.currentState}, " +
-                            "$flags, menu=$items"
-                    }
-                }
-                SystemClock.sleep(50)
-            }
-        }
-        var checks = 0
-        fun passed(name: String) {
-            checks++
-            instrumentation.sendStatus(0, Bundle().apply { putString("stream", "PASS notification $checks: $name\n") })
-        }
-        val activities = mutableListOf<Activity>()
-        try {
-            val first = (
-                instrumentation.startActivitySync(
-                    Intent(instrumentation.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                ) as MainActivity
-                ).also { activities += it }
-            awaitToolbarMenu(first)
-            passed("first pre-draw and focus handoff install every toolbar action")
-            val firstDialog = pending(first)
-            main {
-                repeat(3) { recheck.invoke(first) }
-                check(dialog(first) === firstDialog && firstDialog.isShowing)
-            }
-            passed("repeated permission checks retain one showing prompt")
-
-            main {
-                // Permission checks require the Activity window to own focus.
-                // Dismissing a dialog hands focus back asynchronously, so an
-                // immediate recheck is allowed to defer showing its replacement.
-                firstDialog.dismiss()
-                recheck.invoke(first)
-                check(!firstDialog.isShowing)
-            }
-            await("Notification prompt was not restored after the focus handoff") {
-                main {
-                    if (first.hasWindowFocus()) recheck.invoke(first)
-                    val current = dialog(first)
-                    current !== firstDialog && current?.isShowing == true
-                }
-            }
-            val replacement = main { checkNotNull(dialog(first)) }
-            instrumentation.waitForIdleSync()
-            main { check(dialog(first) === replacement && replacement.isShowing) }
-            awaitToolbarMenu(first)
-            passed("focus handoff restores one prompt and old dismissal cannot clear its owner")
-
-            val oldDecor = main { checkNotNull(replacement.window).decorView }
-            main {
-                check(replacement.getButton(AlertDialog.BUTTON_NEGATIVE).performClick())
-            }
-            await("Cancel did not return focus to MainActivity without reopening the prompt") {
-                main { first.hasWindowFocus() && dialog(first) == null && !replacement.isShowing }
-            }
-            instrumentation.waitForIdleSync()
-            main {
-                repeat(3) {
-                    recheck.invoke(first)
-                    check(dialog(first) == null && first.hasWindowFocus())
-                }
-            }
-            passed("cancel returns focus without immediately reopening the prompt")
-
-            val recreated = recreateAndAwaitReplacement(instrumentation, first).also { activities += it }
-            check(recreated !== first)
-            awaitToolbarMenu(recreated)
-            passed("recreation installs every toolbar action exactly once")
-            val recreatedDialog = pending(recreated)
-            await("Recreation retained the destroyed Activity's dialog window") {
-                main { first.isDestroyed && dialog(first) == null && !replacement.isShowing && !oldDecor.isAttachedToWindow }
-            }
-            main { check(recreatedDialog !== replacement && recreatedDialog.isShowing) }
-            passed("recreation removes the old window and shows a prompt owned by the new Activity")
-
-            val recreatedDecor = main { checkNotNull(recreatedDialog.window).decorView }
-            val cover = (
-                instrumentation.startActivitySync(
-                    Intent(instrumentation.targetContext, SetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                ) as SetupActivity
-                ).also { activities += it }
-            await("Stopped MainActivity retained its pending notification window") {
-                main {
-                    !recreated.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                        dialog(recreated) == null && !recreatedDialog.isShowing && !recreatedDecor.isAttachedToWindow
-                }
-            }
-            main {
-                check(!recreated.isDestroyed)
-                recheck.invoke(recreated)
-                check(dialog(recreated) == null)
-            }
-            passed("covering the Activity dismisses its prompt and rejects late permission checks")
-
-            main { cover.finish() }
-            await("MainActivity did not resume after closing the covering page") {
-                main { recreated.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
-            }
-            awaitToolbarMenu(recreated)
-            main { recheck.invoke(recreated) }
-            val finishingDialog = pending(recreated)
-            val finishingDecor = main { checkNotNull(finishingDialog.window).decorView }
-            main { recreated.finish() }
-            await("Finishing MainActivity retained its pending notification window") {
-                main { recreated.isDestroyed && dialog(recreated) == null && !finishingDialog.isShowing && !finishingDecor.isAttachedToWindow }
-            }
-            passed("finishing with a pending prompt removes its window and owner reference")
-            return checks
-        } finally {
-            main { activities.asReversed().forEach { if (!it.isFinishing && !it.isDestroyed) it.finish() } }
-            await("Notification test Activity cleanup did not finish") { main { activities.all { it.isDestroyed } } }
         }
     }
 
@@ -324,7 +187,6 @@ object SetupResponsivenessProbe {
             }
         }
         val controllerField = MainActivity::class.java.getDeclaredField("navController").apply { isAccessible = true }
-        val dialogField = MainActivity::class.java.getDeclaredField("notificationDialog").apply { isAccessible = true }
         fun controller(activity: MainActivity): NavController? = runCatching { controllerField.get(activity) as? NavController }.getOrNull()
         fun awaitRoute(activity: MainActivity, route: String, message: String) {
             await(message) { main { controller(activity)?.currentDestination?.route == route } }
@@ -335,11 +197,7 @@ object SetupResponsivenessProbe {
                     !activity.isDestroyed &&
                         !activity.isFinishing &&
                         activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                        (
-                            activity.hasWindowFocus() ||
-                                (dialogField.get(activity) as? AlertDialog)
-                                    ?.window?.decorView?.hasWindowFocus() == true
-                            )
+                        activity.hasWindowFocus()
                 }
             }
         }
@@ -359,7 +217,6 @@ object SetupResponsivenessProbe {
                 val nav = checkNotNull(controller(first))
                 nav.popBackStack(NavigationRoute.Main.path, false)
                 nav.navigate(NavigationRoute.Developer.path)
-                (dialogField.get(first) as? AlertDialog)?.dismiss()
             }
             awaitRoute(first, NavigationRoute.Developer.path, "Could not leave the direct destination")
 
@@ -392,7 +249,6 @@ object SetupResponsivenessProbe {
                 val nav = checkNotNull(controller(recreated))
                 nav.popBackStack(NavigationRoute.Main.path, false)
                 nav.navigate(NavigationRoute.General.path)
-                (dialogField.get(recreated) as? AlertDialog)?.dismiss()
             }
             awaitRoute(recreated, NavigationRoute.General.path, "Could not leave the warm direct destination")
 
@@ -405,7 +261,6 @@ object SetupResponsivenessProbe {
             )
             main {
                 check(warmRecreated.intent.action == null && !warmRecreated.intent.hasExtra(MainActivity.EXTRA_SETTINGS_ROUTE))
-                (dialogField.get(warmRecreated) as? AlertDialog)?.dismiss()
             }
             instrumentation.sendStatus(
                 0,
@@ -488,7 +343,6 @@ object SetupResponsivenessProbe {
         var activity: SetupActivity? = null
         var clicks = 0
         var toolbarChecks = 0
-        var notificationChecks = 0
         var actionRunChecks = 0
         var passed = false
         try {
@@ -520,19 +374,13 @@ object SetupResponsivenessProbe {
             SystemClock.sleep(200)
             stage.set("ACTION_RUN")
             actionRunChecks = actionRunRestoration(instrumentation)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                stage.set("notification")
-                notificationChecks = notificationDialogLifecycle(instrumentation)
-            } else {
-                stage.set("toolbar")
-                toolbarChecks = toolbarMenuLifecycle(instrumentation)
-                instrumentation.sendStatus(0, Bundle().apply { putString("stream", "SKIP: notification runtime-permission dialog lifecycle requires API 33+\n") })
-            }
+            stage.set("toolbar and notification switch")
+            toolbarChecks = toolbarMenuLifecycle(instrumentation)
             check(ticks.get() >= 20) { "Main looper did not progress" }
             check(clicks >= 5) { "Wizard navigation was not exercised: $clicks clicks" }
             check(maxGap.get() < 4000) { "Wizard blocked main for ${maxGap.get()} ms" }
             passed = true
-            result.putString("stream", "PASS: setup launch, 300 refresh requests, $clicks navigation clicks and pause; $actionRunChecks ACTION_RUN restoration check; $toolbarChecks standalone toolbar checks; $notificationChecks notification dialog lifecycle checks; ticks=${ticks.get()}, maximum gap=${maxGap.get()} ms\n")
+            result.putString("stream", "PASS: setup launch, 300 refresh requests, $clicks navigation clicks and pause; $actionRunChecks ACTION_RUN restoration check; $toolbarChecks toolbar and settings checks; ticks=${ticks.get()}, maximum gap=${maxGap.get()} ms\n")
         } catch (error: Throwable) {
             result.putString("stream", "FAIL: ${error.stackTraceToString()}\n")
         } finally {
@@ -559,7 +407,6 @@ object SetupResponsivenessProbe {
         result.putString("main_stall_stack_methods", sample?.stackMethods ?: "")
         result.putInt("main_ticks", ticks.get())
         result.putInt("toolbar_menu_checks", toolbarChecks)
-        result.putInt("notification_dialog_checks", notificationChecks)
         result.putInt("action_run_checks", actionRunChecks)
         instrumentation.finish(if (passed) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
     }

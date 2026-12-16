@@ -46,6 +46,27 @@ internal enum class LatexLayout(val grid: FullPinyinLayout?) {
         label = tap, hint = hold, keyTextSize = 20f,
     )
 
+    // Always start from the original TeX key, even after several language changes.
+    fun punctuation(key: TextKey, mode: LatexInputMode): TextKey? {
+        val action = key.click as? Inline ?: return null
+        if (this == LETTERS) {
+            val tap = action.text ?: return null
+            if (tap != "_" && tap != "\\") return null
+            if (mode == LatexInputMode.TEX) return key
+            val mark = mode.punctuation(if (tap == "_") "," else ".")
+            return key.shortcut(mark, tap).copy(
+                keyTextOffsetX = if (mode == LatexInputMode.PINYIN) 5f else 0f,
+                keyTextOffsetY = -6f,
+            )
+        }
+        val mark = when (action.commit) {
+            "," -> mode.punctuation(",")
+            "." -> if (this == NUMBER) "." else mode.punctuation(".") // Numeric decimal point.
+            else -> return null
+        }
+        return key.copy(click = Inline(commit = mark, label = mark), label = mark)
+    }
+
     private fun TextKey.pair() = shortcut("$$", "{}").copy(keyTextSize = 18f)
 
     private fun TextKey.arrow() = copy(

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.view.KeyEvent
 import android.widget.FrameLayout
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.TextKeyboard.TextKey
 import com.osfans.trime.ime.broadcast.EnterKeyDisplayDelegate
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
@@ -12,6 +13,7 @@ import com.osfans.trime.ime.keyboard.KeyAction
 import com.osfans.trime.ime.keyboard.Keyboard
 import com.osfans.trime.ime.keyboard.KeyboardActionListener
 import com.osfans.trime.ime.keyboard.KeyboardView
+import com.osfans.trime.ime.keyboard.hasKeyboardSlot
 import com.osfans.trime.ime.popup.PopupDelegate
 
 /** A normal xrime keyboard with a private action listener and no direct access to the external editor. */
@@ -31,6 +33,9 @@ internal class LatexKeyboard(
     private var gridWidth = 0
     private var grid: KeyboardView? = null
     private lateinit var model: Keyboard
+    private var mode = LatexInputMode.ABC
+    private var caption = "LaTeX"
+    private var template = emptyList<TextKey>()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Use the actual viewport. The previous keyboard may have a nine-key sidebar.
@@ -39,7 +44,10 @@ internal class LatexKeyboard(
             grid?.onDetach()
             removeAllViews()
             gridWidth = available
-            model = Keyboard(context, localTheme, available, page.layout(theme), fullPinyin = page.grid, spaceCaption = caption)
+            val layout = page.layout(theme)
+            template = layout.keys.filter { it.hasKeyboardSlot }
+            model = Keyboard(context, localTheme, available, layout, fullPinyin = page.grid, spaceCaption = caption)
+            updatePunctuation()
             grid = KeyboardView(context, theme, model, popup, service, this, enterKeyDisplay).also {
                 addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
@@ -47,13 +55,21 @@ internal class LatexKeyboard(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    var caption = "LaTeX"
-        set(value) {
-            if (field == value) return
-            field = value
-            if (::model.isInitialized) model.spaceCaption = value
-            grid?.invalidateAllKeys()
+    fun setInputMode(value: LatexInputMode, spaceCaption: String) {
+        if (mode == value && caption == spaceCaption) return
+        mode = value
+        caption = spaceCaption
+        if (gridWidth == 0) return
+        model.spaceCaption = caption
+        updatePunctuation()
+        grid?.invalidateAllKeys()
+    }
+
+    private fun updatePunctuation() {
+        template.forEachIndexed { index, original ->
+            page.punctuation(original, mode)?.let { model.keys[index].bindPunctuation(it) }
         }
+    }
 
     fun refreshColors() = grid?.invalidateAllKeys()
 

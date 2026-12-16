@@ -21,6 +21,7 @@ import com.osfans.trime.ui.main.LogActivity
 import com.osfans.trime.util.DeployNotification
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.consumeOutput
+import com.osfans.trime.util.postNotification
 import com.osfans.trime.util.subprocess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -540,7 +541,7 @@ object RimeDaemon {
                 .Builder(appContext, DeployNotification.CHANNEL_ID)
                 .setContentTitle(appContext.getString(R.string.rime_daemon))
         builder.buildAction()
-        builder.build().let { notificationManager.notify(id, it) }
+        builder.build().let { postNotification(id, it) }
     }
 
     /**

@@ -176,7 +176,6 @@ dependencies {
     implementation(libs.flexbox)
     implementation(libs.bravh)
     implementation(libs.timber)
-    implementation(libs.xxpermissions)
     implementation(libs.kodein.di)
     implementation(libs.kaml)
     // Use KAML's existing parser events to reject oversized/deep imports before building a node tree.

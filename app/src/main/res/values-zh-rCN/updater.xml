@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="updater_checking">正在查询 GitHub 正式版…</string>
+    <string name="updater_check_failed">无法查询 GitHub 正式版。请检查网络后重试。</string>
+    <string name="updater_available">可更新到 %1$s %2$s</string>
+    <string name="updater_partial">另一个应用的版本检查未完成。</string>
+    <string name="updater_latest">已是最新正式版。</string>
+    <string name="updater_update">更新主程序</string>
+    <string name="updater_plugin">更新插件</string>
+    <string name="updater_permission">请在系统设置中允许 xrime 安装应用。返回后会自动下载并验证安装包，再由你确认安装。</string>
+    <string name="updater_settings">前往设置</string>
+    <string name="updater_permission_denied">未获安装授权，未下载安装包。</string>
+    <string name="updater_progress">正在下载 %1$s %2$s · %3$d%%</string>
+    <string name="updater_download_failed">下载或文件校验失败，请重试。</string>
+    <string name="updater_invalid">包名、版本、架构或签名不匹配，已停止安装。</string>
+    <string name="updater_failed">安装失败，请检查可用空间和安装权限。</string>
+    <string name="updater_interrupted">更新已中断，请重新检查更新。</string>
+    <string name="updater_installed">更新已安装</string>
+    <string name="updater_system_verification">Android 未能验证开发者，已停止安装。</string>
+</resources>

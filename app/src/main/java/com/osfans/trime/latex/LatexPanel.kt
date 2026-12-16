@@ -316,7 +316,8 @@ internal class LatexPanel(
         val caret = i + spelling.length
         val ink = colors.keyTextOn(colors.keyboardBackColor)
         val accent = if (ColorUtils.calculateLuminance(ink) > 0.5) 0xff8ecaff.toInt() else 0xff0066ac.toInt()
-        keys.caption = if (pinyin.acceptsLetters(draft)) ui.getString(R.string.latex_pinyin) else "LaTeX"
+        val mode = pinyin.mode(draft)
+        keys.setInputMode(mode, if (mode == LatexInputMode.PINYIN) ui.getString(R.string.latex_pinyin) else "LaTeX")
         source.text = if (draft.text.isEmpty() && spelling.isEmpty()) "" else SpannableStringBuilder(draft.visibleText).apply {
             // Mark only actual whitespace. A literal middle dot keeps the normal text color.
             WHITESPACE.findAll(draft.text).forEach {
@@ -351,7 +352,7 @@ internal class LatexPanel(
         renderJob = service.lifecycleScope.launch {
             if (!immediate) delay(500)
             if (!active() || !draft.live || draft.text != content || pinyin.composing) return@launch
-            val result = LatexRenderer.render(service.applicationContext, content, ::current)
+            val result = LatexRenderer.render(service.applicationContext, content, LatexImage.preferJpeg(info), ::current)
             if (!active() || !draft.live || draft.text != content || pinyin.composing) return@launch
             preview = result
             display(R.string.latex_article_error)
@@ -426,9 +427,9 @@ internal class LatexPanel(
         delivery = service.lifecycleScope.launch {
             val valid = { active() && preview === value }
             val success = if (share) {
-                LatexImage.share(service, value.png, valid)
+                LatexImage.share(service, value.bytes, valid)
             } else {
-                LatexImage.insert(service, info, connection, value.png, valid)
+                LatexImage.insert(service, info, connection, value.bytes, valid)
             }
             if (success) {
                 exit(this@LatexPanel)
@@ -461,7 +462,8 @@ internal class LatexPanel(
             else -> {
                 val code = event.unicodeChar
                 if (!Character.isValidCodePoint(code) || Character.isISOControl(code)) return true
-                insert(String(Character.toChars(code)))
+                val value = String(Character.toChars(code))
+                insert(if (value == "," || value == ".") pinyin.mode(draft).punctuation(value) else value)
             }
         }
         return true

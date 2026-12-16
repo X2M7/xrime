@@ -1,6 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 package com.osfans.trime.latex
 
+internal enum class LatexInputMode {
+    ABC, PINYIN, TEX;
+
+    fun punctuation(value: String): String = when {
+        this != PINYIN -> value
+        value == "," -> "，"
+        value == "." -> "。"
+        else -> value
+    }
+}
+
 /** Unconfirmed keystrokes stay out of the article and out of render requests. */
 internal class LatexPinyin {
     var enabled = false
@@ -36,8 +47,9 @@ internal class LatexPinyin {
     }
 
     // Let the user type variable names and TeX commands without switching languages.
-    fun acceptsLetters(draft: LatexInput): Boolean {
-        if (!enabled) return false
+    fun acceptsLetters(draft: LatexInput) = enabled && mode(draft) == LatexInputMode.PINYIN
+
+    fun mode(draft: LatexInput): LatexInputMode {
         var mathEnd = ""
         var i = 0
         val end = draft.cursor
@@ -48,10 +60,10 @@ internal class LatexPinyin {
                     while (i < end && text[i] != '\n') i++
                 }
                 '\\' -> {
-                    if (i == end) return false
+                    if (i == end) return LatexInputMode.TEX
                     if (text[i] in 'a'..'z' || text[i] in 'A'..'Z') {
                         while (i < end && (text[i] in 'a'..'z' || text[i] in 'A'..'Z')) i++
-                        if (i == end) return false
+                        if (i == end) return LatexInputMode.TEX
                     } else {
                         val mark = text[i++]
                         mathEnd = when {
@@ -82,6 +94,10 @@ internal class LatexPinyin {
                 }
             }
         }
-        return mathEnd.isEmpty()
+        return when {
+            mathEnd.isNotEmpty() -> LatexInputMode.TEX
+            enabled -> LatexInputMode.PINYIN
+            else -> LatexInputMode.ABC
+        }
     }
 }

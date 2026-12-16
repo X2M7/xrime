@@ -59,6 +59,19 @@ class Key(
         keyTextSize = T9SymbolPage.textSize(glyph)
     }
 
+    // Keep held delete, Shift and space gestures alive when the cursor crosses a formula boundary.
+    internal fun bindPunctuation(definition: TextKeyboard.TextKey) {
+        if (label == definition.label && hint == definition.hint) return
+        keyActions = buildMap {
+            put(KeyBehavior.CLICK, theme.resolveAction(requireNotNull(definition.click)))
+            definition.longClick?.let { put(KeyBehavior.LONG_CLICK, theme.resolveAction(it)) }
+        }
+        label = definition.label
+        hint = definition.hint
+        keyTextOffsetX = definition.keyTextOffsetX
+        keyTextOffsetY = definition.keyTextOffsetY
+    }
+
     var edgeFlags = 0
     private val sendBindings: Boolean
 
@@ -81,7 +94,8 @@ class Key(
 
     private var label = keyDef?.label ?: ""
     private val labelSymbol = keyDef?.labelSymbol ?: ""
-    val hint: String = keyDef?.hint ?: ""
+    var hint: String = keyDef?.hint ?: ""
+        private set
     val popup = keyDef?.popup ?: emptyList()
 
     var keyTextSize: Float = keyDef?.keyTextSize ?: 0f

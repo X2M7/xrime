@@ -5,17 +5,33 @@
 
 package com.osfans.trime.util
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.osfans.trime.R
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.ui.main.MainActivity
 import com.osfans.trime.ui.main.NavigationRoute
 import splitties.systemservices.notificationManager
+
+internal fun notificationsEnabled(context: Context): Boolean =
+    AppPrefs.defaultInstance().general.notifications.getValue() && NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+internal fun postNotification(id: Int, notification: Notification) {
+    if (!notificationsEnabled(appContext)) return
+    try {
+        notificationManager.notify(id, notification)
+    } catch (_: SecurityException) {
+        // The OS can revoke notification access between the check and delivery.
+    }
+}
 
 fun createNotificationChannel(
     id: String,
@@ -54,7 +70,7 @@ object DeployNotification {
             .setAutoCancel(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-            .let { notificationManager.notify(MESSAGE_ID, it) }
+            .let { postNotification(MESSAGE_ID, it) }
     }
 
     fun showSuccess() {
@@ -70,7 +86,7 @@ object DeployNotification {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-            .let { notificationManager.notify(MESSAGE_ID, it) }
+            .let { postNotification(MESSAGE_ID, it) }
     }
 
     fun showFailure(contentIntent: PendingIntent) {
@@ -86,7 +102,7 @@ object DeployNotification {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-            .let { notificationManager.notify(MESSAGE_ID, it) }
+            .let { postNotification(MESSAGE_ID, it) }
     }
 
     fun cancel() {
@@ -118,7 +134,7 @@ object DeployNotification {
             ).setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-            .let { notificationManager.notify(PARTIAL_COPY_MESSAGE_ID, it) }
+            .let { postNotification(PARTIAL_COPY_MESSAGE_ID, it) }
     }
 
     fun showExternalSyncFallback() {
@@ -145,6 +161,6 @@ object DeployNotification {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-            .let { notificationManager.notify(EXTERNAL_SYNC_FALLBACK_MESSAGE_ID, it) }
+            .let { postNotification(EXTERNAL_SYNC_FALLBACK_MESSAGE_ID, it) }
     }
 }

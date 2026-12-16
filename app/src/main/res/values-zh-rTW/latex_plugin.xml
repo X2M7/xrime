@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="latex_plugin_title">LaTeX 公式外掛</string>
-    <string name="latex_plugin_summary">選用 · 輸入 /latex，將公式或正文轉成圖片</string>
-    <string name="latex_plugin_details">%1$s\n\n輸入 /latex 在本機編輯。用「拼音」寫中文，用「ABC」輸入指令，公式請加上定界符，如 $x^2$。\n\n點選「公式連線」開啟本次即時預覽。外掛會將整篇草稿（含貼上的內容）傳送至 tex.xumin.net，之後每次編輯停頓約 0.5 秒會再次傳送。拼音候選詞留在本機。點選預覽圖可插入圖片。點選「停止連線」或離開即可關閉連線。\n\n網址含有輸入內容，可能被記錄或快取。請勿輸入敏感資訊。</string>
-    <string name="latex_plugin_missing">選用安裝。請在 GitHub 下載並安裝 xrime-latex 的 APK，再回到這裡啟用。若尚無安裝檔，可直接略過。</string>
+    <string name="latex_plugin_summary">輸入/latex開啟</string>
+    <string name="latex_plugin_setup_summary">選用 · 輸入 /latex，將公式或正文轉成圖片</string>
+    <string name="latex_plugin_details">%1$s\n\n輸入 /latex 在本機編輯。用「拼音」寫中文，用「ABC」輸入指令，公式請加上定界符，如 $x^2$。\n\n只有點選「公式連線」開啟即時預覽後，外掛才會將整篇草稿（含貼上的內容）傳送至 tex.xumin.net。之後每次編輯停頓約 0.5 秒會再次傳送。拼音候選詞留在本機。點選預覽圖可插入圖片。點選「停止連線」或離開即可關閉連線。\n\n網址含有輸入內容，可能被記錄或快取。請勿輸入敏感資訊。</string>
+    <string name="latex_plugin_missing">同意後，xrime 將從 GitHub 下載並驗證 xrime-latex。請依系統提示確認安裝，安裝成功後會自動啟用外掛。</string>
     <string name="latex_plugin_unavailable">無法驗證外掛。請檢查外掛是否已停用，並確認它和 xrime 的應用程式簽章一致。</string>
     <string name="latex_plugin_on">LaTeX 公式外掛已啟用</string>
     <string name="latex_plugin_off">LaTeX 公式外掛已安裝，未啟用</string>
-    <string name="latex_plugin_download">前往 GitHub 下載</string>
+    <string name="latex_plugin_download">同意並安裝</string>
     <string name="latex_plugin_enable">啟用外掛</string>
     <string name="latex_plugin_disable">停用外掛</string>
-    <string name="latex_plugin_browser_error">請用瀏覽器開啟以下網址下載外掛。\n%1$s</string>
 </resources>

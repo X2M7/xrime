@@ -311,6 +311,7 @@ class AppPrefs(
         }
 
         val pid = int(PID, 0)
+        val notificationPermissionRequested = bool("notification_permission_requested", false)
     }
 
     class General(
@@ -324,6 +325,7 @@ class AppPrefs(
             const val MANUAL_PRIVACY_MODE = "manual_privacy_mode"
             const val LAST_FULL_PINYIN_SCHEMA = "last_full_pinyin_schema"
             const val PINYIN_VARIANT = "pinyin_variant"
+            const val NOTIFICATIONS = "notifications_enabled"
         }
 
         val inlinePreeditMode = enum(R.string.inline_preedit_mode, INLINE_PREEDIT_MODE, InlinePreeditMode.DISABLE)
@@ -333,6 +335,7 @@ class AppPrefs(
         // A hidden input setting, mirrored for Direct Boot like the other input preferences.
         val lastFullPinyinSchema = string(LAST_FULL_PINYIN_SCHEMA, "")
         val pinyinVariant = string(PINYIN_VARIANT, "")
+        val notifications = bool(NOTIFICATIONS, true)
 
         val preferredVoiceInput = list(
             R.string.preferred_voice_input,
