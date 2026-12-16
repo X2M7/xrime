@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="latex_mode_network">公式实时发送至 tex.xumin.net。正文仅在点「联网预览」时发送。网址含有内容，可能被记录或缓存。</string>
+    <string name="latex_mode_allow">公式联网</string>
+    <string name="latex_mode_cancel">取消</string>
+    <string name="latex_mode_close">退出 LaTeX 模式</string>
+    <string name="latex_mode_start">输入公式后在这里预览</string>
+    <string name="latex_mode_waiting">正在编译…</string>
+    <string name="latex_mode_error">请检查公式或网络，点此重试</string>
+    <string name="latex_mode_insert">点按插入图片</string>
+    <string name="latex_mode_source">源码</string>
+    <string name="latex_mode_fallback">当前无法插入图片，可分享图片或插入源码</string>
+    <string name="latex_mode_share">分享</string>
+    <string name="latex_mode_limit">公式最多 512 个字符</string>
+    <string name="latex_mode_failed">插入或分享失败</string>
+    <string name="latex_mode_example">例如 E=mc^2</string>
+    <string name="latex_article_choose">正文排版</string>
+    <string name="latex_article_paste">粘贴</string>
+    <string name="latex_article_newline">换行</string>
+    <string name="latex_article_render">联网预览</string>
+    <string name="latex_article_empty">请先输入或粘贴正文</string>
+    <string name="latex_article_example">输入或粘贴正文，空行分段。公式用 $…$ 或 $$…$$。</string>
+    <string name="latex_article_limit">正文最多 4096 个字符，请分段并检查特殊字符</string>
+    <string name="latex_article_no_text">剪贴板没有可用的非敏感文本</string>
+    <string name="latex_article_error">正文预览失败。请检查语法、网络，或将长文分段后重试。</string>
+</resources>

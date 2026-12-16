@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="latex_plugin_title">LaTeX 公式外掛</string>
+    <string name="latex_plugin_summary">選用 · 輸入 /latex，將公式或正文轉成圖片</string>
+    <string name="latex_plugin_details">%1$s\n\n輸入 /latex，選擇「公式連線」或「正文排版」。公式會隨編輯即時傳送至 tex.xumin.net。正文可在本機輸入或貼上，點「連線預覽」才會傳送。點選預覽圖即可插入圖片。\n\n請求網址包含輸入內容，伺服器可能記錄或快取。請勿輸入敏感資訊。平常打字無需連線。</string>
+    <string name="latex_plugin_missing">選用安裝。請在 GitHub 下載並安裝 xrime-latex 的 APK，再回到這裡啟用。若尚無安裝檔，可直接略過。</string>
+    <string name="latex_plugin_unavailable">無法驗證外掛。請檢查外掛是否已停用，並確認它和 xrime 的應用程式簽章一致。</string>
+    <string name="latex_plugin_on">LaTeX 公式外掛已啟用</string>
+    <string name="latex_plugin_off">LaTeX 公式外掛已安裝，未啟用</string>
+    <string name="latex_plugin_download">前往 GitHub 下載</string>
+    <string name="latex_plugin_enable">啟用外掛</string>
+    <string name="latex_plugin_disable">停用外掛</string>
+    <string name="latex_plugin_browser_error">請用瀏覽器開啟以下網址下載外掛。\n%1$s</string>
+</resources>

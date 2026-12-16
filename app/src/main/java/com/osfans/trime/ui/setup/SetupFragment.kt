@@ -20,6 +20,7 @@ import com.osfans.trime.data.prefs.ChineseVariant
 import com.osfans.trime.data.prefs.InputLayout
 import com.osfans.trime.databinding.FragmentSetupBinding
 import com.osfans.trime.ui.main.settings.KeyboardFontPicker
+import com.osfans.trime.ui.main.settings.LatexPluginDialog
 import com.osfans.trime.util.serializable
 
 class SetupFragment : Fragment() {
@@ -47,6 +48,7 @@ class SetupFragment : Fragment() {
             inputOptions.isVisible = page == SetupPage.Input
             trialOptions.isVisible = page == SetupPage.Try
             dictionaryButton.isVisible = page == SetupPage.Input
+            latexPluginOptions.isVisible = page == SetupPage.Input
             storageModeOptions.setOnCheckedChangeListener { _, checkedId ->
                 if (rendering) return@setOnCheckedChangeListener
                 val newMode = when (checkedId) {
@@ -86,6 +88,7 @@ class SetupFragment : Fragment() {
                 fontDialog = KeyboardFontPicker.show(requireActivity()) { sync() }
             }
             dictionaryButton.setOnClickListener { (requireActivity() as SetupActivity).openDictionaryImport() }
+            latexPluginButton.setOnClickListener { LatexPluginDialog.open(this@SetupFragment) }
             trialInput.onChineseCommitted = { (requireActivity() as SetupActivity).recordChineseCommit() }
             actionButton.text = page.getButtonText(requireContext())
             actionButton.setOnClickListener { page.getButtonAction(requireActivity()) }
@@ -162,6 +165,7 @@ class SetupFragment : Fragment() {
             KeyboardFontPicker.label(requireContext()),
         )
         dictionaryButton.isEnabled = available && activity.inputState != null
+        latexPluginButton.isEnabled = available
         inputStatus.text = activity.inputStatus.orEmpty()
         inputStatus.isVisible = inputStatus.text.isNotEmpty()
     }

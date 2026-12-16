@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="latex_plugin_title">LaTeX formula plugin</string>
+    <string name="latex_plugin_summary">Optional · Type /latex to turn formulas or articles into images</string>
+    <string name="latex_plugin_details">%1$s\n\nType /latex and choose a mode. Formulas go to tex.xumin.net as you edit. For articles, type or paste text locally. The plugin sends the draft only when you request an online preview. Tap the image to insert it.\n\nThe URL contains your text and may be logged or cached. Avoid sensitive content. Regular typing works offline.</string>
+    <string name="latex_plugin_missing">Optional download. Install the xrime-latex APK from GitHub and return here to enable it. If no APK is available, skip this step.</string>
+    <string name="latex_plugin_unavailable">Cannot verify the plugin. Check that it is active and signed by the same publisher as xrime.</string>
+    <string name="latex_plugin_on">LaTeX plugin enabled</string>
+    <string name="latex_plugin_off">LaTeX plugin installed and turned off</string>
+    <string name="latex_plugin_download">Open GitHub</string>
+    <string name="latex_plugin_enable">Enable</string>
+    <string name="latex_plugin_disable">Disable</string>
+    <string name="latex_plugin_browser_error">Open this address in a browser to download the plugin.\n%1$s</string>
+</resources>

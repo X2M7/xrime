@@ -13,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceGroup
 import com.osfans.trime.R
 import com.osfans.trime.ui.common.PaddingPreferenceFragment
+import com.osfans.trime.ui.main.settings.LatexPluginDialog
 import com.osfans.trime.util.addCategory
 import com.osfans.trime.util.addPreference
 import com.osfans.trime.util.navigateWithAnim
@@ -80,6 +81,13 @@ class MainFragment : PaddingPreferenceFragment() {
                     NavigationRoute.UserDict,
                     R.string.settings_dictionary_summary,
                 )
+                addPreference(
+                    R.string.latex_plugin_title,
+                    R.string.latex_plugin_summary,
+                    icon = R.drawable.ic_latex_formula_24,
+                ) {
+                    LatexPluginDialog.open(this@MainFragment)
+                }
                 addDestinationPreference(
                     R.string.profile,
                     R.drawable.ic_baseline_snippet_folder_24,

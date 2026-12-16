@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+package com.osfans.trime.latex
+
+import com.osfans.trime.data.theme.ThemeTestSupport
+import com.osfans.trime.data.theme.model.KeyActionToken.Inline
+import com.osfans.trime.data.theme.model.KeyActionToken.Plain
+import com.osfans.trime.ime.keyboard.FullPinyinLayout
+import com.osfans.trime.ime.keyboard.measureKeyboardRows
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+
+class LatexLayoutTest : StringSpec({
+    for (file in listOf("trime.yaml", "tongwenfeng.trime.yaml")) {
+        val theme = ThemeTestSupport.decodeBuiltinTheme(file)
+        val pinyin = theme.presetKeyboards.getValue("default")
+        val main = LatexLayout.LETTERS.layout(theme)
+        val bottom = main.keys.takeLast(7)
+        "$file reuses the full-pinyin geometry, digit shortcuts and letter targets" {
+            main.keys.map { it.width to it.height } shouldBe pinyin.keys.map { it.width to it.height }
+            for (width in listOf(320, 360, 411, 720, 1080)) {
+                measureKeyboardRows(main, width, 10f, 50) shouldBe measureKeyboardRows(pinyin, width, 10f, 50)
+            }
+            main.keys.take(10).map { (it.longClick as Inline).commit }.joinToString("") shouldBe FullPinyinLayout.SHIFTED
+            for (letter in 'a'..'z') {
+                val slot = pinyin.keys.indexOfFirst { it.click == Plain(letter.toString()) }
+                val key = main.keys[slot]
+                key.click shouldBe Plain(letter.toString())
+                key.longClick shouldBe null
+                key.swipeDown shouldBe null
+                key.popup.isEmpty() shouldBe true
+            }
+        }
+        "$file assigns the three math shortcuts only in the formula draft" {
+            val slot = pinyin.keys.indexOfFirst { it.click == Plain("T9_separator") }
+            val shortcuts = listOf(main.keys[slot], bottom[2], bottom[4])
+            shortcuts.map { it.label } shouldBe listOf("$$", "_", "\\")
+            shortcuts.map { (it.click as Inline).text } shouldBe shortcuts.map { it.label }
+            shortcuts.map { it.hint } shouldBe listOf("{}", "^", ".")
+            shortcuts.map { (it.longClick as Inline).text } shouldBe shortcuts.map { it.hint }
+            bottom[1].click shouldBe Plain("Shift_L")
+            bottom[3].click shouldBe Plain("space")
+            bottom[3].longClick shouldBe null
+            bottom.last().click shouldBe Plain("Right")
+            bottom.last().longClick shouldBe Plain("Left")
+            pinyin.keys[slot].label shouldBe "'"
+            pinyin.keys.takeLast(7)[2].click shouldBe Plain(",")
+            pinyin.keys.takeLast(7)[4].click shouldBe Plain(".")
+        }
+        "$file allows literal punctuation and TeX commands without using external editor actions" {
+            val symbols = LatexLayout.SYMBOLS.layout(theme)
+            val number = LatexLayout.NUMBER.layout(theme)
+            number.keyboardHeight shouldBe main.keyboardHeight
+            number.keyboardHeightLand shouldBe main.keyboardHeightLand
+            val marks = symbols.keys.mapNotNull { (it.click as? Inline)?.commit }
+            marks.containsAll(listOf(".", ",", "'", "{", "}", "\\times ", "\\div ", "\\le ", "\\ge ", "\\infty ")) shouldBe true
+            measureKeyboardRows(symbols, 360, 10f, 50).map { it.widthWeight } shouldBe List(5) { 100f }
+            measureKeyboardRows(number, 360, 10f, 50).map { it.widthWeight } shouldBe List(4) { 100f }
+            for (layout in listOf(main, symbols, number)) {
+                val keys = layout.keys
+                keys.count { it.click == Plain("space") } shouldBe 1
+                keys.count { it.click == Plain("T9_backspace") } shouldBe 1
+                keys.flatMap { listOf(it.click, it.longClick) }.filterIsInstance<Plain>().all {
+                    it.token in LatexLayout.actions || it.token.singleOrNull()?.isLetterOrDigit() == true
+                } shouldBe true
+            }
+        }
+    }
+    "no formula key can slide-delete editor text or start voice input" {
+        LatexLayout.actions.values.none { it.slideDelete || it.command.isNotEmpty() } shouldBe true
+        LatexLayout.actions.getValue("T9_backspace").repeatable shouldBe true
+        LatexLayout.actions.getValue("space").slideCursor shouldBe true
+    }
+    "empty scaffolding stays local until there is a formula to preview" {
+        val draft = LatexInput()
+        draft.insertPair("$$")
+        draft.insertPair("{}")
+        draft.insert(" ")
+        draft.hasExpression shouldBe false
+        draft.insert("0")
+        draft.hasExpression shouldBe true
+        draft.backspace()
+        draft.hasExpression shouldBe false
+    }
+})

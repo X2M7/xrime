@@ -46,8 +46,10 @@ import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
 import com.osfans.trime.ime.core.InputView
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyboardWindow
+import com.osfans.trime.latex.LatexPlugin
 import com.osfans.trime.ui.common.settingsLocale
 import com.osfans.trime.ui.main.MainActivity
+import com.osfans.trime.ui.main.settings.LatexPluginDialog
 import com.osfans.trime.ui.setup.SetupActivity
 import com.osfans.trime.ui.setup.SetupFragment
 import com.osfans.trime.ui.setup.SetupPage
@@ -1039,6 +1041,31 @@ object SetupClosedLoopProbe {
                 return fresh
             }
             val fresh = verifyFreshWizardRecommendation()
+            fun verifyOptionalPlugin() {
+                val enabled = LatexPlugin.enabled(context)
+                await("Plugin dialog owner did not resume") {
+                    main { fragment(fresh, SetupPage.Input).isResumed }
+                }
+                main {
+                    val owner = fragment(fresh, SetupPage.Input)
+                    val button = owner.requireView().findViewById<Button>(R.id.latex_plugin_button)
+                    check(button.isShown && button.isEnabled && button.performClick())
+                    val dialog = owner.childFragmentManager.fragments.filterIsInstance<LatexPluginDialog>().single()
+                    val alert = dialog.requireDialog()
+                    val details = alert.findViewById<TextView>(android.R.id.message).text
+                    check("/latex" in details && "tex.xumin.net" in details)
+                    check(alert.findViewById<Button>(android.R.id.button2).performClick())
+                }
+                await("Skipping the plugin must preserve the unconfirmed input choice") {
+                    main {
+                        fresh.hasWindowFocus() && fresh.currentSetupPage == SetupPage.Input &&
+                            !fresh.isPageDone(SetupPage.Input) && fresh.findViewById<Button>(R.id.next_button).isEnabled
+                    }
+                }
+                check(LatexPlugin.enabled(context) == enabled)
+                passed("canceling the optional formula plugin does not change its setting or block setup")
+            }
+            verifyOptionalPlugin()
             fun verifyDictionaryShortcut() {
                 val picker = IntentFilter().apply {
                     addAction(Intent.ACTION_OPEN_DOCUMENT)

@@ -3,7 +3,7 @@
 
 # xrime 隐私说明
 
-更新时间：2026 年 10 月 30 日。
+更新时间：2026 年 12 月 16 日。
 
 xrime 基于同文输入法和 Rime。输入法需要处理你在当前应用中输入的文字，以提供候选词和输入功能。用户词典、配置、可选的剪贴板历史及收藏可以保存在设备上；所保存的内容取决于你的设置和操作。关闭历史记录或启用隐私模式不会自动删除此前保存的数据，可在相应的管理页面删除记录或导出、迁移所需数据。
 
@@ -19,14 +19,15 @@ xrime 基于同文输入法和 Rime。输入法需要处理你在当前应用中
 - 启用按键或上屏朗读时，需朗读的内容会交给设备所选的文字转语音（TTS）引擎。语音输入使用你选择的其他输入法或系统服务，它们可能具有各自的隐私政策和网络行为。
 - 选择外部目录或导出数据时，配置、词典或同步数据会交给你选择的存储提供方。系统备份功能也可能根据设备与系统设置备份应用数据。
 - 普通复制会将内容放入系统剪贴板；系统和其他有权访问剪贴板的应用可能处理它。“私有复制”将选中文字保存到已启用的本地剪贴板历史，不写入系统剪贴板。日志或诊断信息由你主动查看或分享，可能包含设备信息或其他敏感信息，请在分享前检查。
+- 安装并启用可选插件 xrime-latex 后，输入 /latex 可选择模式。「公式联网」会将公式和编辑中的片段实时发送至 tex.xumin.net。「正文排版」在本地编辑，点「粘贴」时 xrime 仅读取剪贴板首项中未标记为敏感的纯文本。插件不会主动读取剪贴板，仅在你点「联网预览」时发送当前正文至同一服务。请求网址包含可还原的输入内容，可能留在服务器日志和缓存中。请勿输入敏感内容。关闭预览无法撤回已发送的请求。密码框和隐私模式下无法启用。点按预览图或主动分享时，接收应用会获得图片的临时只读权限，约 5 分钟后或输入法进程退出后无法重新打开。接收方保存的副本仍会保留。
 - 你在支持图片的编辑器中选择粘贴剪贴板图片时，目标应用会获得该图片的临时只读访问权限。约 15 分钟后不能再打开该图片，延迟读取可能失败；已经打开的文件或接收方保存的副本无法撤回。
 - 自定义主题和配置可以定义打开链接、调用其他应用或使用当前文本的动作。安装或使用第三方配置前，请检查其来源与命令。
 
-xrime 的主清单声明了开机接收、振动和通知权限；实际可用的系统权限还取决于安卓版本及最终构建。外部应用与服务请求的权限由其自身管理。
+xrime 的主清单声明了开机接收、振动、通知和调用同签名公式插件的权限。仅独立插件申请联网权限。实际可用的系统权限还取决于安卓版本及最终构建。外部应用与服务请求的权限由其自身管理。
 
 # xrime 隱私說明
 
-更新於 2026 年 10 月 30 日。
+更新於 2026 年 12 月 16 日。
 
 xrime 以同文輸入法和 Rime 為基礎。為了提供候選詞和輸入功能，輸入法需要處理你在目前應用程式中輸入的文字。使用者詞典、設定、剪貼簿歷史記錄及收藏可儲存在裝置上，實際儲存的內容取決於你的設定和操作。關閉歷史記錄或開啟隱私模式不會自動刪除先前儲存的資料。你可以在各項管理頁面刪除記錄，或匯出、移轉需要保留的資料。
 
@@ -42,14 +43,15 @@ xrime 以同文輸入法和 Rime 為基礎。為了提供候選詞和輸入功�
 - 開啟按鍵朗讀或輸入文字朗讀時，需要朗讀的內容會交給裝置選用的文字轉語音（TTS）引擎。語音輸入會使用你選擇的其他輸入法或系統服務，這些服務可能有各自的隱私權政策及網路使用方式。
 - 選擇外部資料夾或匯出資料時，設定、詞典或同步資料會交給你選擇的儲存空間提供者。系統備份功能也可能依照裝置和系統設定備份應用程式資料。
 - 一般複製會將內容放入系統剪貼簿，系統和其他有權存取剪貼簿的應用程式可能處理這些內容。「私有複製」會將選取的文字儲存到已啟用的本機剪貼簿歷史記錄，不會寫入系統剪貼簿。你主動檢視或分享的日誌或診斷資訊可能包含裝置資訊或其他敏感資訊，請在分享前先檢查。
+- 安裝並啟用選用外掛 xrime-latex 後，輸入 /latex 可選擇模式。「公式連線」會將公式和編輯中的片段即時傳送至 tex.xumin.net。「正文排版」在本機編輯，點「貼上」時 xrime 僅讀取剪貼簿首項中未標示為敏感的純文字。外掛不會主動讀取剪貼簿，僅在你點「連線預覽」時傳送目前的正文至同一服務。請求網址包含可還原的輸入內容，可能留在伺服器記錄和快取中。請勿輸入敏感內容。關閉預覽無法撤回已傳送的請求。密碼欄位和隱私模式下無法啟用。點按預覽圖片或主動分享時，接收應用程式會取得圖片的暫時唯讀權限，約 5 分鐘後或輸入法程序結束後無法重新開啟。接收方儲存的副本仍會保留。
 - 在支援圖片的編輯器中貼上剪貼簿圖片時，目標應用程式會取得該圖片的暫時唯讀存取權。約 15 分鐘後就無法再開啟該圖片，因此延遲讀取可能失敗。已開啟的檔案或接收方儲存的副本無法撤回。
 - 自訂主題和設定可以定義開啟連結、啟動其他應用程式或使用目前文字的動作。安裝或使用第三方設定前，請檢查其來源與指令。
 
-xrime 的主要資訊清單宣告了接收開機廣播、震動及通知權限。實際可用的系統權限還取決於 Android 版本及最終建置內容。外部應用程式和服務自行管理其要求的權限。
+xrime 的主要資訊清單宣告了接收開機廣播、震動、通知和呼叫同簽章公式外掛的權限。僅獨立外掛要求網路權限。實際可用的系統權限還取決於 Android 版本及最終建置內容。外部應用程式和服務自行管理其要求的權限。
 
 # xrime privacy notice
 
-Updated October 30, 2026.
+Updated December 16, 2026.
 
 xrime is based on Trime and Rime. It processes text entered in the current app to provide input and candidates. Depending on your settings and actions, user dictionaries, configuration, optional clipboard history, and collections can be stored on the device. Turning off history or enabling privacy mode does not erase previously saved data; use the corresponding management screens to delete records or export data you want to keep.
 
@@ -65,7 +67,8 @@ Some user-initiated or optional features transfer information to other apps or s
 - When keypress or commit speech feedback is enabled, text to be spoken is passed to the selected text-to-speech engine. Voice input uses another selected input method or system service, which may have its own privacy and network practices.
 - Selecting an external folder or exporting data gives configuration, dictionaries, or synchronization data to the selected storage provider. System backup may also back up app data according to device and system settings.
 - Ordinary copying places content on the system clipboard, which the system and other apps with access may process. Private copy saves selected text in the enabled local clipboard history without writing to the system clipboard. Logs or diagnostics viewed or shared by you may contain device details or other sensitive information; inspect them before sharing.
+- After installing and enabling xrime-latex, type /latex to choose a mode. Online formula previews send intermediate edits to tex.xumin.net. Article drafts stay local until you request an online preview, which sends the current draft to the same service. When you tap Paste, xrime reads only plain text from the first clipboard item and skips clips marked sensitive. The plugin does not read the clipboard. Your input can be recovered from the request URL, which may remain in server logs and shared caches. Avoid sensitive content. Closing the preview cannot recall requests already sent. Password fields and privacy mode block this feature. Tapping a preview or choosing to share gives the recipient read-only image access for up to five minutes or until the keyboard process exits. Recipients can keep their own copies.
 - Pasting a clipboard image into a supporting editor gives that app temporary read-only access. New opens are rejected after about 15 minutes, so delayed reads may fail; already opened files and copies saved by the recipient cannot be recalled.
 - Custom themes and configuration can define actions that open links, launch other apps, or use current text. Review the source and commands of third-party configuration before using it.
 
-The main xrime manifest declares boot reception, vibration, and notification permissions. Actual system permissions also depend on the Android version and final build; other apps and services manage their own permissions.
+The main xrime manifest declares boot reception, vibration, notifications and access to the same-signed formula plugin. Only the separate plugin requests internet access. Actual system permissions also depend on the Android version and final build; other apps and services manage their own permissions.

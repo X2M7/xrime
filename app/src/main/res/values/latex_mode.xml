@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="latex_mode_network">Formulas go to tex.xumin.net as you type. Articles are sent only on Preview online. URLs include the content and may be logged or cached.</string>
+    <string name="latex_mode_allow">Live formula</string>
+    <string name="latex_mode_cancel">Cancel</string>
+    <string name="latex_mode_close">Close LaTeX</string>
+    <string name="latex_mode_start">Type a formula to preview it here</string>
+    <string name="latex_mode_waiting">Rendering…</string>
+    <string name="latex_mode_error">Check the formula or connection. Tap to retry.</string>
+    <string name="latex_mode_insert">Tap to insert image</string>
+    <string name="latex_mode_source">Text</string>
+    <string name="latex_mode_fallback">Image insertion unavailable. Share or insert as text.</string>
+    <string name="latex_mode_share">Share</string>
+    <string name="latex_mode_limit">Limit of 512 characters</string>
+    <string name="latex_mode_failed">Unable to insert or share</string>
+    <string name="latex_mode_example">e.g. E=mc^2</string>
+    <string name="latex_article_choose">Article</string>
+    <string name="latex_article_paste">Paste</string>
+    <string name="latex_article_newline">New line</string>
+    <string name="latex_article_render">Preview online</string>
+    <string name="latex_article_empty">Type or paste the article first</string>
+    <string name="latex_article_example">Type or paste text. Use blank lines between paragraphs and $…$ for math.</string>
+    <string name="latex_article_limit">Check for invalid characters or split the text into sections of up to 4096 characters</string>
+    <string name="latex_article_no_text">No non-sensitive text available to paste</string>
+    <string name="latex_article_error">Check the markup or connection. For long articles, try shorter sections.</string>
+</resources>
