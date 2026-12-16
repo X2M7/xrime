@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.10 - 2026-12-16
+
+- Tap **Check for updates** at the bottom of settings to check for stable releases of xrime and the installed LaTeX plugin. Choose an update to download and verify the APK, then confirm installation in Android.
+- Turn on **LaTeX formula plugin** to install it with your consent. Installation enables the plugin. Sending a draft to tex.xumin.net still requires a separate tap on **Live formula**.
+- The main app now requests internet access and permission to request package installation. It contacts GitHub only for manual update checks and downloads you approve. These requests exclude keyboard input. See the [privacy notice](PRIVACY.md).
+- Control notifications with the **App notifications** switch. Opening xrime no longer triggers a permission prompt.
+- [xrime-latex 1.0.1](https://github.com/X2M7/xrime-latex/releases/tag/v1.0.1) centers unnumbered display equations within the visible content and renders high-resolution JPEG images. PNG remains available for older plugins and PNG-only editors.
+- The LaTeX keyboard switches commas and periods between Chinese and English in prose and restores math shortcuts inside formulas and commands.
+
 ## xrime 1.0.9 - 2026-12-16
 
 - `/latex` opens one offline article editor for text and formulas. Toggle **Live formula** to send the whole draft to tex.xumin.net after edits. **Stop preview** turns it off. Closing the editor resets the choice. Existing xrime-latex 1.0.0 installations work without an update.

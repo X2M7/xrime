@@ -189,9 +189,6 @@
         <item quantity="other">%2$s 時有 %1$d 個檔案複製失敗。其餘檔案已複製，部署將繼續進行。</item>
     </plurals>
     <string name="data_path_permission_revoked">資料夾存取權限已被撤銷，請重新選擇資料夾。</string>
-    <string name="grant_permission">授予權限</string>
-    <string name="notification_permission_title">沒有通知權限</string>
-    <string name="notification_permission_message">尚未賦予通知權限，因此無法在耗時較長的操作完成後給您發送通知。</string>
     <string name="rime_daemon">Rime 常駐程式</string>
     <string name="restarting_rime">重新啟動 Rime</string>
     <string name="select_current_schema">選擇當前方案</string>

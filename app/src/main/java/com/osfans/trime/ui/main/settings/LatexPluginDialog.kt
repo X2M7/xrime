@@ -3,17 +3,16 @@ package com.osfans.trime.ui.main.settings
 
 import android.app.AlertDialog
 import android.app.Dialog
-import android.content.ActivityNotFoundException
 import android.content.DialogInterface
-import android.content.Intent
 import android.os.Bundle
-import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import com.osfans.trime.R
 import com.osfans.trime.latex.LatexPlugin
 import com.osfans.trime.latex.LatexPlugin.Installation
 import com.osfans.trime.ui.common.dialog.PublicAlertDialogs
+import com.osfans.trime.update.AppUpdates
 import com.osfans.trime.util.toast
 
 /** A single opt-in flow shared by the setup wizard and the settings home. */
@@ -28,7 +27,7 @@ class LatexPluginDialog : DialogFragment() {
 
     override fun onResume() {
         super.onResume()
-        // Returning from the browser/installer must never grant consent by itself.
+        // Re-evaluate if the owner returns from Android settings or an external installer.
         refresh()
     }
 
@@ -44,36 +43,37 @@ class LatexPluginDialog : DialogFragment() {
         }
         alert.setMessage(getString(R.string.latex_plugin_details, getString(status)))
         val action = alert.getButton(DialogInterface.BUTTON_POSITIVE)
-        if (installation != Installation.VERIFIED) {
-            action.setText(R.string.latex_plugin_download)
-            action.setOnClickListener { openReleases() }
-        } else {
-            action.setText(if (enabled) R.string.latex_plugin_disable else R.string.latex_plugin_enable)
-            action.setOnClickListener {
-                if (!enabled && !LatexPlugin.installed(context)) {
-                    refresh()
-                    return@setOnClickListener
+        alert.getButton(DialogInterface.BUTTON_NEGATIVE).isVisible = installation != Installation.UNAVAILABLE
+        when (installation) {
+            Installation.MISSING -> {
+                action.setText(R.string.latex_plugin_download)
+                action.setOnClickListener {
+                    val owner = requireParentFragment()
+                    dismiss()
+                    AppUpdates.installPlugin(owner)
                 }
-                LatexPlugin.setEnabled(context, !enabled)
-                context.toast(if (enabled) R.string.latex_plugin_off else R.string.latex_plugin_on)
-                dismiss()
             }
-        }
-    }
-
-    private fun openReleases() {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, RELEASES.toUri()))
-        } catch (_: ActivityNotFoundException) {
-            requireContext().toast(getString(R.string.latex_plugin_browser_error, RELEASES))
-        } catch (_: SecurityException) {
-            requireContext().toast(getString(R.string.latex_plugin_browser_error, RELEASES))
+            Installation.UNAVAILABLE -> {
+                action.setText(android.R.string.ok)
+                action.setOnClickListener { dismiss() }
+            }
+            Installation.VERIFIED -> {
+                action.setText(if (enabled) R.string.latex_plugin_disable else R.string.latex_plugin_enable)
+                action.setOnClickListener {
+                    if (!enabled && !LatexPlugin.installed(context)) {
+                        refresh()
+                        return@setOnClickListener
+                    }
+                    LatexPlugin.setEnabled(context, !enabled)
+                    context.toast(if (enabled) R.string.latex_plugin_off else R.string.latex_plugin_on)
+                    dismiss()
+                }
+            }
         }
     }
 
     companion object {
         private const val TAG = "xrime-latex"
-        private const val RELEASES = "https://github.com/X2M7/xrime-latex/releases/latest"
 
         fun open(owner: Fragment) {
             val manager = owner.childFragmentManager

@@ -24,4 +24,9 @@
     <string name="settings_shortcuts">Key behavior</string>
     <string name="settings_layout">Layout and display</string>
     <string name="settings_t9">Nine-key pinyin and spelling</string>
+    <string name="settings_notifications">App notifications</string>
+    <string name="settings_notifications_summary">Show setup reminders, configuration progress and sync results</string>
+    <string name="settings_notifications_blocked">Allow notifications for xrime in system settings.</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_update_summary">Current version %1$s</string>
 </resources>

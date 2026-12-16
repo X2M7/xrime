@@ -14,7 +14,7 @@ internal object LatexPlugin {
 
     enum class Installation { MISSING, UNAVAILABLE, VERIFIED }
 
-    private fun preferences(context: Context) = context.getSharedPreferences("xrime_plugins", Context.MODE_PRIVATE)
+    fun preferences(context: Context) = context.getSharedPreferences("xrime_plugins", Context.MODE_PRIVATE)
 
     fun enabled(context: Context): Boolean = try {
         preferences(context).getBoolean(KEY, false)
@@ -36,7 +36,13 @@ internal object LatexPlugin {
         val pm = context.packageManager
         return try {
             @Suppress("DEPRECATION")
-            val provider = pm.resolveContentProvider(AUTHORITY, 0) ?: return Installation.MISSING
+            val provider = pm.resolveContentProvider(AUTHORITY, 0)
+            if (provider == null) {
+                // Disabled or incompatible installs cannot be fixed by re-downloading the same APK.
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(PACKAGE, 0)
+                return Installation.UNAVAILABLE
+            }
             verifyProvider(
                 authority = provider.authority,
                 packageName = provider.packageName,
@@ -46,6 +52,8 @@ internal object LatexPlugin {
                 sameSigner = pm.checkSignatures(context.packageName, PACKAGE) == PackageManager.SIGNATURE_MATCH,
                 permissionGranted = pm.checkPermission(PERMISSION, context.packageName) == PackageManager.PERMISSION_GRANTED,
             )
+        } catch (_: PackageManager.NameNotFoundException) {
+            Installation.MISSING
         } catch (_: SecurityException) {
             Installation.UNAVAILABLE
         }

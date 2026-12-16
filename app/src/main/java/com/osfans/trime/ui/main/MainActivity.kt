@@ -5,7 +5,6 @@
 
 package com.osfans.trime.ui.main
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -32,8 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
-import com.hjq.permissions.Permission
-import com.hjq.permissions.XXPermissions
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.TrimeApplication
@@ -42,7 +39,6 @@ import com.osfans.trime.databinding.ActivityMainBinding
 import com.osfans.trime.ui.common.PublicWindowPilotActivity
 import com.osfans.trime.ui.common.PublicWindowViewInflater
 import com.osfans.trime.ui.common.dialog.LegacyPublicPreferenceDialogFactory
-import com.osfans.trime.ui.common.dialog.PublicAlertDialogs
 import com.osfans.trime.ui.setup.SetupActivity
 import com.osfans.trime.util.item
 import com.osfans.trime.util.parcelable
@@ -61,8 +57,6 @@ open class MainActivity : PublicWindowPilotActivity() {
 
     private lateinit var navController: NavController
     private var testInputPanel: TestInputPanel? = null
-    private var notificationDialog: AlertDialog? = null
-    private var notificationPromptCancelled = false
     private var deferredToolbarMenu: Menu? = null
     private var firstContentPreDraw = false
     private var firstWindowFocusReceived = false
@@ -261,9 +255,6 @@ open class MainActivity : PublicWindowPilotActivity() {
             if (!firstWindowFocusReceived) firstWindowFocusReceived = true
             postContentInflationIfReady()
             postToolbarMenuIfReady()
-            if (toolbarMenuPosted && deferredToolbarMenu == null) {
-                checkNotificationPermission()
-            }
         }
     }
 
@@ -287,10 +278,6 @@ open class MainActivity : PublicWindowPilotActivity() {
             // own the custom title.
             deferredToolbarMenu = null
             setupToolbarMenu(menu)
-            // A permission dialog shown before this window receives focus can
-            // hold up the Setup -> Main focus handoff. Show it only after the
-            // deferred menu is installed and the focus callback has returned.
-            checkNotificationPermission()
         }
     }
 
@@ -391,77 +378,26 @@ open class MainActivity : PublicWindowPilotActivity() {
         super.onStart()
         postContentInflationIfReady()
         postToolbarMenuIfReady()
-        if (toolbarMenuPosted && deferredToolbarMenu == null) {
-            checkNotificationPermission()
-        }
     }
 
     override fun onResume() {
         super.onResume()
         postContentInflationIfReady()
         postToolbarMenuIfReady()
-        if (toolbarMenuPosted && deferredToolbarMenu == null) {
-            checkNotificationPermission()
-        }
     }
 
     override fun onStop() {
         super.onStop()
         testInputPanel?.dismiss()
-        dismissNotificationDialog()
     }
 
     override fun onDestroy() {
         contentInflationRunnable?.let(window.decorView::removeCallbacks)
         contentInflationRunnable = null
         startupShell = null
-        dismissNotificationDialog()
         deferredToolbarMenu = null
         testInputPanel = null
         super.onDestroy()
-    }
-
-    private fun dismissNotificationDialog() {
-        val dialog = notificationDialog
-        notificationDialog = null
-        dialog?.dismiss()
-    }
-
-    private fun checkNotificationPermission() {
-        // Opening the dictionary or layout picker during setup needs no notifications.
-        if (!shouldCheckSetup || isFinishing || isDestroyed || !hasWindowFocus() ||
-            !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
-            notificationPromptCancelled || notificationDialog?.isShowing == true ||
-            XXPermissions.isGranted(this, Permission.POST_NOTIFICATIONS)
-        ) {
-            return
-        }
-        val dialog =
-            PublicAlertDialogs
-                .builder(this)
-                .setIconAttribute(android.R.attr.alertDialogIcon)
-                .setTitle(R.string.notification_permission_title)
-                .setMessage(R.string.notification_permission_message)
-                .setPositiveButton(R.string.grant_permission) { source, _ ->
-                    if (notificationDialog === source && !isFinishing && !isDestroyed &&
-                        lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                    ) {
-                        XXPermissions
-                            .with(this)
-                            .permission(Permission.POST_NOTIFICATIONS)
-                            .request(null)
-                    }
-                }.setNegativeButton(android.R.string.cancel) { _, _ ->
-                    notificationPromptCancelled = true
-                }.setOnCancelListener {
-                    notificationPromptCancelled = true
-                }
-                .create()
-        notificationDialog = dialog
-        dialog.setOnDismissListener {
-            if (notificationDialog === dialog) notificationDialog = null
-        }
-        dialog.show()
     }
 
     companion object {

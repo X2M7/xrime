@@ -19,7 +19,7 @@ def require(condition, message):
 
 def latex_strings(locale):
     strings = {}
-    for path in sorted((APP / "res" / locale).glob("latex*.xml")):
+    for path in [*sorted((APP / "res" / locale).glob("latex*.xml")), APP / "res" / locale / "updater.xml"]:
         for node in ET.parse(path).findall("string"):
             name = node.attrib["name"]
             text = "".join(node.itertext()).strip()
@@ -40,7 +40,7 @@ def check_strings():
         for name, args in default.items():
             require(translated[name] == args, f"{locale}: check placeholders for {name}")
     for path in (APP / "java").rglob("*.kt"):
-        used = set(re.findall(r"\bR\.string\.(latex_\w+)", path.read_text(encoding="utf-8")))
+        used = set(re.findall(r"\bR\.string\.((?:latex|updater)_\w+)", path.read_text(encoding="utf-8")))
         require(used <= default.keys(), f"{path}: missing strings {sorted(used - default.keys())}")
 
 
@@ -50,7 +50,16 @@ def check_privacy():
     manifest = ET.parse(APP / "AndroidManifest.xml").getroot()
     permissions = {n.get(ANDROID + "name") for n in manifest if n.tag.startswith("uses-permission")}
     plugin = "com.x2m7.xrime.latex"
-    require("android.permission.INTERNET" not in permissions, "The keyboard must stay offline")
+    require({"android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES"} <= permissions,
+            "The manual release checker needs HTTPS and install permission")
+    require(manifest.find("application").get(ANDROID + "usesCleartextTraffic") == "false", "Disallow HTTP")
+    result = manifest.find("application/receiver[@" + ANDROID + "name='.update.InstallResultReceiver']")
+    require(result is not None and result.get(ANDROID + "exported") == "false", "Keep the install callback private")
+    source = APP / "java/com/osfans/trime"
+    network = re.compile(r"\b(?:openConnection|openStream|Socket|HttpClient|OkHttpClient|DownloadManager)\b")
+    clients = {str(f.relative_to(source)) for f in source.rglob("*.kt") if network.search(f.read_text(encoding="utf-8"))}
+    require(clients == {"update/GithubReleases.kt"}, f"Review host network entry points: {sorted(clients)}")
+    require("api.github.com" in notice.decode("utf-8"), "Disclose the release check in the privacy notice")
     require(plugin + ".permission.RENDER" in permissions, "Missing renderer permission")
     require(plugin in {n.get(ANDROID + "name") for n in manifest.findall("queries/package")}, "Missing plugin query")
     image = manifest.find("application/provider[@" + ANDROID + "authorities='${applicationId}.latex-image']")

@@ -188,9 +188,6 @@
         <item quantity="other">%2$s 时有 %1$d 个文件复制失败。其余文件已复制，部署将继续进行。</item>
     </plurals>
     <string name="data_path_permission_revoked">数据文件夹访问权限已被撤销，请重新选择文件夹。</string>
-    <string name="grant_permission">授予权限</string>
-    <string name="notification_permission_title">没有通知权限</string>
-    <string name="notification_permission_message">没有发送通知的权限，我们无法在一些耗时操作完成时通知您。</string>
     <string name="rime_daemon">Rime 守护程序</string>
     <string name="restarting_rime">正在重新启动 Rime</string>
     <string name="select_current_schema">选择当前方案</string>

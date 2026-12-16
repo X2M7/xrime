@@ -64,6 +64,28 @@ class LatexPinyinTest : StringSpec({
         pinyin.acceptsLetters(draft) shouldBe true
     }
 
+    "commas and periods follow the text language except inside math and TeX commands" {
+        val pinyin = LatexPinyin()
+        val draft = LatexInput()
+        for (enabled in listOf(false, true)) {
+            pinyin.enabled = enabled
+            val prose = if (enabled) LatexInputMode.PINYIN else LatexInputMode.ABC
+            pinyin.mode(draft) shouldBe prose
+            prose.punctuation(",") shouldBe if (enabled) "，" else ","
+            prose.punctuation(".") shouldBe if (enabled) "。" else "."
+            draft.insert("\\")
+            pinyin.mode(draft) shouldBe LatexInputMode.TEX
+            pinyin.mode(draft).punctuation(",") shouldBe ","
+            draft.insert("textbf")
+            pinyin.mode(draft) shouldBe LatexInputMode.TEX
+            draft.insert("{正文}\\[a")
+            pinyin.mode(draft) shouldBe LatexInputMode.TEX
+            pinyin.mode(draft).punctuation(".") shouldBe "."
+            draft.insert(",b\\]")
+            pinyin.mode(draft) shouldBe prose
+        }
+    }
+
     "tap offsets skip the entire preedit and caret after replacing nihao with 你好" {
         // 第nihao│句 becomes 第你好句
         LatexInput.sourceOffset(0, 1, 5, 3) shouldBe 0

@@ -16,16 +16,15 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Only handles short-lived PNGs with exact read grants. No URI ever resolves to a filesystem path. */
+/** Only handles short-lived images with exact read grants. No URI ever resolves to a filesystem path. */
 class LatexImageProvider : ContentProvider() {
     internal companion object {
-        const val MIME = "image/png"
         val images = LatexImageStore(SystemClock::elapsedRealtime)
     }
 
     override fun onCreate() = true
 
-    private fun png(uri: Uri): ByteArray? {
+    private fun readImage(uri: Uri): ByteArray? {
         val ctx = context ?: return null
         if (uri.scheme != "content" || uri.authority != "${ctx.packageName}.latex-image" ||
             uri.encodedQuery != null || uri.encodedFragment != null
@@ -36,8 +35,10 @@ class LatexImageProvider : ContentProvider() {
         return images.lookup(uri.encodedPath?.removePrefix("/") ?: return null, uid)
     }
 
-    // The MIME type is constant, even for unknown URIs. Do not reveal token validity here.
-    override fun getType(uri: Uri) = MIME
+    // Use the suffix alone, so type queries cannot reveal whether a grant is still valid.
+    override fun getType(uri: Uri) = LatexImageFormat.entries.find {
+        uri.lastPathSegment?.endsWith(".${it.extension}") == true
+    }?.mime
 
     override fun query(
         uri: Uri,
@@ -47,17 +48,18 @@ class LatexImageProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor? {
         if (selection != null || selectionArgs != null || sortOrder != null) return null
-        val image = png(uri) ?: return null
+        val image = readImage(uri) ?: return null
+        val name = LatexImageFormat.detect(image)?.fileName ?: return null
         val columns = projection ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         if (columns.any { it != OpenableColumns.DISPLAY_NAME && it != OpenableColumns.SIZE }) return null
         return MatrixCursor(columns).apply {
-            addRow(columns.map { if (it == OpenableColumns.SIZE) image.size.toLong() else "formula.png" })
+            addRow(columns.map { if (it == OpenableColumns.SIZE) image.size.toLong() else name })
         }
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException()
-        val image = png(uri) ?: throw FileNotFoundException()
+        val image = readImage(uri) ?: throw FileNotFoundException()
         val directory = context?.cacheDir ?: throw FileNotFoundException()
         // Some editors seek or reopen the image. Unlink before writing any bytes, then hand
         // out only the independent, read-only descriptor. Even a crash leaves no image file.

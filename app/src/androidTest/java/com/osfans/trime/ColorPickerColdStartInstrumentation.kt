@@ -78,9 +78,8 @@ class ColorPickerColdStartInstrumentation : Instrumentation() {
                 while (!node.isClickable && node.parent != null) node = checkNotNull(node.parent)
                 check(node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Could not click $text" }
             }
-            val notificationTitle = targetContext.getString(R.string.notification_permission_title)
             waitUntil("settings page or setup wizard") {
-                findText(title) != null || findText(notificationTitle) != null ||
+                findText(title) != null ||
                     findText(targetContext.getString(R.string.setup__skip)) != null
             }
             if (findText(targetContext.getString(R.string.setup__skip)) != null) {
@@ -95,7 +94,6 @@ class ColorPickerColdStartInstrumentation : Instrumentation() {
             }
             fun findPreference() = findText(title)
             waitUntil("theme settings preference") {
-                if (findText(notificationTitle) != null) clickText(targetContext.getString(android.R.string.cancel))
                 findPreference() != null
             }
             check(main { themeField.get(null) == null }) { "Theme initialized before the settings preference was clicked" }

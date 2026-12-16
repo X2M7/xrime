@@ -190,9 +190,6 @@
         <item quantity="other">%1$d files failed during %2$s. Remaining files were copied and deployment can continue.</item>
     </plurals>
     <string name="data_path_permission_revoked">Data folder access was revoked. Please select the folder again.</string>
-    <string name="grant_permission">Grant permission</string>
-    <string name="notification_permission_title">No Notification Permission</string>
-    <string name="notification_permission_message">Without the permission to post notifications, we are not able to notify you when some time-consuming operations are done.</string>
     <string name="rime_daemon">Rime Daemon</string>
     <string name="restarting_rime">Restarting Rime</string>
     <string name="select_current_schema">Select current schema</string>

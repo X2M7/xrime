@@ -27,24 +27,25 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 internal object LatexImage {
-    private const val MIME = LatexImageProvider.MIME
+    fun preferJpeg(info: EditorInfo) = LatexImageFormat.preferJpeg { EditorInfoCompat.getContentMimeTypes(info) }
 
     suspend fun insert(
         context: Context,
         info: EditorInfo,
         connection: InputConnection,
-        png: ByteArray,
+        bytes: ByteArray,
         stillCurrent: () -> Boolean,
     ): Boolean {
         val ime = context as? InputMethodService ?: return false
         val uid = ime.currentInputBinding?.uid ?: return false
         val target = info.packageName?.takeIf { it.isNotBlank() } ?: return false
         if (EditorPolicy.privacy(info, manual = false).active) return false
-        if (!acceptsClipboardImageMime(MIME) { EditorInfoCompat.getContentMimeTypes(info) }) return false
+        val format = LatexImageFormat.detect(bytes) ?: return false
+        if (!acceptsClipboardImageMime(format.mime) { EditorInfoCompat.getContentMimeTypes(info) }) return false
         fun current() = stillCurrent() && ime.currentInputBinding?.uid == uid &&
             ime.currentInputEditorInfo === info && ime.currentInputConnection === connection
-        return deliver(context, png, uid, ::current) { uri, claim ->
-            val content = InputContentInfoCompat(uri, ClipDescription("formula.png", arrayOf(MIME)), null)
+        return deliver(context, bytes, uid, ::current) { uri, claim ->
+            val content = InputContentInfoCompat(uri, ClipDescription(format.fileName, arrayOf(format.mime)), null)
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
                 InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
             } else {
@@ -66,12 +67,13 @@ internal object LatexImage {
     }
 
     /** Invoked only by a separate user gesture when inline insertion is unavailable. */
-    suspend fun share(context: Context, png: ByteArray, stillCurrent: () -> Boolean): Boolean =
-        deliver(context, png, null, stillCurrent) { uri, claim ->
+    suspend fun share(context: Context, bytes: ByteArray, stillCurrent: () -> Boolean): Boolean {
+        val format = LatexImageFormat.detect(bytes) ?: return false
+        return deliver(context, bytes, null, stillCurrent) { uri, claim ->
             val send = Intent(Intent.ACTION_SEND).apply {
-                type = MIME
+                type = format.mime
                 putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData("formula.png", arrayOf(MIME), ClipData.Item(uri))
+                clipData = ClipData(format.fileName, arrayOf(format.mime), ClipData.Item(uri))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -79,10 +81,11 @@ internal object LatexImage {
             context.startActivity(chooser)
             true
         }
+    }
 
     private suspend fun deliver(
         context: Context,
-        png: ByteArray,
+        bytes: ByteArray,
         targetUid: Int?,
         stillCurrent: () -> Boolean,
         send: suspend (uri: Uri, claim: () -> Boolean) -> Boolean,
@@ -90,7 +93,7 @@ internal object LatexImage {
         val epoch = PrivacyModeState.observeOrdinaryPersistence() ?: return false
         if (!stillCurrent()) return false
         val app = context.applicationContext
-        val token = LatexImageProvider.images.issue(png, targetUid) ?: return false
+        val token = LatexImageProvider.images.issue(bytes, targetUid) ?: return false
         val uri = Uri.Builder().scheme("content").authority("${app.packageName}.latex-image").appendPath(token).build()
         val expire = Runnable {
             LatexImageProvider.images.revoke(token)

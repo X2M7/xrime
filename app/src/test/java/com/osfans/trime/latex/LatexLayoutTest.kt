@@ -50,6 +50,49 @@ class LatexLayoutTest : StringSpec({
             pinyin.keys.takeLast(7)[2].click shouldBe Plain(",")
             pinyin.keys.takeLast(7)[4].click shouldBe Plain(".")
         }
+        "$file follows the cursor and language without moving the two punctuation keys" {
+            val draft = LatexInput()
+            val input = LatexPinyin()
+            val originals = listOf(bottom[2], bottom[4])
+            fun check(taps: List<String>, holds: List<String>) {
+                val keys = originals.map { requireNotNull(LatexLayout.LETTERS.punctuation(it, input.mode(draft))) }
+                keys.map { it.label } shouldBe taps
+                keys.map { (it.click as Inline).text } shouldBe taps
+                keys.map { it.hint } shouldBe holds
+                keys.map { (it.longClick as Inline).text } shouldBe holds
+                keys.map { it.width } shouldBe originals.map { it.width }
+            }
+            val shortcuts = listOf("_", "\\")
+            val english = listOf(",", ".")
+            val chinese = listOf("，", "。")
+            check(english, shortcuts)
+            input.enabled = true
+            check(chinese, shortcuts)
+            draft.insertPair("$$")
+            check(shortcuts, listOf("^", "."))
+            draft.insert("x")
+            draft.step(1)
+            check(chinese, shortcuts)
+            input.enabled = false
+            check(english, shortcuts)
+            draft.step(-1)
+            check(shortcuts, listOf("^", "."))
+            draft.step(1)
+            check(english, shortcuts)
+            (main.keys[5].longClick as Inline).commit shouldBe "^"
+        }
+        "$file localizes literal punctuation on auxiliary pages and preserves decimal input" {
+            for (page in listOf(LatexLayout.SYMBOLS, LatexLayout.NUMBER)) {
+                val keys = page.layout(theme).keys
+                for (mode in LatexInputMode.entries) {
+                    val punctuation = keys.mapNotNull { page.punctuation(it, mode) }
+                    val comma = if (mode == LatexInputMode.PINYIN) "，" else ","
+                    val dot = if (mode == LatexInputMode.PINYIN && page == LatexLayout.SYMBOLS) "。" else "."
+                    punctuation.map { it.label }.sorted() shouldBe listOf(comma, dot).sorted()
+                    punctuation.map { (it.click as Inline).commit } shouldBe punctuation.map { it.label }
+                }
+            }
+        }
         "$file allows literal punctuation and TeX commands without using external editor actions" {
             val symbols = LatexLayout.SYMBOLS.layout(theme)
             val number = LatexLayout.NUMBER.layout(theme)

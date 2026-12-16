@@ -24,4 +24,9 @@
     <string name="settings_shortcuts">按鍵行為</string>
     <string name="settings_layout">佈局與顯示</string>
     <string name="settings_t9">九鍵拼音與校正</string>
+    <string name="settings_notifications">應用程式通知</string>
+    <string name="settings_notifications_summary">顯示設定提醒、設定進度與同步結果</string>
+    <string name="settings_notifications_blocked">請在系統設定中允許 xrime 傳送通知。</string>
+    <string name="settings_check_updates">檢查更新</string>
+    <string name="settings_update_summary">目前版本 %1$s</string>
 </resources>

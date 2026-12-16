@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="latex_plugin_title">LaTeX 公式插件</string>
-    <string name="latex_plugin_summary">可选 · 输入 /latex，将公式或正文转成图片</string>
-    <string name="latex_plugin_details">%1$s\n\n输入 /latex 在本地编辑。用「拼音」写中文，用「ABC」输入命令，公式请加定界符，如 $x^2$。\n\n点「公式联网」开启本次实时预览。插件会将整篇草稿（含粘贴内容）发送到 tex.xumin.net，之后每次编辑停顿约 0.5 秒会再次发送。拼音候选留在本地。点预览图可插入图片。点「停止联网」或退出即可关闭联网。\n\n网址含有输入内容，可能被记录或缓存。请勿输入敏感信息。</string>
-    <string name="latex_plugin_missing">可选安装。请在 GitHub 下载并安装 xrime-latex 的 APK，再回到这里启用。若暂无安装包，可直接跳过。</string>
+    <string name="latex_plugin_summary">输入/latex打开</string>
+    <string name="latex_plugin_setup_summary">可选 · 输入 /latex，将公式或正文转成图片</string>
+    <string name="latex_plugin_details">%1$s\n\n输入 /latex 在本地编辑。用「拼音」写中文，用「ABC」输入命令，公式请加定界符，如 $x^2$。\n\n只有点「公式联网」开启实时预览后，插件才会将整篇草稿（含粘贴内容）发送到 tex.xumin.net。之后每次编辑停顿约 0.5 秒会再次发送。拼音候选留在本地。点预览图可插入图片。点「停止联网」或退出即可关闭联网。\n\n网址含有输入内容，可能被记录或缓存。请勿输入敏感信息。</string>
+    <string name="latex_plugin_missing">同意后，xrime 将从 GitHub 下载并验证 xrime-latex。请按系统提示确认安装，安装成功后会自动启用插件。</string>
     <string name="latex_plugin_unavailable">无法验证插件。请检查插件是否已停用，并确认它和 xrime 的应用签名一致。</string>
     <string name="latex_plugin_on">LaTeX 公式插件已启用</string>
     <string name="latex_plugin_off">LaTeX 公式插件已安装，未启用</string>
-    <string name="latex_plugin_download">前往 GitHub 下载</string>
+    <string name="latex_plugin_download">同意并安装</string>
     <string name="latex_plugin_enable">启用插件</string>
     <string name="latex_plugin_disable">停用插件</string>
-    <string name="latex_plugin_browser_error">请用浏览器打开以下地址下载插件。\n%1$s</string>
 </resources>

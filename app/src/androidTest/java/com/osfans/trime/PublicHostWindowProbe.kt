@@ -242,12 +242,6 @@ internal object PublicHostWindowProbe {
 
         private fun active(activity: Activity): Boolean = !activity.isFinishing && !activity.isDestroyed && activity in resumed
 
-        // Only observes a field in our own Activity; no Android/AppCompat private Window API.
-        private fun notification(activity: MainActivity): AlertDialog? = MainActivity::class.java.getDeclaredField("notificationDialog").run {
-            isAccessible = true
-            get(activity) as AlertDialog?
-        }
-
         private fun touch(view: View) {
             val position = main {
                 val visible = Rect()
@@ -347,25 +341,9 @@ internal object PublicHostWindowProbe {
                 main {
                     active(activity) && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                         activity.findViewById<Toolbar>(R.id.toolbar)?.menu?.size() == 6 &&
-                        (activity.hasWindowFocus() || notification(activity)?.isShowing == true)
+                        activity.hasWindowFocus()
                 }
             }
-            val dialog = main { notification(activity)?.takeIf { it.isShowing } }
-            if (dialog != null) {
-                marker("notification_inspection_begin")
-                val button = main {
-                    check(dialog.javaClass == AlertDialog::class.java)
-                    check(dialog.window?.decorView?.isShown == true)
-                    report.put("notification_platform_dialog_observed", true)
-                    checkNotNull(dialog.getButton(AlertDialog.BUTTON_NEGATIVE))
-                }
-                touch(button)
-                await("Actual notification Cancel did not restore the host focus") {
-                    main { !dialog.isShowing && active(activity) && activity.hasWindowFocus() }
-                }
-                marker("notification_inspection_end")
-            }
-            await("Main host focus did not settle") { main { active(activity) && activity.hasWindowFocus() } }
         }
 
         private fun launchMain(advanced: Boolean = false): MainActivity {

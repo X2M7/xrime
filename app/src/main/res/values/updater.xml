@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="updater_checking">Checking GitHub releases…</string>
+    <string name="updater_check_failed">Could not check GitHub releases. Check your connection and try again.</string>
+    <string name="updater_available">%1$s %2$s is available</string>
+    <string name="updater_partial">Could not check the other package.</string>
+    <string name="updater_latest">You have the latest stable version.</string>
+    <string name="updater_update">Update xrime</string>
+    <string name="updater_plugin">Update plugin</string>
+    <string name="updater_permission">Allow xrime to install apps in Android settings. Return here to download and verify the APK, then confirm the installation.</string>
+    <string name="updater_settings">Open settings</string>
+    <string name="updater_permission_denied">Installation was not allowed. No APK was downloaded.</string>
+    <string name="updater_progress">Downloading %1$s %2$s · %3$d%%</string>
+    <string name="updater_download_failed">Download or file verification failed. Please try again.</string>
+    <string name="updater_invalid">The app, version, architecture or signature does not match. Installation stopped.</string>
+    <string name="updater_failed">Installation failed. Check available storage and installation permissions.</string>
+    <string name="updater_interrupted">Update interrupted. Check for updates again.</string>
+    <string name="updater_installed">Update installed</string>
+    <string name="updater_system_verification">Android could not verify the developer. Installation stopped.</string>
+</resources>

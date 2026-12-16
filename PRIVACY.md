@@ -13,7 +13,11 @@ xrime 基于同文输入法和 Rime。输入法需要处理你在当前应用中
 
 密码输入框、应用请求不进行个性化学习的输入框，以及手动开启的隐私模式会启用隐私限制，例如暂停学习、剪贴板历史和朗读。切换前已获准写入的剪贴板操作可能仍会完成；切换后开始的操作不会因此获准。不同应用、安卓版本和外部服务的行为不完全由 xrime 控制，请勿将这一模式视为对所有系统或第三方记录的保证。
 
-以下操作可能将内容交给其他应用或服务：
+只有当你点「检查更新」或同意安装 LaTeX 公式插件时，xrime 主程序才会联系 GitHub。检查更新会查询主程序和已安装插件的最新正式版信息，在本地比较版本号，选择更新后才下载 APK。主程序不会定期检查更新，也不会向 GitHub 发送输入内容、拼音候选、草稿、词典或剪贴板内容。
+
+查询和下载仅通过 HTTPS 访问 api.github.com、github.com、release-assets.githubusercontent.com 和 objects.githubusercontent.com。GitHub 可看到你的 IP 地址和请求的文件名，其中可能包含目标版本和处理器架构。xrime 核对 APK 的 SHA-256、包名、版本、签名和主程序架构后，交由 Android 提示你确认安装。通过此流程安装成功的插件会自动启用，联网预览仍需单独开启。
+
+以下操作也可能将内容交给其他应用或服务。
 
 - 你主动选择网页搜索、分享或打开链接时，相关文本或地址会交给你选择的浏览器、搜索应用或分享目标；其处理方式由对方决定。
 - 启用按键或上屏朗读时，需朗读的内容会交给设备所选的文字转语音（TTS）引擎。语音输入使用你选择的其他输入法或系统服务，它们可能具有各自的隐私政策和网络行为。
@@ -23,7 +27,7 @@ xrime 基于同文输入法和 Rime。输入法需要处理你在当前应用中
 - 你在支持图片的编辑器中选择粘贴剪贴板图片时，目标应用会获得该图片的临时只读访问权限。约 15 分钟后不能再打开该图片，延迟读取可能失败；已经打开的文件或接收方保存的副本无法撤回。
 - 自定义主题和配置可以定义打开链接、调用其他应用或使用当前文本的动作。安装或使用第三方配置前，请检查其来源与命令。
 
-xrime 的主清单声明了开机接收、振动、通知和调用同签名公式插件的权限。仅独立插件申请联网权限。实际可用的系统权限还取决于安卓版本及最终构建。外部应用与服务请求的权限由其自身管理。
+xrime 主程序声明了联网、请求安装应用、接收开机广播、振动、通知和调用同签名公式插件的权限。你可以在设置中开关「应用通知」。只有主动开启时，xrime 才会按需请求系统通知权限。独立插件使用自己的联网权限预览正文。实际权限取决于 Android 版本和系统设置，其他应用与服务自行管理其权限。
 
 # xrime 隱私說明
 
@@ -37,7 +41,11 @@ xrime 以同文輸入法和 Rime 為基礎。為了提供候選詞和輸入功�
 
 在密碼欄位、應用程式要求停用個人化學習的輸入欄位，或你手動開啟隱私模式時，xrime 會啟用隱私限制，例如暫停學習、記錄剪貼簿歷史和朗讀。切換前已獲准寫入剪貼簿的操作仍可能完成。切換後才開始的操作不會因此獲得授權。xrime 無法完全控制不同應用程式、Android 版本及外部服務的行為，因此隱私模式無法保證系統或第三方不會留下記錄。
 
-使用下列功能時，其他應用程式或服務可能會收到相關內容。
+只有當你點選「檢查更新」或同意安裝 LaTeX 公式外掛時，xrime 主程式才會連線至 GitHub。檢查更新會查詢主程式和已安裝外掛的最新正式版資訊，在本機比較版本號，選擇更新後才會下載 APK。主程式不會定期檢查更新，也不會將輸入內容、拼音候選詞、草稿、詞典或剪貼簿內容傳送至 GitHub。
+
+查詢和下載僅透過 HTTPS 存取 api.github.com、github.com、release-assets.githubusercontent.com 和 objects.githubusercontent.com。GitHub 可看到你的 IP 位址和請求的檔名，其中可能包含目標版本和處理器架構。xrime 核對 APK 的 SHA-256、套件名稱、版本、簽章和主程式架構後，交由 Android 提示你確認安裝。透過此流程安裝成功的外掛會自動啟用，連線預覽仍需另外開啟。
+
+使用下列功能時，其他應用程式或服務也可能會收到相關內容。
 
 - 你主動選擇網頁搜尋、分享或開啟連結時，相關文字或網址會交給你選擇的瀏覽器、搜尋應用程式或分享對象，由對方決定如何處理。
 - 開啟按鍵朗讀或輸入文字朗讀時，需要朗讀的內容會交給裝置選用的文字轉語音（TTS）引擎。語音輸入會使用你選擇的其他輸入法或系統服務，這些服務可能有各自的隱私權政策及網路使用方式。
@@ -47,7 +55,7 @@ xrime 以同文輸入法和 Rime 為基礎。為了提供候選詞和輸入功�
 - 在支援圖片的編輯器中貼上剪貼簿圖片時，目標應用程式會取得該圖片的暫時唯讀存取權。約 15 分鐘後就無法再開啟該圖片，因此延遲讀取可能失敗。已開啟的檔案或接收方儲存的副本無法撤回。
 - 自訂主題和設定可以定義開啟連結、啟動其他應用程式或使用目前文字的動作。安裝或使用第三方設定前，請檢查其來源與指令。
 
-xrime 的主要資訊清單宣告了接收開機廣播、震動、通知和呼叫同簽章公式外掛的權限。僅獨立外掛要求網路權限。實際可用的系統權限還取決於 Android 版本及最終建置內容。外部應用程式和服務自行管理其要求的權限。
+xrime 主程式宣告了網路存取、要求安裝應用程式、接收開機廣播、震動、通知和呼叫同簽章公式外掛的權限。你可以在設定中開關「應用程式通知」。只有主動開啟時，xrime 才會視需要要求系統通知權限。獨立外掛使用自己的網路權限預覽正文。實際權限取決於 Android 版本和系統設定，其他應用程式和服務自行管理其權限。
 
 # xrime privacy notice
 
@@ -61,7 +69,11 @@ On Android 7.0 and later, xrime skips system clipboard entries marked as sensiti
 
 Password fields, editors that request no personalized learning, and manually enabled privacy mode activate restrictions such as suspending learning, clipboard history, and speech feedback. Clipboard writes already authorized before a transition may still finish; a later operation does not gain authorization from that earlier approval. xrime cannot control every behavior of Android, other apps, or external services; privacy mode is not a guarantee that they keep no records.
 
-Some user-initiated or optional features transfer information to other apps or services:
+The main xrime app contacts GitHub only when you tap Check for updates or agree to install the LaTeX formula plugin. An update check retrieves the latest stable release information for xrime and the plugin if installed. The app compares versions on your device and downloads an APK only if you choose to update. It does not check on a schedule or send typed text, pinyin candidates, drafts, dictionaries or clipboard contents to GitHub.
+
+These requests use HTTPS and are limited to api.github.com, github.com, release-assets.githubusercontent.com and objects.githubusercontent.com. GitHub can see your IP address and the requested filename, which may include the target version and processor architecture. xrime verifies the APK's SHA-256 digest, package name, version and signature. It also checks the processor architecture for the main app. Android then asks you to confirm installation. Installing the plugin this way enables it automatically. You still need to turn on live preview separately.
+
+Other optional features may transfer information to apps or services.
 
 - Web search, sharing, or opening a link passes relevant text or an address to the chosen browser, search app, or recipient. That service controls its own processing.
 - When keypress or commit speech feedback is enabled, text to be spoken is passed to the selected text-to-speech engine. Voice input uses another selected input method or system service, which may have its own privacy and network practices.
@@ -71,4 +83,4 @@ Some user-initiated or optional features transfer information to other apps or s
 - Pasting a clipboard image into a supporting editor gives that app temporary read-only access. New opens are rejected after about 15 minutes, so delayed reads may fail; already opened files and copies saved by the recipient cannot be recalled.
 - Custom themes and configuration can define actions that open links, launch other apps, or use current text. Review the source and commands of third-party configuration before using it.
 
-The main xrime manifest declares boot reception, vibration, notifications and access to the same-signed formula plugin. Only the separate plugin requests internet access. Actual system permissions also depend on the Android version and final build; other apps and services manage their own permissions.
+The main app declares permissions for internet access, requesting app installation, receiving boot broadcasts, vibration, notifications and access to the formula plugin signed with the same key. You can switch App notifications on or off in settings. xrime requests notification permission only when you turn notifications on and the system requires it. The plugin uses its own internet permission to render previews. Available permissions depend on your Android version and system settings. Other apps and services manage their own permissions.
