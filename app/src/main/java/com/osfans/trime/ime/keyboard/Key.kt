@@ -292,7 +292,12 @@ class Key(
 
     fun getCode(behavior: KeyBehavior): Int = getAction(behavior)?.code ?: KeyEvent.KEYCODE_UNKNOWN
 
+    // Keep the built-in Shift key and its popup in sync without overriding custom theme labels.
+    private val shiftIcon: String?
+        get() = if (label == FullPinyinLayout.SHIFT_ICON && isShift) FullPinyinLayout.shiftIcon(parent.isShifted, isOn) else null
+
     fun getLabel(): String {
+        shiftIcon?.let { return it }
         val action = keyAction
         val ascii = RimeDaemon.readCached { statusCached.let { it.isAsciiMode || it.isAsciiPunct } } ?: true
         return when {
@@ -305,7 +310,7 @@ class Key(
     }
 
     fun getPreviewText(behavior: KeyBehavior): String = when (behavior) {
-        KeyBehavior.CLICK -> keyAction?.getPreview(parent).orEmpty()
+        KeyBehavior.CLICK -> shiftIcon ?: keyAction?.getPreview(parent).orEmpty()
         else -> getAction(behavior)?.getPreview(parent).orEmpty()
     }
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.9 - 2026-12-16
+
+- `/latex` opens one offline article editor for text and formulas. Toggle **Live formula** to send the whole draft to tex.xumin.net after edits. **Stop preview** turns it off. Closing the editor resets the choice. Existing xrime-latex 1.0.0 installations work without an update.
+- Use local pinyin candidates alongside TeX commands and inline math. Space selects the first candidate while composing. Colored dots mark spaces in the editor only.
+- Shift now sits next to Z in the math layout, and the dollar pair shortcut moves to the bottom row. The standard and math keyboards share distinct Shift and Caps Lock icons.
+
 ## xrime 1.0.8 - 2026-12-16
 
 - Install and enable the optional [xrime-latex plugin](https://github.com/X2M7/xrime-latex/releases/tag/v1.0.0) during setup or from Settings. The keyboard itself still has no Internet permission.

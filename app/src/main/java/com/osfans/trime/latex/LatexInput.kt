@@ -35,24 +35,15 @@ internal class LatexCommand {
 
 /** A draft lives in the IME only, and is never fed to the language model. */
 internal class LatexInput {
-    enum class Mode { FORMULA, ARTICLE }
-
-    var mode: Mode? = null
+    var live = false
         private set
-    val article get() = mode == Mode.ARTICLE
-    val limit get() = if (article) ARTICLE_LIMIT else LIMIT
 
-    // An article can contain pasted text. Never turn its draft into a live formula.
-    fun choose(mode: Mode) {
-        check(this.mode == null)
-        this.mode = mode
-    }
+    fun toggleLive() { live = !live }
 
-    fun shouldRender(explicit: Boolean) = hasExpression && when (mode) {
-        Mode.FORMULA -> true
-        Mode.ARTICLE -> explicit
-        null -> false
-    }
+    val shouldRender get() = live && hasExpression
+
+    // Preserve UTF-16 offsets for touch hit-testing. These marks are display-only.
+    val visibleText get() = text.replace(' ', '·').replace('\t', '→').replace('　', '□')
 
     var text: String = ""
         private set
@@ -80,9 +71,9 @@ internal class LatexInput {
     }
 
     fun insert(value: String): Boolean {
-        val normalized = if (article) value.replace("\r\n", "\n").replace('\r', '\n') else value
-        if (normalized.length > limit - text.length || normalized.isEmpty() ||
-            normalized.any { it.isISOControl() && !(article && (it == '\n' || it == '\t')) }
+        val normalized = value.replace("\r\n", "\n").replace('\r', '\n')
+        if (normalized.length > ARTICLE_LIMIT - text.length || normalized.isEmpty() ||
+            normalized.any { it.isISOControl() && it != '\n' && it != '\t' }
         ) return false
         replace(cursor, cursor, normalized)
         return true
@@ -95,6 +86,8 @@ internal class LatexInput {
         pairs.add((cursor - 1)..cursor)
         return true
     }
+
+    fun emptyPairAt(start: Int) = (start..start + 1) in pairs
 
     fun move(position: Int) {
         val next = position.coerceIn(0, text.length)
@@ -117,7 +110,12 @@ internal class LatexInput {
     }
 
     companion object {
-        const val LIMIT = 512
         const val ARTICLE_LIMIT = 4096
+
+        // The displayed spelling and caret are replaced by the selected word at commit time.
+        fun sourceOffset(touch: Int, before: Int, spellingLength: Int, after: Int): Int = when {
+            touch < before -> touch
+            else -> after + (touch - before - spellingLength - 1).coerceAtLeast(0)
+        }
     }
 }

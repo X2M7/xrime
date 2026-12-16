@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: xrime checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/xrime-checks.yml'
+      - 'script/ci/check_xrime.py'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/src/main/java/**/*.kt'
+      - 'app/src/main/res/values*/latex*.xml'
+      - 'app/src/main/res/raw/privacy_notice.md'
+      - 'PRIVACY.md'
+      - 'release.properties'
+      - 'README*.md'
+      - 'site/index.html'
+      - 'site/dictionaries/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Android strings, privacy and release links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 script/ci/check_xrime.py

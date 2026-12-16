@@ -1,27 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="latex_mode_network">公式即時傳送至 tex.xumin.net。正文僅在點選「連線預覽」時傳送。網址含有內容，可能被記錄或快取。</string>
+    <string name="latex_mode_network">連線後，正文即時傳送至 tex.xumin.net</string>
     <string name="latex_mode_allow">公式連線</string>
-    <string name="latex_mode_cancel">取消</string>
     <string name="latex_mode_close">退出 LaTeX 模式</string>
-    <string name="latex_mode_start">輸入公式後在這裡預覽</string>
+    <string name="latex_mode_start">正文正即時傳送至 tex.xumin.net</string>
     <string name="latex_mode_waiting">正在編譯…</string>
-    <string name="latex_mode_error">請檢查公式或網路，點此重試</string>
     <string name="latex_mode_insert">點選插入圖片</string>
     <string name="latex_mode_source">原始碼</string>
     <string name="latex_mode_fallback">目前無法插入圖片，可分享圖片或插入原始碼</string>
     <string name="latex_mode_share">分享</string>
-    <string name="latex_mode_limit">公式最多 512 個字元</string>
     <string name="latex_mode_failed">插入或分享失敗</string>
-    <string name="latex_mode_example">例如 E=mc^2</string>
-    <string name="latex_article_choose">正文排版</string>
     <string name="latex_article_paste">貼上</string>
     <string name="latex_article_newline">換行</string>
-    <string name="latex_article_render">連線預覽</string>
-    <string name="latex_article_empty">請先輸入或貼上正文</string>
-    <string name="latex_article_example">輸入或貼上正文，空行分段。公式用 $…$ 或 $$…$$。</string>
+    <string name="latex_article_example">輸入正文，公式用 $…$</string>
     <string name="latex_article_limit">正文最多 4096 個字元，請分段並檢查特殊字元</string>
     <string name="latex_article_no_text">剪貼簿沒有可用的非敏感文字</string>
-    <string name="latex_article_error">正文預覽失敗。請檢查語法、網路，或將長文分段後重試。</string>
+    <string name="latex_article_error">預覽失敗，檢查語法、篇幅或網路後點此重試</string>
+    <string name="latex_mode_stop">停止連線</string>
+    <string name="latex_pinyin">拼音</string>
 </resources>

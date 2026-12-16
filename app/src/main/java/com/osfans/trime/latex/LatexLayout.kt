@@ -30,10 +30,7 @@ internal enum class LatexLayout(val grid: FullPinyinLayout?) {
         val base = grid.layout(source.copy(keys = templates, labelTransform = TextKeyboard.LabelTransform.NONE))
         return base.copy(keys = base.keys.map { key ->
             when (key.click) {
-                Plain("Shift_L") -> key.pair()
-                Plain("Keyboard_native") -> if (this == SYMBOLS) key.pair() else key.copy(
-                    click = Plain("Shift_L"), longClick = null, label = "⇧", keyTextSize = 23f,
-                )
+                Plain("Keyboard_native") -> key.pair()
                 Plain(",") -> key.shortcut("_", "^").copy(keyTextOffsetY = -8f)
                 Plain(".") -> key.shortcut("\\", ".")
                 Plain("space") -> key.copy(longClick = null)
@@ -101,7 +98,7 @@ internal enum class LatexLayout(val grid: FullPinyinLayout?) {
         val actions = mapOf(
             "T9_backspace" to PresetKey(label = "ic@backspace_outline", send = "BackSpace", repeatable = true),
             "space" to PresetKey(label = "ic@keyboard_space", send = "space", slideCursor = true),
-            "Shift_L" to PresetKey(label = "⇧", send = "Shift_L"),
+            "Shift_L" to PresetKey(label = FullPinyinLayout.SHIFT_ICON, send = "Shift_L"),
             "Right" to PresetKey(label = "→", send = "Right"),
             "Left" to PresetKey(label = "←", send = "Left"),
             "Keyboard_number" to PresetKey(label = "123", send = "Eisu_toggle", select = "number"),

@@ -820,6 +820,11 @@ class Rime :
         getRimeRawInput()
     }
 
+    override suspend fun latexPinyin(input: String): List<String> = withRimeContext {
+        // No emitResponse: this lookup has no external editor, commit or preedit.
+        lookupLatexPinyin(input).asList()
+    }
+
     override suspend fun setRuntimeOption(
         option: String,
         value: Boolean,
@@ -1354,6 +1359,9 @@ class Rime :
 
         @JvmStatic
         external fun getRimeRawInput(): String
+
+        @JvmStatic
+        private external fun lookupLatexPinyin(input: String): Array<String>
 
         @JvmStatic
         external fun getRimeCaretPos(): Int
