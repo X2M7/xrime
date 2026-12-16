@@ -405,13 +405,11 @@ internal class LatexPanel(
             setBackgroundColor(Color.WHITE)
             scaleType = ImageView.ScaleType.FIT_CENTER
             adjustViewBounds = true
+            // Set the insets before ImageView computes its fit matrix. The already visible
+            // preview row includes both 2 dp margins. Keep the entire row tappable.
+            val inset = maxOf(dp(4), (candidate.width - dp(4) - dp(value.bitmap.width)) / 2)
+            setPadding(inset, dp(3), inset, dp(3))
             setImageBitmap(value.bitmap)
-            // Short inline expressions would otherwise fill the entire keyboard width.
-            // Limit their scale to one dp per source pixel and keep the full tap target.
-            doOnLayout {
-                val inset = maxOf(dp(4), (it.width - dp(value.bitmap.width)) / 2)
-                setPadding(inset, dp(3), inset, dp(3))
-            }
             contentDescription = ui.getString(R.string.latex_mode_insert)
             setOnClickListener { send(value, share = false) }
         }
