@@ -32,12 +32,16 @@ class LatexLayoutTest : StringSpec({
         }
         "$file assigns the three math shortcuts only in the formula draft" {
             val slot = pinyin.keys.indexOfFirst { it.click == Plain("T9_separator") }
-            val shortcuts = listOf(main.keys[slot], bottom[2], bottom[4])
+            val shortcuts = listOf(bottom[1], bottom[2], bottom[4])
             shortcuts.map { it.label } shouldBe listOf("$$", "_", "\\")
             shortcuts.map { (it.click as Inline).text } shouldBe shortcuts.map { it.label }
             shortcuts.map { it.hint } shouldBe listOf("{}", "^", ".")
             shortcuts.map { (it.longClick as Inline).text } shouldBe shortcuts.map { it.hint }
-            bottom[1].click shouldBe Plain("Shift_L")
+            main.keys[slot].click shouldBe Plain("Shift_L")
+            main.keys[slot].label shouldBe FullPinyinLayout.SHIFT_ICON
+            main.keys[slot].longClick shouldBe null
+            main.keys.count { it.click == Plain("Shift_L") } shouldBe 1
+            LatexLayout.SYMBOLS.layout(theme).keys.takeLast(7)[1] shouldBe bottom[1]
             bottom[3].click shouldBe Plain("space")
             bottom[3].longClick shouldBe null
             bottom.last().click shouldBe Plain("Right")

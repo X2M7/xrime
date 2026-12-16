@@ -3,7 +3,7 @@
 <resources>
     <string name="latex_plugin_title">LaTeX 公式插件</string>
     <string name="latex_plugin_summary">可选 · 输入 /latex，将公式或正文转成图片</string>
-    <string name="latex_plugin_details">%1$s\n\n输入 /latex，选择「公式联网」或「正文排版」。公式会随编辑实时发送到 tex.xumin.net。正文可在本地输入或粘贴，点「联网预览」才会发送。点预览图即可插入图片。\n\n请求网址包含输入内容，服务端可能记录或缓存。请勿输入敏感信息。日常打字无需联网。</string>
+    <string name="latex_plugin_details">%1$s\n\n输入 /latex 在本地编辑。用「拼音」写中文，用「ABC」输入命令，公式请加定界符，如 $x^2$。\n\n点「公式联网」开启本次实时预览。插件会将整篇草稿（含粘贴内容）发送到 tex.xumin.net，之后每次编辑停顿约 0.5 秒会再次发送。拼音候选留在本地。点预览图可插入图片。点「停止联网」或退出即可关闭联网。\n\n网址含有输入内容，可能被记录或缓存。请勿输入敏感信息。</string>
     <string name="latex_plugin_missing">可选安装。请在 GitHub 下载并安装 xrime-latex 的 APK，再回到这里启用。若暂无安装包，可直接跳过。</string>
     <string name="latex_plugin_unavailable">无法验证插件。请检查插件是否已停用，并确认它和 xrime 的应用签名一致。</string>
     <string name="latex_plugin_on">LaTeX 公式插件已启用</string>

@@ -5,6 +5,7 @@
 #include <glog/logging.h>
 #include <rime/context.h>
 #include <rime/dict/dictionary.h>
+#include <rime/engine.h>
 #include <rime/key_event.h>
 #include <rime/schema.h>
 #include <rime/service.h>
@@ -184,6 +185,7 @@ class Rime {
   }
 
   void clearComposition() {
+    latex_engine_.reset();
     clearPredictionContext();
     ranked_menu_.reset();
     original_menu_.reset();
@@ -292,6 +294,7 @@ class Rime {
     // fully cleared on exit.
     FLAGS_minloglevel = google::GLOG_FATAL;
     trime::SetPrivacyModeEnabled(true);
+    latex_engine_.reset();
     ranked_menu_.reset();
     original_menu_.reset();
     privacy_mode_ = enabled;
@@ -334,6 +337,7 @@ class Rime {
   }
 
   bool selectSchema(std::string_view schemaId) {
+    latex_engine_.reset();
     clearPredictionContext();
     ranked_menu_.reset();
     original_menu_.reset();
@@ -346,6 +350,63 @@ class Rime {
   std::string rawInput() {
     auto current = rime::Service::instance().GetSession(session());
     return t9_.RawInput(current.get());
+  }
+
+  std::vector<std::string> latexPinyin(const std::string& input) {
+    if (input.empty() || privacy_mode_ || trime::IsPrivacyModeEnabled()) {
+      latex_engine_.reset();
+      return {};
+    }
+    if (input.size() > 64 ||
+        input.find_first_not_of("abcdefghijklmnopqrstuvwxyz'") !=
+            std::string::npos)
+      return {};
+    auto current = rime::Service::instance().GetSession(session(false));
+    if (!current || !current->schema() || !current->context()) return {};
+
+    // The default schema (including T9) accepts lowercase pinyin. Applying
+    // a different one would persist the user's schema selection. A standalone
+    // engine has neither a session notification handler nor an editor sink.
+    try {
+      if (!latex_engine_) {
+        latex_engine_.reset(rime::Engine::Create());
+        auto* ctx = latex_engine_->context();
+        ctx->set_option("ascii_mode", false);
+        ctx->set_option("prediction", false);
+      }
+      auto* ctx = latex_engine_->context();
+      auto scriptOption = [](const rime::Schema* schema) {
+        return schema->schema_id() == "luna_pinyin_simp" ? "zh_simp"
+                                                        : "simplification";
+      };
+      const bool simplified =
+          current->context()->get_option(scriptOption(current->schema()));
+      const auto* option = scriptOption(latex_engine_->schema());
+      if (ctx->get_option(option) != simplified)
+        ctx->set_option(option, simplified);
+
+      // Query directly. Never simulate keys, select candidates or commit,
+      // since those operations can update the user dictionary.
+      ctx->set_input(input);
+      std::vector<std::string> result;
+      const auto& segments = ctx->composition();
+      if (segments.size() == 1) {
+        const auto& segment = segments.front();
+        for (size_t i = 0; i < 40; ++i) {
+          auto candidate = segment.GetCandidateAt(i);
+          if (!candidate) break;
+          // The panel replaces the entire spelling, never just a prefix.
+          if (candidate->start() == 0 && candidate->end() == input.size() &&
+              !candidate->text().empty())
+            result.push_back(candidate->text());
+        }
+      }
+      ctx->Clear();
+      return result;
+    } catch (...) {
+      latex_engine_.reset();
+      return {};
+    }
   }
 
   size_t caretPosition() { return rime->get_caret_pos(session()); }
@@ -398,6 +459,7 @@ class Rime {
   }
 
   void suspendUserDictionarySession() {
+    latex_engine_.reset();
     t9_.Reset();
     ranked_menu_.reset();
     original_menu_.reset();
@@ -508,6 +570,7 @@ class Rime {
   }
 
   void exit() {
+    latex_engine_.reset();
     if (privacy_mode_) {
       FLAGS_minloglevel = google::GLOG_FATAL;
       trime::SetPrivacyModeEnabled(true);
@@ -524,6 +587,7 @@ class Rime {
   }
 
   bool sync() {
+    latex_engine_.reset();
     t9_.Reset();
     session_.reset();
     return rime->sync_user_data();
@@ -533,6 +597,7 @@ class Rime {
   RimeApi* rime;
   trime::T9 t9_;
   std::shared_ptr<SessionHolder> session_;
+  std::unique_ptr<rime::Engine> latex_engine_;
   bool privacy_mode_ = false;
   std::map<std::pair<std::string, std::string>, std::string> pins_;
   rime::an<rime::Menu> ranked_menu_;
@@ -938,6 +1003,15 @@ Java_com_osfans_trime_core_Rime_getRimeRawInput(JNIEnv* env,
                                                 jclass /* thiz */) {
   return jniCall(env, [&]() -> jstring {
     return makeJavaString(env, Rime::Instance().rawInput());
+  });
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_com_osfans_trime_core_Rime_lookupLatexPinyin(JNIEnv* env, jclass,
+                                                 jstring input) {
+  return jniCall(env, [&]() -> jobjectArray {
+    return stringVectorToJStringArray(
+        env, Rime::Instance().latexPinyin(CString(env, input)));
   });
 }
 

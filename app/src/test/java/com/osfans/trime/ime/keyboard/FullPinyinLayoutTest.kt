@@ -11,6 +11,11 @@ import io.kotest.matchers.shouldBe
 class FullPinyinLayoutTest :
     StringSpec({
         val marks = "!@#$%^&*()".map { it.toString() }
+        "Shift uses distinct icons for lowercase, one uppercase letter and caps lock" {
+            FullPinyinLayout.shiftIcon(shifted = false, locked = false) shouldBe "ic@arrow_up_bold_outline"
+            FullPinyinLayout.shiftIcon(shifted = true, locked = false) shouldBe "ic@arrow_up_bold"
+            FullPinyinLayout.shiftIcon(shifted = true, locked = true) shouldBe "ic@apple_keyboard_caps"
+        }
         for (file in listOf("trime.yaml", "tongwenfeng.trime.yaml")) {
             val theme = ThemeTestSupport.decodeBuiltinTheme(file)
             val boards = theme.presetKeyboards
@@ -18,6 +23,12 @@ class FullPinyinLayoutTest :
                 boards.getValue("symbols").fullPinyinLayout shouldBe true
                 boards.getValue("luna_pinyin_t9").fullPinyinLayout shouldBe false
                 theme.presetKeys.getValue("TogglePinyinLayout").command shouldBe "toggle_pinyin_layout"
+            }
+            "$file starts the English Z row with the Shift icon" {
+                val keys = boards.getValue("letter").keys
+                val shift = keys[keys.indexOfFirst { it.click == Plain("z") } - 1]
+                shift.click shouldBe Plain("Shift_L")
+                shift.label shouldBe FullPinyinLayout.SHIFT_ICON
             }
             "$file uses the same five rows for password, email and forced ASCII, including their symbols" {
                 val letters = boards.getValue("letter")

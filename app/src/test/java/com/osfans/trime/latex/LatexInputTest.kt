@@ -100,21 +100,21 @@ class LatexInputTest : StringSpec({
         val draft = LatexInput()
         draft.insertPair("{") shouldBe false
         draft.insertPair("ab") shouldBe false
-        draft.insert("x".repeat(511))
+        draft.insert("x".repeat(4095))
         draft.insertPair("$$") shouldBe false
-        draft.cursor shouldBe 511
-        draft.text shouldBe "x".repeat(511)
+        draft.cursor shouldBe 4095
+        draft.text shouldBe "x".repeat(4095)
         draft.backspace()
         draft.insertPair("{}") shouldBe true
-        draft.text.length shouldBe 512
-        draft.cursor shouldBe 511
+        draft.text.length shouldBe 4096
+        draft.cursor shouldBe 4095
     }
     "reject oversized and control input before dispatch" {
         val draft = LatexInput()
         draft.insert("\u0000") shouldBe false
-        draft.insert("x".repeat(512)) shouldBe true
+        draft.insert("x".repeat(4096)) shouldBe true
         draft.insert("+") shouldBe false
-        draft.text.length shouldBe 512
+        draft.text.length shouldBe 4096
         draft.backspace() shouldBe true
         draft.insert("y") shouldBe true
     }

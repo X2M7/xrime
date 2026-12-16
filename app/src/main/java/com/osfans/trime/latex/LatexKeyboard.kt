@@ -14,7 +14,7 @@ import com.osfans.trime.ime.keyboard.KeyboardActionListener
 import com.osfans.trime.ime.keyboard.KeyboardView
 import com.osfans.trime.ime.popup.PopupDelegate
 
-/** A normal xrime keyboard with a private action listener and no connection to the Rime session. */
+/** A normal xrime keyboard with a private action listener and no direct access to the external editor. */
 @SuppressLint("ViewConstructor")
 internal class LatexKeyboard(
     private val service: TrimeInputMethodService,
@@ -39,13 +39,21 @@ internal class LatexKeyboard(
             grid?.onDetach()
             removeAllViews()
             gridWidth = available
-            model = Keyboard(context, localTheme, available, page.layout(theme), fullPinyin = page.grid, spaceCaption = "LaTeX")
+            model = Keyboard(context, localTheme, available, page.layout(theme), fullPinyin = page.grid, spaceCaption = caption)
             grid = KeyboardView(context, theme, model, popup, service, this, enterKeyDisplay).also {
                 addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
+
+    var caption = "LaTeX"
+        set(value) {
+            if (field == value) return
+            field = value
+            if (::model.isInitialized) model.spaceCaption = value
+            grid?.invalidateAllKeys()
+        }
 
     fun refreshColors() = grid?.invalidateAllKeys()
 

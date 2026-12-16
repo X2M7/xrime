@@ -21,7 +21,7 @@ internal object LatexRenderer {
 
     class Preview(val png: ByteArray, val bitmap: Bitmap)
 
-    suspend fun render(context: Context, formula: String, article: Boolean, current: () -> Boolean): Preview? =
+    suspend fun render(context: Context, body: String, current: () -> Boolean): Preview? =
         withContext(Dispatchers.IO) {
             suspendCancellableCoroutine { continuation ->
                 val signal = CancellationSignal()
@@ -29,12 +29,12 @@ internal object LatexRenderer {
                 val result = try {
                     if (!LatexPlugin.available(context) || !current() || !continuation.isActive) null else {
                         val args = Bundle().apply {
-                            putString("formula", formula)
-                            putBoolean("article", article)
+                            putString("formula", body)
+                            putBoolean("article", true)
                         }
                         val png = context.contentResolver.openTypedAssetFileDescriptor(uri, "image/png", args, signal)
                             ?.use { fd -> fd.createInputStream().use { read(it, signal) } }
-                        if (png != null && continuation.isActive && current()) decode(png, article) else null
+                        if (png != null && continuation.isActive && current()) decode(png) else null
                     }
                 } catch (_: Exception) {
                     // Provider, binder and network failures can carry user text. Never log them.
@@ -56,7 +56,7 @@ internal object LatexRenderer {
         }
     }
 
-    private fun decode(png: ByteArray, article: Boolean): Preview? {
+    private fun decode(png: ByteArray): Preview? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(png, 0, png.size, options)
         val w = options.outWidth
@@ -66,9 +66,8 @@ internal object LatexRenderer {
         options.inSampleSize = 1
         // A white-backed page can use two bytes per pixel. Keep its full text resolution
         // within the same 8 MB preview budget instead of downsampling both axes for a tall page.
-        if (article) options.inPreferredConfig = Bitmap.Config.RGB_565
-        val maxHeight = if (article) 4096 else 480
-        while (w / options.inSampleSize > 1440 || h / options.inSampleSize > maxHeight) {
+        options.inPreferredConfig = Bitmap.Config.RGB_565
+        while (w / options.inSampleSize > 1440 || h / options.inSampleSize > 4096) {
             options.inSampleSize *= 2
         }
         val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size, options) ?: return null

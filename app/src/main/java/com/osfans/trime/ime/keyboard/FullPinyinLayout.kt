@@ -68,7 +68,7 @@ data class FullPinyinLayout(
                     if (row == 2) {
                         add(
                             if (english) {
-                                control.copy(click = Plain("Shift_L"), label = "⇧", width = 15f, keyTextSize = 23f)
+                                control.copy(click = Plain("Shift_L"), label = SHIFT_ICON, width = 15f, keyTextSize = 21f)
                             } else {
                                 control.copy(click = Plain("T9_separator"), label = "'", width = 15f, keyTextSize = 22f)
                             },
@@ -122,6 +122,13 @@ data class FullPinyinLayout(
     companion object {
         const val DIGITS = "1234567890"
         const val SHIFTED = "!@#$%^&*()"
+        internal const val SHIFT_ICON = "ic@arrow_up_bold_outline"
+
+        internal fun shiftIcon(shifted: Boolean, locked: Boolean): String = when {
+            locked -> "ic@apple_keyboard_caps"
+            shifted -> "ic@arrow_up_bold"
+            else -> SHIFT_ICON
+        }
 
         private val OPERATORS = listOf("+", "-", "×", "÷", "=", "/", "\\", "_", "|", "~")
         private val CHINESE = listOf(

@@ -130,6 +130,9 @@ interface RimeApi {
 
     suspend fun getRawInput(): String
 
+    /** Look up a local spelling without composing in the app. Empty input releases the lookup engine. */
+    suspend fun latexPinyin(input: String): List<String>
+
     suspend fun setRuntimeOption(
         option: String,
         value: Boolean,

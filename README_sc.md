@@ -11,13 +11,14 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 
 ## 下载与状态
 
-正式版 **[v1.0.8](https://github.com/X2M7/xrime/releases/tag/v1.0.8)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
+正式版 **[v1.0.9](https://github.com/X2M7/xrime/releases/tag/v1.0.9)** 支持 Android 5.0 及以上版本。**已安装正式版的用户可直接覆盖升级。**
 
 ### 本次更新
 
-- 如需把公式或文章转成图片，可单独安装 [xrime-latex v1.0.0](https://github.com/X2M7/xrime-latex/releases/tag/v1.0.0)，再到首次设置或设置首页启用「LaTeX 公式插件」。
-- 输入 `/latex`，选择「公式联网」或「正文排版」。点预览图即可在支持的应用中插入图片。详见[快捷键与排版示例](docs/latex-plugin.md)。
-- 插件会将公式实时发送到 tex.xumin.net。正文仅在点「联网预览」时发送。网址含有输入内容，可能被记录或缓存，请勿输入敏感信息。日常打字无需联网。
+- 已安装 [xrime-latex v1.0.0](https://github.com/X2M7/xrime-latex/releases/tag/v1.0.0) 的用户只需更新 xrime。首次使用可在初始设置或设置首页启用「LaTeX 公式插件」。
+- 输入 `/latex` 直接在本地编辑正文。用「拼音」写中文，进入公式或反斜杠命令时自动直输英文。点「ABC」可持续直输英文。单独输入公式也要加定界符，如 `$E=mc^2$`。详见[快捷键与排版示例](docs/latex-plugin.md)。
+- 点「公式联网」开启实时预览，插件会把整篇草稿（含粘贴内容）发送到 tex.xumin.net。此后每次编辑停顿约 0.5 秒会再次发送。网址可能被记录或缓存，请勿输入敏感信息。
+- 点预览图可在支持的应用中插入图片。点「停止联网」即可继续本地编辑。每次进入默认关闭联网。
 
 ### 快速上手
 
@@ -30,17 +31,17 @@ xrime 是基于 [Trime](https://github.com/osfans/trime)、[X2M7/trime](https://
 - 键盘选项统一放在「常用设置」，候选和主题选项放在「候选与样式」。
 - 可在首次设置或「用户词典」中[导入本地词库](docs/user-dictionary-transfer.md)，全拼与九键共用。
 - 点「… → 键盘配色」即可换色。选择简体或繁体后，设置、弹窗和内置主题名称会同步切换。
-- [下载数学物理词库（TXT）](https://github.com/X2M7/xrime/releases/download/v1.0.8/math-phys.txt)，在「用户词典 → 导入本地词库」中选取该文件。可用[中英查词表（CSV）](https://github.com/X2M7/xrime/releases/download/v1.0.8/math-phys-index.csv)查拼音和[数理小仓库](https://math-phys.wiki/dictionary)原词条。
-  - 想用拼音打出 **Abel群**、**Schrödinger方程** 等写法，可选[人名原文版 TXT](https://github.com/X2M7/xrime/releases/download/v1.0.8/math-phys-original.txt) 和配套的[查词表 CSV](https://github.com/X2M7/xrime/releases/download/v1.0.8/math-phys-original-index.csv)。两版任选一份 TXT，导入会保留已有词条。
+- [下载数学物理词库（TXT）](https://github.com/X2M7/xrime/releases/download/v1.0.9/math-phys.txt)，在「用户词典 → 导入本地词库」中选取该文件。可用[中英查词表（CSV）](https://github.com/X2M7/xrime/releases/download/v1.0.9/math-phys-index.csv)查拼音和[数理小仓库](https://math-phys.wiki/dictionary)原词条。
+  - 想用拼音打出 **Abel群**、**Schrödinger方程** 等写法，可选[人名原文版 TXT](https://github.com/X2M7/xrime/releases/download/v1.0.9/math-phys-original.txt) 和配套的[查词表 CSV](https://github.com/X2M7/xrime/releases/download/v1.0.9/math-phys-original-index.csv)。两版任选一份 TXT，导入会保留已有词条。
 
 > [!WARNING]
 > **Alpha 用户请先备份，再卸载。** Alpha 与正式版的包名均为 `com.x2m7.xrime`，签名不同，无法直接覆盖升级。
 >
 > 1. 保留并启用备用输入法。将词典和配置导出到 xrime 应用目录之外的独立位置，确认备份可用。
 > 2. 确认备份后再卸载 Alpha 版。卸载会删除应用的私有数据。
-> 3. 安装 v1.0.8 并导入备份。
+> 3. 安装 v1.0.9 并导入备份。
 
-兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.8/xrime-1.0.8-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.8/xrime-1.0.8-x86_64.apk)。
+兼容的手机和平板请选择 [ARM64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.9/xrime-1.0.9-arm64-v8a.apk)，对应架构的设备和模拟器请选择 [x86_64 APK](https://github.com/X2M7/xrime/releases/download/v1.0.9/xrime-1.0.9-x86_64.apk)。
 
 ARM64 安装包尚未在真机上验证。部分上游问题仍待处理，完整 lint 仍有构建插件升级提示。详见[验证记录](docs/xrime-verification.md)和[上游问题清单](docs/xrime-upstream-issues.md)。
 
