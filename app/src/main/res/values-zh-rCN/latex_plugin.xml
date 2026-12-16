@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="latex_plugin_title">LaTeX 公式插件</string>
+    <string name="latex_plugin_summary">可选 · 输入 /latex，将公式或正文转成图片</string>
+    <string name="latex_plugin_details">%1$s\n\n输入 /latex，选择「公式联网」或「正文排版」。公式会随编辑实时发送到 tex.xumin.net。正文可在本地输入或粘贴，点「联网预览」才会发送。点预览图即可插入图片。\n\n请求网址包含输入内容，服务端可能记录或缓存。请勿输入敏感信息。日常打字无需联网。</string>
+    <string name="latex_plugin_missing">可选安装。请在 GitHub 下载并安装 xrime-latex 的 APK，再回到这里启用。若暂无安装包，可直接跳过。</string>
+    <string name="latex_plugin_unavailable">无法验证插件。请检查插件是否已停用，并确认它和 xrime 的应用签名一致。</string>
+    <string name="latex_plugin_on">LaTeX 公式插件已启用</string>
+    <string name="latex_plugin_off">LaTeX 公式插件已安装，未启用</string>
+    <string name="latex_plugin_download">前往 GitHub 下载</string>
+    <string name="latex_plugin_enable">启用插件</string>
+    <string name="latex_plugin_disable">停用插件</string>
+    <string name="latex_plugin_browser_error">请用浏览器打开以下地址下载插件。\n%1$s</string>
+</resources>

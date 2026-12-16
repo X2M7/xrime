@@ -11,8 +11,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.x2m7.xrime.latex.permission.RENDER" />
 
     <queries>
+        <package android:name="com.x2m7.xrime.latex" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -61,6 +63,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <provider
             android:name=".provider.ClipboardImageProvider"
             android:authorities="${applicationId}.clipboard-image"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <provider
+            android:name=".latex.LatexImageProvider"
+            android:authorities="${applicationId}.latex-image"
             android:exported="false"
             android:grantUriPermissions="true" />
 

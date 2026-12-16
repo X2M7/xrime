@@ -47,6 +47,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
+import com.osfans.trime.latex.LatexCommand
 import com.osfans.trime.TrimeApplication
 import com.osfans.trime.core.CandidateSnapshot
 import com.osfans.trime.core.KeyModifiers
@@ -2044,7 +2045,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         composingCursor = null
         composingStart = null
         selectionAfterCancel = null
-        if (committed && contentAllowed && updateCommittedContent) InputFeedbackManager.textCommitSpeak(text)
+        if (committed && contentAllowed) {
+            if (updateCommittedContent) InputFeedbackManager.textCommitSpeak(text)
+            inputView?.onLiteralCommit(text)
+        }
         return committed
     }
 
@@ -2188,10 +2192,16 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         return false
     }
 
+    private val formulaKeyCodes = mutableSetOf<Int>()
+
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        if (inputView?.formulaKey(event) == true) {
+            formulaKeyCodes.add(keyCode)
+            return true
+        }
         ClipboardShortcutDiagnostics.record(event)
         if (searchInputFrozen) return true
         if (isClipboardSearchEditing) {
@@ -2223,6 +2233,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        if (formulaKeyCodes.remove(keyCode)) return true
         ClipboardShortcutDiagnostics.record(event)
         if (keyCode == KeyEvent.KEYCODE_V && consumedClipboardShortcut) {
             consumedClipboardShortcut = false
@@ -2483,6 +2494,47 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             afterCursor,
         )
             .firstOrNull { it?.isNotEmpty() == true } ?: ""
+    }
+
+    internal fun canStartFormula(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        return canReadEditorContent() && !isClipboardSearchEditing && !searchInputFrozen &&
+            isInputViewShown && currentInputConnection != null &&
+            info.inputType and android.text.InputType.TYPE_MASK_CLASS == android.text.InputType.TYPE_CLASS_TEXT &&
+            EditorPolicy.keyboard(info.inputType, info.imeOptions) == EditorKeyboard.USER
+    }
+
+    internal fun formulaSlashAtCursor(): Boolean =
+        canStartFormula() && runCatching {
+            LatexCommand.matches(currentInputConnection?.getTextBeforeCursor(2, 0)?.toString(), "/")
+        }.getOrDefault(false)
+
+    /** Only consume a verified command immediately to the left of a collapsed caret. */
+    internal fun consumeFormulaCommand(command: String, composing: Boolean): Boolean {
+        val ic = currentInputConnection ?: return false
+        if (!canStartFormula() || (!composing && composingText.isNotEmpty())) return false
+        val expected = command + composingText
+        if (expected.length > 32) return false
+        return try {
+            if (!ic.getSelectedText(0).isNullOrEmpty() ||
+                !LatexCommand.matches(ic.getTextBeforeCursor(expected.length + 1, 0)?.toString(), expected)
+            ) return false
+            ic.beginBatchEdit()
+            try {
+                if (composingText.isNotEmpty() && !ic.finishComposingText()) return false
+                if (!ic.deleteSurroundingText(expected.length, 0)) return false
+                composingText = ""
+                composingCursor = null
+                composingStart = null
+                selectionAfterCancel = null
+                lastCommittedText = ""
+                true
+            } finally {
+                ic.endBatchEdit()
+            }
+        } catch (_: RuntimeException) {
+            false
+        }
     }
 
     private fun canReadEditorContent(): Boolean = canAccessEditorContent(

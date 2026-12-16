@@ -774,7 +774,7 @@ class KeyView(
         if (label == "ic@keyboard_space" && key.click?.isSlideCursor == true) {
             val english = keyboard.fullPinyin?.english
                 ?: (!keyboard.isT9AuxiliaryGrid && RimeDaemon.readCached { statusCached.isAsciiMode } == true)
-            val language = if (english) "EN" else "中文"
+            val language = keyboard.spaceCaption ?: if (english) "EN" else "中文"
             val caption = content.copy(top = content.top + content.height * 0.18f, bottom = content.bottom - content.height * 0.28f)
             add(language, true, caption, 0f, 0f, sp(12f))
             if (!keyboardView.hideKeySymbol && key.longClick?.code == KeyEvent.KEYCODE_VOICE_ASSIST) {

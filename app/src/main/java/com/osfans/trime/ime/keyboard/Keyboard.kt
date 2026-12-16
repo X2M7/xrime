@@ -29,6 +29,7 @@ class Keyboard(
     val pairedHeightPx: Int = 0,
     t9SymbolPage: T9SymbolPage? = null,
     val fullPinyin: FullPinyinLayout? = null,
+    internal val spaceCaption: String? = null,
 ) {
 
     /** 按鍵默認水平間距  */

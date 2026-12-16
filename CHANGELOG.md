@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## xrime 1.0.8 - 2026-12-16
+
+- Install and enable the optional [xrime-latex plugin](https://github.com/X2M7/xrime-latex/releases/tag/v1.0.0) during setup or from Settings. The keyboard itself still has no Internet permission.
+- Type `/latex` to preview formulas as you type or request a preview of a complete article. The plugin sends the selected content to tex.xumin.net. Tap the preview to insert a PNG into a compatible app.
+- The familiar full keyboard has shortcuts for paired delimiters, subscripts, superscripts and backslashes. See the [plugin guide](docs/latex-plugin.md) for controls and privacy details.
+
 ## xrime 1.0.7 - 2026-12-16
 
 - Full pinyin can correct a tap that starts in a gap and settles on the adjacent letter, in both Chinese and English. Tiny movements are less likely to trigger a swipe.

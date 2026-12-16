@@ -34,8 +34,10 @@ class PrivacyNoticeTest :
             for (notice in listOf(simplified, traditional, english)) {
                 notice shouldNotContain "# xrime"
                 notice shouldNotContain "SPDX"
+                notice shouldContain "tex.xumin.net"
+                notice shouldContain "xrime-latex"
                 notice shouldNotContain "\n- "
-                notice.lines().count { it.startsWith("• ") } shouldBe 6
+                notice.lines().count { it.startsWith("• ") } shouldBe 7
             }
         }
 

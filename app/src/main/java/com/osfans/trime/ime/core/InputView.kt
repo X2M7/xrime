@@ -29,6 +29,9 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
+import com.osfans.trime.latex.LatexCommand
+import com.osfans.trime.latex.LatexPanel
+import com.osfans.trime.latex.LatexPlugin
 import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.T9StateProto
@@ -107,6 +110,76 @@ class InputView(
     private var clipboardResultsWindow: ClipboardWindow? = null
     private var clipboardResultsData: ClipboardSearchResults? = null
 
+    private val formulaCommand = LatexCommand()
+    private var formulaPanel: LatexPanel? = null
+    private val keyboardContent = FrameLayout(themedContext)
+    private val formulaShortcut = TextView(themedContext).apply {
+        text = LatexCommand.COMMAND
+        textSize = 16f
+        gravity = Gravity.CENTER
+        visibility = GONE
+        setOnClickListener { if (formulaCommand.slash) openFormula("/") }
+    }
+
+    // Complete the literal command only in this editor. Pinyin can keep the
+    // letters in the engine while English commits them one at a time.
+    internal fun onLiteralCommit(text: String) {
+        if (formulaPanel != null || (!formulaCommand.pending && !text.startsWith('/'))) return
+        if (text.startsWith('/') && (!service.canStartFormula() || !LatexPlugin.available(context) ||
+                (text == "/" && !service.formulaSlashAtCursor()))
+        ) {
+            resetFormula()
+            return
+        }
+        val matched = formulaCommand.committed(text)
+        formulaShortcut.isVisible = formulaCommand.slash
+        if (matched) openFormula(LatexCommand.COMMAND)
+    }
+
+    private fun matchFormulaPreedit(preedit: String?) {
+        if (!formulaCommand.slash || preedit.isNullOrEmpty()) return
+        formulaShortcut.isVisible = false
+        if (preedit.filter(Char::isLetter) != "latex") return
+        val editor = service.editorToken
+        service.postRimeJob {
+            if (getRawInput() == "latex" && formulaCommand.slash && service.isCurrentEditor(editor)) {
+                if (openFormula("/", composing = true)) clearComposition()
+            }
+        }
+    }
+
+    private fun openFormula(command: String, composing: Boolean = false): Boolean {
+        val epoch = PrivacyModeState.observeOrdinaryPersistence() ?: return false
+        if (formulaPanel != null || !isShown || !windowManager.isAttached(keyboardWindow) ||
+            !service.canStartFormula() || !LatexPlugin.available(context)
+        ) return false
+        resetFormula()
+        if (!service.consumeFormulaCommand(command, composing)) return false
+        popup.dismissAll()
+        dismissCandidateActionMenu()
+        val panel = LatexPanel(service, scope, epoch, popup, enterKeyDisplay) { if (formulaPanel === it) resetFormula() }
+        formulaPanel = panel
+        keyboardView.isVisible = false
+        keyboardContent.addView(panel.root, FrameLayout.LayoutParams(matchParent, wrapContent))
+        keyboardViewport.scrollTo(0, 0)
+        updateKeyboardSize()
+        service.postRimeJob { clearPredictionContext() }
+        return true
+    }
+
+    internal fun formulaKey(event: android.view.KeyEvent): Boolean = formulaPanel?.onKey(event) == true
+
+    private fun resetFormula() {
+        formulaCommand.reset()
+        formulaShortcut.isVisible = false
+        val panel = formulaPanel ?: return
+        formulaPanel = null
+        panel.dispose()
+        keyboardContent.removeView(panel.root)
+        keyboardView.isVisible = true
+        updateKeyboardSize()
+    }
+
     private val searchQueryView = TextView(themedContext).apply {
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -138,6 +211,7 @@ class InputView(
     }
 
     internal fun showClipboardSearch(onResults: () -> Unit, onCancel: () -> Unit) {
+        resetFormula()
         windowManager.attachWindow(KeyboardWindow)
         searchResultsView.setOnClickListener { onResults() }
         searchCancelView.setOnClickListener { onCancel() }
@@ -315,6 +389,9 @@ class InputView(
         t9.refreshColors()
         windowManager.refreshColors()
         refreshClipboardSearchColors()
+        formulaShortcut.setBackgroundColor(scope.colors.keyboardBackColor)
+        formulaShortcut.setTextColor(scope.colors.keyboardLabelColor)
+        formulaPanel?.refreshColors()
     }
 
     init {
@@ -341,6 +418,15 @@ class InputView(
                 add(
                     inputBar.view,
                     lParams(matchParent, dp(inputBar.themedHeight)) {
+                        topOfParent()
+                        centerHorizontally()
+                    },
+                )
+                formulaShortcut.setBackgroundColor(scope.colors.keyboardBackColor)
+                formulaShortcut.setTextColor(scope.colors.keyboardLabelColor)
+                add(
+                    formulaShortcut,
+                    lParams(dp(96), dp(inputBar.themedHeight)) {
                         topOfParent()
                         centerHorizontally()
                     },
@@ -422,7 +508,8 @@ class InputView(
                     centerHorizontally()
                     bottomOfParent()
                 }
-                addView(keyboardView, FrameLayout.LayoutParams(matchParent, wrapContent))
+                keyboardContent.addView(keyboardView, FrameLayout.LayoutParams(matchParent, wrapContent))
+                addView(keyboardContent, FrameLayout.LayoutParams(matchParent, wrapContent))
             }
 
         updateWindowViewHeightJob =
@@ -508,6 +595,15 @@ class InputView(
     private fun updateKeyboardSize() {
         if (panelTouchActive || keyboardWindow.hasPendingInputGesture) {
             scheduleKeyboardSizeUpdate()
+            return
+        }
+        formulaPanel?.let { panel ->
+            val safe = horizontalSafeInsets()
+            panel.root.setPadding(safe.left + keyboardSidePaddingPx, 0, safe.right + keyboardSidePaddingPx, keyboardBottomPaddingPx)
+            keyboardViewport.updateLayoutParams<LayoutParams> {
+                height = wrapContent
+                bottomMargin = windowNavBottom
+            }
             return
         }
         bottomPaddingSpace.updateLayoutParams {
@@ -654,6 +750,7 @@ class InputView(
     }
 
     fun finishInput() {
+        resetFormula()
         windowManager.onInputBoundary()
         dismissCandidateActionMenu()
         keyboardWindow.finishInput()
@@ -664,6 +761,7 @@ class InputView(
 
     /** Drop content-bearing surfaces at an editor/privacy boundary. */
     fun clearEditorBoundaryState(privateInput: Boolean) {
+        resetFormula()
         windowManager.onInputBoundary()
         inputBar.clearEditorBoundaryState()
         keyboardWindow.clearEditorBoundaryState()
@@ -695,6 +793,7 @@ class InputView(
             }
 
             is RimeMessage.CompositionMessage -> {
+                matchFormulaPreedit(it.data.preedit)
                 val data = if (candidatesMode == PopupCandidatesMode.ALWAYS_SHOW || t9.managesComposition) {
                     CompositionProto()
                 } else {
@@ -725,6 +824,7 @@ class InputView(
         start: Int,
         end: Int,
     ) {
+        if (formulaShortcut.isVisible && (start != end || !service.formulaSlashAtCursor())) resetFormula()
         broadcaster.onSelectionUpdate(start, end)
     }
 
@@ -735,6 +835,7 @@ class InputView(
     ): Boolean = inputBar.handleInlineSuggestions(response, editorToken)
 
     override fun onDetachedFromWindow() {
+        resetFormula()
         ViewCompat.setOnApplyWindowInsetsListener(this, null)
         // cancel the notification job and clear all broadcast receivers,
         // implies that InputView should not be attached again after detached.
