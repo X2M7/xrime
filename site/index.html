@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#f4f4ee">
   <meta name="description" content="xrime 是基于 Trime 与 Rime 的独立 Android 输入法，支持全拼、九键拼音和本地词库导入。">
   <title>xrime — 输入，按你的方式</title>
-  <link rel="icon" type="image/png" href="assets/xrime-icon.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="assets/xrime-icon.png?v=xr">
+  <link rel="stylesheet" href="style.css?v=xr">
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要内容</a>
   <header class="site-header">
     <div class="container nav">
       <a class="brand" href="#top" aria-label="xrime 首页">
-        <img src="assets/xrime-icon.png" alt="" width="38" height="38">
+        <img src="assets/xrime-icon.png?v=xr" alt="" width="38" height="38">
         <span>xrime<span class="brand-dot">.</span></span>
       </a>
       <nav class="nav-links" aria-label="主导航">
@@ -41,15 +41,27 @@
           </div>
           <div class="hero-footnote"><span class="pill-dot"></span> 当前版本 v1.0.10 <span class="footnote-divider"></span> Android 5.0 及以上</div>
         </div>
-        <div class="hero-visual" aria-label="xrime 键盘预览">
+        <div class="hero-visual">
           <div class="visual-orbit orbit-one" aria-hidden="true"></div>
           <div class="visual-orbit orbit-two" aria-hidden="true"></div>
           <span class="visual-caption visual-caption-top" aria-hidden="true">THE ART OF INPUT <span>↗</span></span>
-          <div class="phone">
-            <div class="phone-frame"><img src="assets/keyboard-preview.png" alt="xrime 在 Android 5 模拟器中输入“你”的界面" width="320" height="640"></div>
+          <div class="keyboard-preview" role="group" aria-label="xrime 键盘预览">
+            <input type="radio" name="keyboard" id="pinyin" checked>
+            <label for="pinyin">全拼</label>
+            <input type="radio" name="keyboard" id="t9">
+            <label for="t9">九键</label>
+            <div class="phone">
+              <a class="phone-frame preview-pinyin" href="assets/keyboard-preview.png?v=xr" aria-label="查看全拼键盘原图">
+                <img src="assets/keyboard-preview.png?v=xr" alt="全拼键盘输入 wan feng xing jian，首选词为「晚风星笺」" width="1080" height="1920">
+              </a>
+              <a class="phone-frame preview-t9" href="assets/keyboard-t9.png" aria-label="查看九键键盘原图">
+                <img src="assets/keyboard-t9.png" alt="九键键盘左侧显示可选拼音，首选词为「你好世界」" width="1080" height="1920">
+              </a>
+            </div>
+            <div class="floating-note preview-pinyin" aria-hidden="true"><span>晚风</span><small>wǎn fēng</small><i>✳</i></div>
+            <div class="floating-note preview-t9" aria-hidden="true"><span>你好</span><small>nǐ hǎo</small><i>✳</i></div>
+            <span class="visual-caption visual-caption-bottom">真实模拟器截图 <span> / ANDROID 15</span></span>
           </div>
-          <div class="floating-note" aria-hidden="true"><span>你好</span><small>nǐ hǎo</small><i>✳</i></div>
-          <span class="visual-caption visual-caption-bottom">真实模拟器截图 <span> / ANDROID 5</span></span>
         </div>
       </div>
       <div class="container hero-bottom"><span>输入，从这里开始</span><span>向下探索 <span aria-hidden="true">↓</span></span></div>
